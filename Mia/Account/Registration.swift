@@ -16,7 +16,7 @@ nonisolated struct Registration: Codable, Equatable, Sendable {
     var expiresAt: Date
 
     /// Renewed five minutes early, so a long answer does not outlive its token.
-    func needsRefresh(at now: Date) -> Bool { expiresAt.timeIntervalSince(now) < 300 }
+    func needsRefresh(at now: Date, early: TimeInterval = 300) -> Bool { expiresAt.timeIntervalSince(now) < early }
   }
 }
 

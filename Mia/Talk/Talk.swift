@@ -60,6 +60,8 @@ final class Talk {
   private(set) var problem: EarError?
   private(set) var failures = 0
   private(set) var renewals = 0
+  /// How often the trigger was heard. More than the user has called means false ones.
+  private(set) var calls = 0
 
   @ObservationIgnored private let ear: Listening
   @ObservationIgnored private let pace: Pace
@@ -310,6 +312,7 @@ final class Talk {
 
         for event in tracker.hear(piece, now: now()) {
           if event == .called {
+            calls += 1
             phase = .listening
             onCalled()
             cue()

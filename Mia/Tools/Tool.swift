@@ -102,10 +102,15 @@ final class ToolRunner {
   private var source: () -> [ToolGroup] = { [] }
   private var pending: Pending?
   private let now: () -> Date
+  /// No ability may keep an answer waiting longer.
+  private let limit: Duration
 
   // MARK: - Interface
 
-  init(now: @escaping () -> Date = { .now }) { self.now = now }
+  init(now: @escaping () -> Date = { .now }, limit: Duration = .seconds(20)) {
+    self.now = now
+    self.limit = limit
+  }
 
   func use(_ source: @escaping () -> [ToolGroup]) { self.source = source }
 
@@ -175,7 +180,10 @@ final class ToolRunner {
   }
 
   private func run(_ tool: any MiaTool, _ input: JSONValue) async -> String {
-    do { return try await tool.run(input) } catch { return "Error: \(error)" }
+    do {
+      return try await Deadline.run(limit) { try await tool.run(input) }
+        ?? "Error: no answer in time. It is not known whether it was done."
+    } catch { return "Error: \(error)" }
   }
 
   /// "HassTurnOn: Kitchen Light" for the log on the phone.

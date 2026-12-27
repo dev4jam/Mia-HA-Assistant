@@ -7,7 +7,7 @@ actor TriggerTraining {
   static let shared = TriggerTraining()
 
   /// Raise it after a change of the phrases.
-  private static let version = "2"
+  private static let version = "3"
   private static let count = 1_000
 
   private var finished: [ConversationLanguage: SFSpeechLanguageModel.Configuration] = [:]
@@ -53,11 +53,12 @@ actor TriggerTraining {
   }
 
   nonisolated static func phrases(_ language: ConversationLanguage) -> [String] {
-    let (call, starts) =
+    let (calls, starts) =
       switch language {
       case .russian:
         (
-          "Эй Мия",
+          // Said quickly the two words are one, and then the recognition looks for one.
+          ["Эй Мия", "Эмия"],
           [
             "", "включи", "выключи", "открой", "закрой", "какая", "какой", "поставь", "сколько", "напомни", "добавь",
             "что", "скажи", "сделай", "стоп",
@@ -65,7 +66,7 @@ actor TriggerTraining {
         )
       case .english:
         (
-          "Hey Mia",
+          ["Hey Mia"],
           [
             "", "turn on", "turn off", "open", "close", "what", "what's", "set", "how", "remind me", "add", "tell me",
             "stop",
@@ -73,6 +74,6 @@ actor TriggerTraining {
         )
       }
 
-    return starts.map { $0.isEmpty ? call : "\(call) \($0)" } + stops(language)
+    return calls.flatMap { call in starts.map { $0.isEmpty ? call : "\(call) \($0)" } } + stops(language)
   }
 }

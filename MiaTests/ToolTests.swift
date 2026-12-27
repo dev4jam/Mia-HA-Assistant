@@ -233,7 +233,7 @@ struct HomeAssistantTests {
     #expect(home.state == .ready(tools: 2))
     #expect(home.devices == "Lamp, лампа | light | Kitchen\nGarage | cover")
     #expect(home.hints == ["Lamp", "лампа", "Garage"] && home.prompt.hasSuffix(home.devices))
-    #expect(home.tools.map(\.name) == ["homeassistant__GetLiveContext", "intent__HassTurnOn"])
+    #expect(home.tools.map(\.name) == ["homeassistant__GetLiveContext", "intent__HassTurnOn", "update_home_devices"])
     #expect(home.tools[0].risk(of: [:]) == .read)
     #expect(home.tools[1].risk(of: ["name": "Garage"]) == .act)
     #expect(home.tools[1].risk(of: ["name": "Gate"]) == .confirm)
@@ -254,6 +254,43 @@ struct HomeAssistantTests {
     #expect(again.state == .notSet && again.tools.isEmpty && again.connection == nil)
     await again.refresh()
     #expect(server.requests.count == count)
+  }
+
+  @Test func theDevicesAreLoadedAgainOnlyWhenAsked() async throws {
+    let server = StubProtocol.Server { request, count in
+      var reply = Self.serve(request)
+
+      // From the second round of four requests on there is one more lamp.
+      if count > 4, let data = reply.data, let text = String(data: data, encoding: .utf8) {
+        reply.data = Data(text.replacing("Garage", with: "Gate").utf8)
+      }
+
+      return reply
+    }
+    let home = home(server)
+    #expect(home.tools.isEmpty)
+    await home.connect(address: "ha.local", token: "good")
+    let count = server.requests.count
+    await home.refresh()
+    #expect(server.requests.count == count)
+
+    let tool = try #require(home.tools.last)
+    #expect(tool.name == "update_home_devices" && tool.risk(of: [:]) == .read)
+    let answer = try await tool.run([:])
+    #expect(answer == "Updated, 2 devices. New: Gate | cover. Gone: Garage | cover.")
+    #expect(server.requests.count == count * 2)
+  }
+
+  @Test func anUpdateThatFailsKeepsTheOldList() async throws {
+    let server = StubProtocol.Server { request, count in
+      count > 4 ? .init(error: URLError(.cannotConnectToHost)) : Self.serve(request)
+    }
+    let home = home(server)
+    await home.connect(address: "ha.local", token: "good")
+    let devices = home.devices
+
+    #expect(try await home.tools[2].run([:]).hasPrefix("Error:"))
+    #expect(home.devices == devices && home.tools.count == 3)
   }
 
   @Test func keepsNothingWhenTheTokenIsWrong() async {

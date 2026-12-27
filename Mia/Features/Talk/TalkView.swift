@@ -14,12 +14,16 @@ struct TalkView: View {
 
   @Environment(AppModel.self) private var model
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.colorScheme) private var colorScheme
   @State private var page = TalkView.startPage
   @State private var isMuted = false
   @State private var isDimmed = false
 
   /// After this time without a word the screen goes dark until something happens.
   private static let timeToDim = Duration.seconds(90)
+
+  /// Dark text on a light screen could not be read any more under the darkness of the night.
+  private var darkness: Double { colorScheme == .light ? 0.45 : 0.8 }
 
   private var timers: [Alert] { model.alerts.alerts.filter(\.isTimer) }
 
@@ -63,7 +67,7 @@ struct TalkView: View {
     .background(Color.surface.ignoresSafeArea())
     .overlay {
       Color.black
-        .opacity(isDimmed ? 0.8 : 0)
+        .opacity(isDimmed ? darkness : 0)
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }

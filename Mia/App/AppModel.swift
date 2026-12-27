@@ -32,6 +32,7 @@ final class AppModel {
   @ObservationIgnored private let notifier: Notifier
   @ObservationIgnored private let presence: Presence
   @ObservationIgnored private let runLog = RunLog()
+  @ObservationIgnored private var upkeep: Task<Void, Never>?
   private let tools = ToolRunner()
   /// OpenAI did not confirm the last sign-out. Shown once on the sign-in screen.
   var isSignOutUnconfirmed = false
@@ -54,7 +55,7 @@ final class AppModel {
     let client = ResponsesClient(session: session, account: account)
     let claude = ClaudeAccount(store: store, defaults: defaults, session: session)
     self.claude = claude
-    brain = ModelRouter(openAI: client, claude: ClaudeClient(session: session) { claude.key })
+    brain = ModelRouter(openAI: client, claude: ClaudeClient(session: session, key: { claude.key }))
     library = ModelLibrary(client: client, claude: claude, models: models)
     self.persona = persona
     voices = VoiceStore(folder: voiceFolder, downloader: VoiceDownloader(session: session))
@@ -147,14 +148,24 @@ final class AppModel {
       talk.start()
       runLog.start(talk)
       location.refresh()
-      Task {
-        await home.refresh()
-        await speaker.prepare()
-      }
+      Task { await speaker.prepare() }
+      upkeep?.cancel()
+      upkeep = Task { await keepReady() }
     } else {
+      upkeep?.cancel()
+      upkeep = nil
       talk.stop()
       sound.close()
       runLog.stop(talk)
+    }
+  }
+
+  /// Does ahead of time what a question should not have to wait for.
+  private func keepReady() async {
+    while !Task.isCancelled {
+      await account.keepFresh()
+      await home.refresh()
+      try? await Task.sleep(for: .seconds(600))
     }
   }
 

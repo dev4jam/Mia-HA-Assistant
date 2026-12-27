@@ -102,13 +102,26 @@ nonisolated struct HomeRequest: Sendable {
   let session: URLSession
   let token: String
 
+  private static let patience = Duration.seconds(12)
+
   func send(_ request: URLRequest) async throws(HomeError) -> (Data, String?) {
     var request = request
     request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     let data: Data
     let response: URLResponse
 
-    do { (data, response) = try await session.data(for: request) } catch { throw .unreachable }
+    do {
+      let ready = request
+
+      guard let answer = try await Deadline.run(Self.patience, { [session] in try await session.data(for: ready) })
+      else {
+        await session.startAfresh()
+
+        throw HomeError.unreachable
+      }
+
+      (data, response) = answer
+    } catch { throw .unreachable }
 
     guard let http = response as? HTTPURLResponse else { throw .unreachable }
 

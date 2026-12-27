@@ -118,17 +118,34 @@ final class Account {
     if tokens.accessToken != rejected, !tokens.needsRefresh(at: .now) { return tokens.accessToken }
 
     // One renewal at a time: the refresh token works only once.
-    if let refreshing { return try await refreshing.value }
+    // It runs to its end even when nobody waits any more, or the new refresh token would be lost.
+    let task =
+      refreshing
+      ?? Task {
+        defer { refreshing = nil }
 
-    let task = Task { try await renew() }
+        return try await renew()
+      }
     refreshing = task
-    defer { refreshing = nil }
 
-    return try await task.value
+    guard let token = try await Deadline.run(Self.patience, { try await task.value }) else { throw BrainError.network }
+
+    return token
+  }
+
+  /// Renews a token that ends soon while nobody waits for an answer.
+  func keepFresh() async {
+    guard let tokens = registration?.tokens, tokens.needsRefresh(at: .now, early: Self.early) else { return }
+
+    _ = try? await accessToken(replacing: tokens.accessToken)
   }
 
   // MARK: - Private
 
+  /// A little more than the server gets.
+  private static let patience = Duration.seconds(25)
+  /// `keepFresh` comes every ten minutes.
+  private static let early: TimeInterval = 1_200
   private static let registrationKey = "registration"
   private static let hostKey = "host-id"
 

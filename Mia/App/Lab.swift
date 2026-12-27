@@ -17,6 +17,7 @@
       case "network": await network()
       case "microphone": await microphone()
       case "far": await far(model)
+      case "wakes": await wakes(model)
       case "bell": await bell(model)
       case "cue": await cue(model)
       case "background": await background(model)
@@ -648,7 +649,8 @@
         "Ты меня поняла? Поставь чайник", "Эй, милая, иди сюда", "У меня завтра встреча в банке",
         "Премия за лучший фильм года", "Химия и физика в школе", "Эй, подожди меня", "Включи свет на кухне",
         "Какая завтра погода", "Российская армия и флот", "Имя этого человека неизвестно", "Поставь чайник, пожалуйста",
-        "Сегодня в мире произошло много событий",
+        "Сегодня в мире произошло много событий", "Не знаю, какая там погода", "Нет, давай лучше завтра",
+        "Мне нужно открыть окно", "Это не так просто",
       ]
       var rows: [[String: Any]] = []
 
@@ -695,7 +697,9 @@
           // One after the other: two recognizers at once stop each other.
           let plain = await called(sound, isTrained: false)
           let trained = await called(sound, isTrained: true)
-          rows.append(["text": text, "call": isCall, "level": level, "plain": plain, "trained": trained])
+          rows.append([
+            "text": text, "call": isCall, "level": level, "plain": plain, "trained": trained,
+          ])
           write(["rows": rows, "training": times], to: "far")
         }
       }
@@ -704,12 +708,15 @@
     }
 
     /// "called" when a waiting Mia would react, and the phrase she hears.
-    private static func called(_ samples: [Float], rate: Double = PokkaVoice.sampleRate, isTrained: Bool) async
+    private static func called(
+      _ samples: [Float], rate: Double = PokkaVoice.sampleRate, isTrained: Bool,
+      hints: [String]? = nil
+    ) async
       -> [String]
     {
       guard
         let recognizer = try? await Recognizer(
-          language: .russian, hints: Trigger.hints(for: .russian), isTrained: isTrained),
+          language: .russian, hints: hints ?? Trigger.hints(for: .russian), isTrained: isTrained),
         let buffer = SoundConverter.buffer(samples, rate: rate),
         let sound = SoundConverter(from: buffer.format, to: recognizer.format)?.convert(buffer)
       else { return ["error", ""] }
@@ -731,6 +738,83 @@
       await recognizer.finish()
 
       return (try? await reading.value) ?? ["error", ""]
+    }
+
+    /// What was said for `-lab wake`, played to the recognition in one piece like the sound of a room.
+    private static func wakes(_ model: AppModel) async {
+      // The names of the devices belong to what the recognizer expects in real use.
+      try? await Task.sleep(for: .seconds(4))
+      var result: [String: Any] = [:]
+
+      for take in WakeTest.Take.allCases {
+        guard let file = try? AVAudioFile(forReading: take.file),
+          let buffer = AVAudioPCMBuffer(
+            pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+          (try? file.read(into: buffer)) != nil, let data = buffer.floatChannelData?[0]
+        else { continue }
+
+        let rate = file.processingFormat.sampleRate
+        let samples = Array(UnsafeBufferPointer(start: data, count: Int(buffer.frameLength)))
+        let step = Int(rate / 4)
+        result["\(take.rawValue) loudness"] = stride(from: 0, to: samples.count - step, by: step).map { start in
+          Int(1_000 * (samples[start..<start + step].reduce(0) { $0 + $1 * $1 } / Float(step)).squareRoot())
+        }
+        let real = model.hints
+        // One after the other: of two trained recognitions at the same time one hears nothing.
+        result["\(take.rawValue) now"] = await heard(samples, rate, .russian, hints: real)
+        result["\(take.rawValue) untrained"] = await heard(samples, rate, .russian, hints: real, isTrained: false)
+        write(result, to: "wakes")
+      }
+
+      result["finished"] = true
+      write(result, to: "wakes")
+    }
+
+    /// Everything the recognition reports, and "CALLED" where a waiting Mia would react.
+    private static func heard(
+      _ samples: [Float], _ rate: Double, _ language: ConversationLanguage, hints: [String], isTrained: Bool = true
+    ) async -> [String] {
+      guard
+        let recognizer = try? await Recognizer(
+          language: language, hints: hints, isTrained: isTrained)
+      else { return ["error"] }
+
+      let reading = Task {
+        var tracker = PhraseTracker(mode: .waiting, now: 0)
+        var lines: [String] = []
+
+        for try await heard in recognizer.results {
+          let isCalled = tracker.hear(heard, now: 0).contains(.called)
+          let start = heard.start.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en")))
+          lines.append(
+            "\(start)\(heard.isFinal ? " final" : "")\(isCalled ? " CALLED" : "") "
+              + ([heard.text] + heard.others.filter { $0 != heard.text }).joined(separator: " | "))
+
+          if heard.isFinal { tracker = PhraseTracker(mode: .waiting, now: 0) }
+        }
+
+        return lines
+      }
+      let step = Int(rate / 10)
+      var converter: SoundConverter?
+
+      for start in stride(from: 0, to: samples.count - step, by: step) {
+        guard let piece = SoundConverter.buffer(Array(samples[start..<start + step]), rate: rate) else { continue }
+
+        if converter == nil { converter = SoundConverter(from: piece.format, to: recognizer.format) }
+
+        if let converted = converter?.convert(piece) {
+          nonisolated(unsafe) let ready = converted
+          recognizer.add(ready)
+        }
+
+        // Five times as fast as real life, so that early readings still come.
+        try? await Task.sleep(for: .milliseconds(20))
+      }
+
+      await recognizer.finish()
+
+      return (try? await reading.value) ?? ["error"]
     }
 
     /// Reads the real permissions. Asks only for the local network, everything else stays as it is.
@@ -793,7 +877,7 @@
         rows.append([
           "question": question, "answer": answer?.text ?? "", "status": answer.map { "\($0.status)" } ?? "",
           "model": entry?.model ?? "", "first": entry?.firstText.map(seconds) ?? -1,
-          "total": entry.map { seconds($0.total) } ?? -1, "actions": entry?.actions ?? [],
+          "total": entry.map { seconds($0.total) } ?? -1, "actions": entry?.actions ?? [], "steps": entry?.steps ?? [],
         ])
         write(["rows": rows], to: "brain")
       }

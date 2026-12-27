@@ -9,6 +9,8 @@ struct ClaudeClient: ModelClient {
 
   let session: URLSession
   let key: () -> String?
+  /// How long the server may take to begin its answer, for every try.
+  var patience: [Duration] = [.seconds(10), .seconds(15)]
 
   /// The answer to a list of all models, which also shows whether a key works. It costs nothing.
   func models(_ key: String) async throws -> Data {
@@ -28,7 +30,7 @@ struct ClaudeClient: ModelClient {
 
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
-    var request = URLRequest(url: url, timeoutInterval: 120)
+    var request = URLRequest(url: url, timeoutInterval: question.silence)
     request.httpMethod = "POST"
     request.httpBody = try encoder.encode(ClaudeRequest.json(question))
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -60,16 +62,8 @@ struct ClaudeClient: ModelClient {
     var hasWaited = false
 
     while true {
-      let bytes: URLSession.AsyncBytes
-      let response: URLResponse
-
-      do {
-        (bytes, response) = try await session.bytes(for: request)
-      } catch let error as URLError where error.code != .cancelled {
-        throw BrainError.network
-      }
-
-      guard let http = response as? HTTPURLResponse else { throw BrainError.network }
+      let ready = request
+      let (bytes, http) = try await Steps.measure("connect") { try await session.open(ready, patience: patience) }
 
       if http.statusCode == 200 { return bytes }
 

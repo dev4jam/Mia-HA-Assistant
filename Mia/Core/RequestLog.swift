@@ -15,6 +15,8 @@ final class RequestLog {
     let isSuccess: Bool
     /// What was done at home or in the memory, such as "HassTurnOn: Lamp".
     var actions: [String]?
+    /// Where the time went, see `Steps`.
+    var steps: [String]?
   }
 
   static let limit = 50

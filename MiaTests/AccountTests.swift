@@ -105,6 +105,35 @@ struct AccountTests {
     #expect(store.registration?.tokens?.idToken == "id")
   }
 
+  /// The bug of 28.12.2026: "stop" had no effect for as long as the server of the tokens said nothing.
+  @Test func whoeverStopsWaitingIsFreeAtOnce() async throws {
+    let server = StubProtocol.Server { _, _ in .init(hangs: true) }
+    let account = account(try MemoryStore(registration: .test(expiresIn: 0)), server)
+    let start = ContinuousClock.now
+    let asking = Task { try await account.accessToken() }
+    try await Task.sleep(for: .milliseconds(50))
+    asking.cancel()
+
+    await #expect(throws: CancellationError.self) { try await asking.value }
+    #expect(start.duration(to: .now) < .seconds(5))
+
+    // The renewal still runs. A second one would spend the same refresh token again.
+    let next = Task { try await account.accessToken() }
+    try await Task.sleep(for: .milliseconds(50))
+    next.cancel()
+    _ = try? await next.value
+    #expect(server.requests.count == 1)
+  }
+
+  @Test(arguments: [(600.0, 1), (3_600.0, 0)])
+  func renewsAheadOfTime(expiresIn: Double, requests: Int) async throws {
+    let server = StubProtocol.Server { _, _ in .init(body: Self.tokenReply) }
+    let account = account(try MemoryStore(registration: .test(expiresIn: expiresIn)), server)
+    await account.keepFresh()
+
+    #expect(server.requests.count == requests)
+  }
+
   @Test func renewsARefusedTokenOnlyOnce() async throws {
     let server = StubProtocol.Server { _, _ in .init(body: Self.tokenReply) }
     let account = account(try MemoryStore(registration: .test()), server)

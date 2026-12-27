@@ -69,6 +69,7 @@ struct TalkTests {
     await wait { log.asked.count == 2 }
 
     #expect(log.asked == ["включи свет", "И музыку"])
+    #expect(talk.calls == 1)
     // Only the trigger is confirmed by a sound, the second phrase needed none.
     #expect(log.cues == 1)
 
@@ -370,12 +371,13 @@ struct TalkTests {
   @Test func hintsHaveTheNamesOfDevices() {
     #expect(
       Hints.all(.russian, home: ["Lamp", "лампа", "Garage"])
-        == ["Эй, Мия", "Мия", "стоп", "хватит", "выключи", "Lamp", "лампа", "Garage"])
+        == ["Эй, Мия", "Мия", "Эмия", "стоп", "хватит", "выключи", "Lamp", "лампа", "Garage"])
     #expect(Hints.all(.english, home: []) == ["Hey Mia", "Mia", "stop", "enough", "turn it off"])
   }
 
   @Test func runLogKeepsOneHeader() throws {
     let file = emptyFolder().appendingPathExtension("csv")
+    try Data("time,event\n".utf8).write(to: file)
     let log = RunLog(file: file)
     log.add("a")
     log.add("b")

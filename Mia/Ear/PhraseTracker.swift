@@ -56,7 +56,7 @@ nonisolated struct PhraseTracker: Sendable {
       current = command
       lastChange = now
       events.append(.called)
-    } else if mode == .listening, settled.isEmpty, let command = Trigger.command(in: heard) {
+    } else if mode == .listening, settled.isEmpty, let command = Trigger.command(in: heard, isExact: !isCalled) {
       // The same words come again until they are final, each time with the trigger.
       isCalled = true
       current = command

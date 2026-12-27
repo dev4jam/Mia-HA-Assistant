@@ -7,7 +7,13 @@ struct MiaApp: App {
   var body: some Scene {
     WindowGroup {
       #if DEBUG
-        if UserDefaults.standard.string(forKey: "sample") == "dials" { DialSamples() } else { root }
+        if UserDefaults.standard.string(forKey: "sample") == "dials" {
+          DialSamples()
+        } else if UserDefaults.standard.string(forKey: "lab") == "wake" {
+          WakeTestView()
+        } else {
+          root
+        }
       #else
         root
       #endif

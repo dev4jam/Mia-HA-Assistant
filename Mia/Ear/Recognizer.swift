@@ -18,6 +18,8 @@ nonisolated struct Heard: Equatable, Sendable {
   let isFinal: Bool
   /// Other ways to read the same sound. The trigger is short and unusual, so it is often only here.
   var others: [String] = []
+  /// Where it begins, in seconds of sound since the start.
+  var start = 0.0
 }
 
 /// Speech to text on the phone. One object is one continuous session.
@@ -28,7 +30,9 @@ nonisolated final class Recognizer: Sendable {
   private let input: AsyncStream<AnalyzerInput>.Continuation
 
   /// Downloads the speech files when they are missing. `hints` are words to expect.
-  init(language: ConversationLanguage, hints: [String], isTrained: Bool = true) async throws {
+  init(
+    language: ConversationLanguage, hints: [String], isTrained: Bool = true
+  ) async throws {
     guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: language.locale) else {
       throw EarError.languageNotSupported
     }
@@ -70,7 +74,7 @@ nonisolated final class Recognizer: Sendable {
     transcriber.results.map { result in
       Heard(
         text: String(result.text.characters), isFinal: result.isFinal,
-        others: result.alternatives.map { String($0.characters) })
+        others: result.alternatives.map { String($0.characters) }, start: result.range.start.seconds)
     }
   }
 

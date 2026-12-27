@@ -406,6 +406,56 @@ struct ConversationTests {
     #expect(app.conversation.messages.last?.text == "ok")
   }
 
+  /// The bug of 28.12.2026: "Will it rain today?" waited 200 seconds for a home that did not answer.
+  @Test func aSilentHomeDoesNotHoldUpAnAnswer() async throws {
+    let server = StubProtocol.Server { request, _ in
+      request.url.contains("api/mcp") ? .init(hangs: true) : .init(body: Self.stream(["ok"]))
+    }
+    let defaults = emptyDefaults()
+    defaults.set("http://ha.local:8123", forKey: "homeAddress")
+    let store = try MemoryStore(registration: .test())
+    store.save(Data("good".utf8), as: "homeToken")
+    let app = AppModel(
+      store: store, defaults: defaults, session: StubProtocol.session(for: server),
+      persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(), container: Database.open(isStored: false))
+    app.settings.speaksTypedAnswers = false
+    let start = ContinuousClock.now
+    app.conversation.send("a", to: .fast, models: Self.models)
+    await app.conversation.finish()
+
+    #expect(app.conversation.messages.last?.text == "ok")
+    #expect(start.duration(to: .now) < .seconds(8))
+    #expect(app.log.entries.first?.steps?.map { $0.prefix { $0 != " " } } == ["home", "token", "connect", "answer"])
+  }
+
+  @Test func asksAgainOnANewConnectionWhenTheServerSaysNothing() async throws {
+    let server = StubProtocol.Server { _, count in
+      count == 1 ? .init(hangs: true) : .init(body: Self.stream(["ok"]))
+    }
+    var text = ""
+    _ = try await client(server).answer(Self.request) { text += $0 }
+
+    #expect(text == "ok" && server.requests.count == 2)
+  }
+
+  @Test func givesUpWhenTheServerNeverAnswers() async throws {
+    let server = StubProtocol.Server { _, _ in .init(hangs: true) }
+
+    await #expect(throws: BrainError.network) { _ = try await client(server).answer(Self.request) { _ in } }
+    #expect(server.requests.count == 2)
+  }
+
+  private static let request = ModelRequest(
+    model: "m", instructions: "", input: [.message(ChatTurn(role: .user, content: "a"))], effort: .low)
+
+  private func client(_ server: StubProtocol.Server) throws -> ResponsesClient {
+    let session = StubProtocol.session(for: server)
+    let account = Account(store: try MemoryStore(registration: .test()), server: AuthServer(session: session))
+
+    return ResponsesClient(
+      session: session, account: account, patience: [.milliseconds(300), .milliseconds(300)])
+  }
+
   @Test func ignoresEmptyTextAndASecondSend() async throws {
     let app = try app(StubProtocol.Server { _, _ in .init(body: Self.stream(["ok"])) })
     app.conversation.send("  \n", to: .fast, models: Self.models)

@@ -42,6 +42,27 @@ struct QuietTriggerTests {
   @Test(arguments: ["Ты меня поняла", "а ты, Мия, где", "Мия, включи свет", "Siri, включи свет", "И Мия тоже", "ты"])
   func theRestDoesNot(text: String) { #expect(Trigger.command(in: heard(text)) == nil) }
 
+  /// Real readings of «Эй, Мия» from a few metres away on 28.12.2026. Only 5 of 16 calls were understood before.
+  @Test(arguments: [
+    ["эми", "Эми"], ["Эне", "Эме"], ["не", "э не", "и не", "эй не", "это не"], ["эй нет", "эй", "нет"],
+    ["Эми", "эми", "Эмме", "Энеа"], ["Эмме", "Эми"],
+  ])
+  func hearsTheOwnerFromAfar(readings: [String]) {
+    #expect(Trigger.command(in: Heard(text: readings[0], isFinal: true, others: readings)) == "")
+    let longer = readings.map { $0 + " какая погода" }
+    #expect(Trigger.command(in: Heard(text: longer[0], isFinal: true, others: longer)) == "какая погода")
+  }
+
+  @Test func aFollowUpKeepsItsFirstWords() {
+    var tracker = PhraseTracker(mode: .listening, now: 0)
+    #expect(tracker.hear(heard("Эй, не надо"), now: 0) == [.partial("Эй, не надо")])
+  }
+
+  @Test(arguments: [
+    "не какая погода", "нет", "э не знаю", "это не так", "я сказал эй не надо", "позвони Эми", "и Эмме", "эй ты",
+  ])
+  func ordinaryWordsDoNotCall(text: String) { #expect(Trigger.command(in: heard(text)) == nil) }
+
   @Test func theTrainingStartsWithTheTrigger() {
     for language in ConversationLanguage.allCases {
       let phrases = TriggerTraining.phrases(language)

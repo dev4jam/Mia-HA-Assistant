@@ -46,6 +46,8 @@ nonisolated struct AuthServer: Sendable {
 
   // MARK: - Private
 
+  private static let patience = Duration.seconds(22)
+
   private func token(_ fields: [(String, String)]) async throws(SignInError) -> TokenResponse {
     guard let request = Self.form(OAuth.tokenURL, fields) else { throw .network }
 
@@ -53,7 +55,14 @@ nonisolated struct AuthServer: Sendable {
     let response: URLResponse
 
     do {
-      (data, response) = try await session.data(for: request)
+      guard let answer = try await Deadline.run(Self.patience, { [session] in try await session.data(for: request) })
+      else {
+        await session.startAfresh()
+
+        throw SignInError.network
+      }
+
+      (data, response) = answer
     } catch {
       throw .network
     }

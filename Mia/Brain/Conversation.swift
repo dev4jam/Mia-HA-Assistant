@@ -108,7 +108,9 @@ final class Conversation {
 
     let isSpoken = isSpoken ?? settings.speaksTypedAnswers
     task = Task {
-      await run(history, role: role, models: models, answerID: answer.id, isSpoken: isSpoken)
+      await Steps.$current.withValue(Steps()) {
+        await run(history, role: role, models: models, answerID: answer.id, isSpoken: isSpoken)
+      }
       isAnswering = false
     }
   }
@@ -179,7 +181,7 @@ final class Conversation {
         isComplete = answer.confirmation != nil || (answer.secret != nil && Consent.isAll(of: text))
       }
 
-      if !isComplete { await home.refresh() }
+      if !isComplete { await waitForHome() }
 
       for _ in 0..<Self.maxRounds where !isComplete {
         isComplete = try await round(&run, models: models, onText: say, onSecret: whisper) {
@@ -199,7 +201,7 @@ final class Conversation {
       RequestLog.Entry(
         date: .now, model: run.model, role: run.role, firstText: firstText,
         total: start.duration(to: clock.now), isSuccess: outcome == .done,
-        actions: run.actions.isEmpty ? nil : run.actions))
+        actions: run.actions.isEmpty ? nil : run.actions, steps: Steps.current?.list))
   }
 
   /// One answer of a model and the tools it asks for. Returns `true` when nothing is left to do.
@@ -210,11 +212,11 @@ final class Conversation {
     let frame = try run.frame ?? frame(for: run.role, models)
     run.frame = frame
     run.model = frame.model.displayName
-    let reply = try await client.answer(
-      Question(
-        model: frame.model, instructions: frame.instructions, input: run.input, groups: frame.groups,
-        hasWebSearch: settings.usesWebSearch, effort: settings.effort(for: run.role)),
-      onText: onText)
+    let question = Question(
+      model: frame.model, instructions: frame.instructions, input: run.input, groups: frame.groups,
+      hasWebSearch: settings.usesWebSearch, effort: settings.effort(for: run.role),
+      silence: run.role == .fast ? 30 : 120)
+    let reply = try await Steps.measure("answer") { try await client.answer(question, onText: onText) }
     let calls = reply.calls
 
     if run.role == .fast, calls.contains(where: { $0.name == ExpertTool.name }) {
@@ -234,7 +236,7 @@ final class Conversation {
 
     for call in calls {
       try Task.checkCancellation()
-      let result = await tools.run(call)
+      let result = await Steps.measure(call.name) { await tools.run(call) }
       run.input += [.call(call), .output(id: call.id, text: result.output)]
       run.actions += [result.action].compactMap(\.self)
 
@@ -255,6 +257,14 @@ final class Conversation {
     if !confirmations.isEmpty { onText((secrets.isEmpty ? "" : " ") + confirmations.joined(separator: " ")) }
 
     return true
+  }
+
+  /// The list of devices is kept up to date elsewhere. Only right after the start there may be none yet.
+  private func waitForHome() async {
+    guard home.prompt.isEmpty else { return }
+
+    let loading = Task { await home.refresh() }
+    await Steps.measure("home") { _ = try? await Deadline.run(.seconds(3)) { await loading.value } }
   }
 
   private func frame(for role: ModelRole, _ models: [Model]) throws(BrainError) -> Frame {

@@ -13,7 +13,7 @@ STRINGS = "Mia/Resources/Strings.swift"
 CATALOG = "Mia/Resources/Localizable.xcstrings"
 LANGUAGES = ["en", "ru"]
 # Debug builds only: measurements and made-up data for screenshots.
-DEBUG = {"Mia/App/Lab.swift", "Mia/App/Sample.swift"}
+DEBUG = {"Mia/App/Lab.swift", "Mia/App/Sample.swift", "Mia/App/WakeTest.swift"}
 # Words to recognize in speech or in files, and instructions for the models. They are not shown and not translated.
 VOCABULARY = {
   "Mia/Alerts/AlertTools.swift", "Mia/Home/AppleDevice.swift", "Mia/Home/AppleHome.swift", "Mia/Home/AppleHomeTool.swift",

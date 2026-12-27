@@ -8,6 +8,8 @@ nonisolated struct Question: Sendable {
   let groups: [ToolGroup]
   let hasWebSearch: Bool
   let effort: Effort
+  /// Seconds of silence in the middle of an answer after which it counts as cut off.
+  var silence: Double = 120
 }
 
 nonisolated struct Reply: Equatable, Sendable {
@@ -119,6 +121,8 @@ nonisolated struct ModelRequest: Encodable, Equatable, Sendable {
 struct ResponsesClient: ModelClient {
   let session: URLSession
   let account: Account
+  /// How long the server may take to begin its answer, for every try.
+  var patience: [Duration] = [.seconds(10), .seconds(15)]
 
   func models() async throws -> [Model] {
     let (bytes, _) = try await send { URLRequest(url: $0.appending(path: "models")) }
@@ -134,18 +138,18 @@ struct ResponsesClient: ModelClient {
       model: question.model.slug, instructions: question.instructions.text, input: question.input,
       tools: RequestTools.json(question.groups, hasWebSearch: question.hasWebSearch), effort: question.effort)
 
-    return Reply(calls: try await answer(request, onText: onText))
+    return Reply(calls: try await answer(request, silence: question.silence, onText: onText))
   }
 
   /// Streams the answer and returns the tools the model wants to use.
   /// Throws unless the server says the answer is complete.
-  func answer(_ body: ModelRequest, onText: (String) -> Void) async throws -> [ToolCall] {
+  func answer(_ body: ModelRequest, silence: Double = 120, onText: (String) -> Void) async throws -> [ToolCall] {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
     let payload = try encoder.encode(body)
     var calls: [ToolCall] = []
     let (bytes, _) = try await send { base in
-      var request = URLRequest(url: base.appending(path: "responses"), timeoutInterval: 120)
+      var request = URLRequest(url: base.appending(path: "responses"), timeoutInterval: silence)
       request.httpMethod = "POST"
       request.httpBody = payload
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -178,29 +182,21 @@ struct ResponsesClient: ModelClient {
   ) async throws -> (URLSession.AsyncBytes, HTTPURLResponse) {
     guard let base = URL(string: OAuth.resource) else { throw BrainError.network }
 
-    var token = try await account.accessToken()
+    var token = try await Steps.measure("token") { try await account.accessToken() }
     var hasRenewed = false
     var hasWaited = false
 
     while true {
       var request = make(base)
       request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-      let bytes: URLSession.AsyncBytes
-      let response: URLResponse
-
-      do {
-        (bytes, response) = try await session.bytes(for: request)
-      } catch let error as URLError where error.code != .cancelled {
-        throw BrainError.network
-      }
-
-      guard let http = response as? HTTPURLResponse else { throw BrainError.network }
+      let ready = request
+      let (bytes, http) = try await Steps.measure("connect") { try await session.open(ready, patience: patience) }
 
       if http.statusCode == 200 { return (bytes, http) }
 
       if http.statusCode == 401, !hasRenewed {
         hasRenewed = true
-        token = try await account.accessToken(replacing: token)
+        token = try await Steps.measure("new token") { try await account.accessToken(replacing: token) }
         continue
       }
 

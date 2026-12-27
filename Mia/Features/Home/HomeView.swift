@@ -72,7 +72,7 @@ struct HomeAssistantSection: View {
     }
     .task {
       address = home.address
-      await home.refresh(force: true)
+      await home.refresh()
     }
   }
 

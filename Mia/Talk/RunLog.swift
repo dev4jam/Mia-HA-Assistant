@@ -9,7 +9,7 @@ final class RunLog {
   private static let interval = Duration.seconds(300)
   /// About two weeks.
   private static let limit = 4_000
-  nonisolated static let header = "time,event,battery,charging,heat,memory_mb,failures,renewals"
+  nonisolated static let header = "time,event,battery,charging,heat,memory_mb,failures,renewals,calls"
 
   init(file: URL = .documentsDirectory.appending(path: "run-log.csv")) { self.file = file }
 
@@ -41,7 +41,8 @@ final class RunLog {
   func add(_ line: String) {
     var lines = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
 
-    if lines.first == Self.header { lines.removeFirst() }
+    // An older version had fewer columns.
+    if lines.first?.hasPrefix("time,") == true { lines.removeFirst() }
 
     lines = [Self.header] + (lines + [line]).suffix(Self.limit)
     try? Data((lines.joined(separator: "\n") + "\n").utf8).write(to: file, options: .atomic)
@@ -56,7 +57,7 @@ final class RunLog {
     let values = [
       Date.now.formatted(.iso8601), event, String(Int(device.batteryLevel * 100)),
       device.batteryState == .unplugged ? "no" : "yes", heat.indices.contains(level) ? heat[level] : "unknown",
-      String(Self.memory()), String(talk.failures), String(talk.renewals),
+      String(Self.memory()), String(talk.failures), String(talk.renewals), String(talk.calls),
     ]
     add(values.joined(separator: ","))
   }

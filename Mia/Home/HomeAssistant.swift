@@ -16,9 +16,11 @@ final class HomeAssistant: HomeProvider {
   private(set) var state = State.notSet
   /// What the model is told about the home: names, kinds and rooms, without states.
   private(set) var devices = ""
-  private(set) var tools: [any MiaTool] = []
+  private var loaded: [any MiaTool] = []
   private(set) var connection: HomeConnection?
 
+  /// The list can be updated by voice also when loading it has failed before.
+  var tools: [any MiaTool] { address.isEmpty ? [] : loaded + [UpdateDevicesTool(home: self)] }
   var address: String { defaults.string(forKey: "homeAddress") ?? "" }
 
   @ObservationIgnored private let store: SecretStore
@@ -27,8 +29,8 @@ final class HomeAssistant: HomeProvider {
   @ObservationIgnored private var lastLoad = Date.distantPast
 
   private static let tokenName = "homeToken"
-  /// New devices appear after this time at the latest.
-  private static let freshness: TimeInterval = 900
+  /// The list is loaded once a day, or when user asks for it.
+  private static let freshness: TimeInterval = 86_400
 
   // MARK: - Initialization
 
@@ -91,7 +93,7 @@ final class HomeAssistant: HomeProvider {
   func disconnect() {
     try? store.save(Data(), as: Self.tokenName)
     defaults.removeObject(forKey: "homeAddress")
-    tools = []
+    loaded = []
     connection = nil
     devices = ""
     state = .notSet
@@ -127,7 +129,7 @@ final class HomeAssistant: HomeProvider {
   }
 
   private func load(_ base: URL, _ token: String) async -> Bool {
-    let hadTools = !tools.isEmpty
+    let hadTools = !loaded.isEmpty
 
     if !hadTools { state = .connecting }
 
@@ -138,9 +140,9 @@ final class HomeAssistant: HomeProvider {
       let context = found.first { HomeTool.shortName($0.name) == "GetLiveContext" }
       let overview = if let context { try await client.call(context.name, [:]) } else { "" }
       devices = HomeDevices.list(from: overview)
-      tools = found.map { HomeTool(client: client, tool: $0) }
+      loaded = found.map { HomeTool(client: client, tool: $0) }
       connection = HomeConnection(base: base, request: HomeRequest(session: session, token: token))
-      state = .ready(tools: tools.count)
+      state = .ready(tools: loaded.count)
       lastLoad = .now
 
       return true
@@ -179,6 +181,34 @@ nonisolated struct HomeTool: MiaTool {
   /// "intent__HassTurnOn" is "HassTurnOn". Older servers send the short name.
   static func shortName(_ name: String) -> String {
     name.range(of: "__", options: .backwards).map { String(name[$0.upperBound...]) } ?? name
+  }
+}
+
+/// Loads the devices anew when user asks for it.
+nonisolated struct UpdateDevicesTool: MiaTool {
+  let home: HomeAssistant
+
+  let name = "update_home_devices"
+  let summary = """
+    Loads the list of devices from Home Assistant anew. Only when user asks to update the devices or the home. New \
+    devices can be used from the next message on.
+    """
+  let parameters: JSONValue = ["type": "object", "properties": [:], "additionalProperties": false]
+
+  func risk(of input: JSONValue) -> ToolRisk { .read }
+
+  func run(_ input: JSONValue) async throws -> String {
+    let old = await Set(home.devices.split(separator: "\n"))
+    await home.refresh(force: true)
+
+    guard case .ready = await home.state else { return "Error: Home Assistant does not answer. The old list stays." }
+
+    let new = await Set(home.devices.split(separator: "\n"))
+    let added = new.subtracting(old).sorted().joined(separator: "; ")
+    let gone = old.subtracting(new).sorted().joined(separator: "; ")
+
+    return
+      "Updated, \(new.count) devices. New: \(added.isEmpty ? "none" : added). Gone: \(gone.isEmpty ? "none" : gone)."
   }
 }
 

@@ -2,7 +2,7 @@
 
 Read this first when you continue the work. Update it at the end of every session. The specification is `PLAN.md`.
 
-Last update: 27.12.2026.
+Last update: 28.12.2026.
 
 ## Where we are
 
@@ -26,7 +26,7 @@ Last update: 27.12.2026.
 | English and Russian UI | Built, the screens were looked at in Russian on the simulator |
 | Sound after the trigger | Built. The recording runs on while it plays, measured without sound. Not yet judged by ear |
 | Sliders for the manner | Built: sarcasm, warmth, length of answers. The answers were compared with `-lab manner` |
-| 7. 24-hour run | The log is ready, the run has not started |
+| 7. 24-hour run | First night, 27.12.2026: 8.5 hours without a gap or a failure, 199-210 MB, no heat. In the morning the first question hung, see "Waiting" below. A new run started with the fixed version on 28.12.2026 |
 
 ## Next
 
@@ -43,7 +43,7 @@ Last update: 27.12.2026.
 3. Opening and closing the garage by voice.
 4. Full and Mini by ear. The character of the answers.
 5. Web search, which is off by default.
-6. 24 hours on the charger, then read `Documents/run-log.csv`: time, event, battery, charging, heat, memory, failures, renewals. A "start" without a "stop" before it means that the app was closed by force or crashed.
+6. 24 hours on the charger, then read `Documents/run-log.csv`: time, event, battery, charging, heat, memory, failures, renewals, calls (how often the trigger was heard). A "start" without a "stop" before it means that the app was closed by force or crashed.
 
 ## Measured on the phone (iPhone 16 Pro Max)
 
@@ -72,6 +72,15 @@ Quiet speech, generated voice with echo and noise, six commands per level:
 
 None of 12 other phrases at two levels was taken for a call. The gain of the microphone cannot be set on this phone, and amplifying the sound changed nothing: the commands themselves are understood, only the trigger gets lost.
 
+Real calls of the owner from a few metres away (28.12.2026, `-lab wake` records, `-lab wakes` measures). Counted are the 8 calls of each microphone that were recorded whole:
+
+| Microphone | Before | Now |
+|---|---|---|
+| Processing of a call, as Mia listens | 3 of 8 | 6 of 8 |
+| Without processing | 2 of 8 | 7 of 8 |
+
+The recognition writes these calls as «Эми», «Эне», «Эй не». Such readings count now at the start of a phrase, and the training has «Эмия» as one word. The stop words in the training made no difference. The readings were chosen from the same recordings, so other rooms may give less. None of 16 other phrases at two levels was taken for a call. The recordings are private and stay on the phone in `Documents/wake`.
+
 Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now. «И мия» stays a miss on purpose.
 
 ## Facts worth knowing
@@ -79,13 +88,15 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 - Sign-in on an iPhone is not described in OpenAI's docs, but it works: a system browser sheet and a listener on `127.0.0.1` inside the app. The workspace needed two admin settings: `chatgpt-plan-access.md`.
 - Function tools must be inside a namespace. Tool calls arrive in `response.output_item.done`.
 - `Voice/src/guard.rs` protects from extra speech: a phrase with up to 14 vowels is generated whole, its length is compared with what the text needs, and it is generated again up to 4 times.
-- The dial redraws once a second while waiting, to keep the phone cool. After 90 s without a word the screen goes dark until a word or a tap.
+- The dial redraws once a second while waiting, to keep the phone cool. After 90 s without a word the screen goes dark until a word or a tap, less so in the light theme.
 - iOS does not tell the state of the local network permission. `LocalNetworkCheck` announces a Bonjour service of its own and looks for it, about 1.2 s on the phone. Its type is also in `NSBonjourServices`.
 - Nothing may ask for a permission before the permissions screen: a connection to the home alone makes the phone ask.
 - The speech files of a language load when Mia listens for the first time. On a phone that never had them the screen already says "Ready" meanwhile.
 - A SwiftUI `Group` without content never starts its `.task`. Use a stack.
 - The recognizer is trained for the trigger on the phone (`TriggerTraining`, about 1 s per language), and its other readings are searched too.
 - Two recognizers at once stop each other.
+- **Waiting.** On 28.12.2026 a question hung for 200 s: it waited for the list of devices, then for a new token, and "stop" was not heard. Now a question waits for nothing that can be done ahead: `AppModel.keepReady` renews the token and the list in the background. Every wait has an end (`Deadline`), a silent connection is replaced after 10 s, and stopping works at once. Why the network was silent is not known. The log of requests has the time of every step (`Steps`).
+- The list of devices is loaded at the start of the app, once a day, and when the owner asks for it (`update_home_devices`).
 - While a bell rings Mia listens in one unbroken session. Before, she listened only between two bells and missed "stop". Measured on the phone with a generated voice while the bell was running: silent 1.6 s after the test began to say "Стоп", which includes making the word.
 - **Loudness.** While the processing of a call runs, the phone turns down every other engine, also in the same app. That is why Mia was hardly heard. One engine for both is not turned down. The phone keeps separate volumes for calls and for media, the buttons change the one of the running mode.
 - Voice processing stops the engine right after its start. It has to be started again on `AVAudioEngineConfigurationChange`.
@@ -100,7 +111,7 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 ## Phone
 
 - `./device.sh` builds, installs and starts the app. The phone must be unlocked. With `MIA_HOME_URL` and `MIA_HOME_TOKEN` in `.env` it also connects the home and keeps trying until it works.
-- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `background` (open another app a few seconds after the start), `cue` (the microphone while the sound after the trigger plays), `manner` (the same questions with other positions of the sliders), `bell` (a quiet timer that the phone stops by itself), `voice`, `ear`, `weather`, `nearest`, `permissions`, `far` (the trigger in quiet speech), `abilities` (questions from `Documents/abilities.txt`: prices are real, the lists are made up for the test), `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
+- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `background` (open another app a few seconds after the start), `cue` (the microphone while the sound after the trigger plays), `manner` (the same questions with other positions of the sliders), `bell` (a quiet timer that the phone stops by itself), `voice`, `ear`, `weather`, `nearest`, `permissions`, `wake` (a screen that records twenty calls) and `wakes` (measures them), `far` (the trigger in quiet speech), `abilities` (questions from `Documents/abilities.txt`: prices are real, the lists are made up for the test), `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
 - `tools/screens/run.sh` takes screenshots on a simulator in every pose, also of a half folded iPhone Duo, and presses the buttons on its outer screen. Simulators have no usable sound, so the voice screen says that the microphone is silent.
 - `-lab network` tries the addresses in `LAB_HOSTS` and shows the networks of the phone. Use it when the home does not connect.
 - `-lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.

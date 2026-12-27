@@ -10,6 +10,8 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
     var body = ""
     var data: Data?
     var error: URLError?
+    /// Neither an answer nor an error, like a connection that has gone dead.
+    var hangs = false
   }
 
   struct Request: Sendable {
@@ -68,6 +70,8 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
         url: url.absoluteString, authorization: request.value(forHTTPHeaderField: "Authorization"),
         body: String(decoding: Self.body(of: request), as: UTF8.self),
         range: request.value(forHTTPHeaderField: "Range"), usesMobileData: request.allowsExpensiveNetworkAccess))
+
+    if reply.hangs { return }
 
     if let error = reply.error {
       client?.urlProtocol(self, didFailWithError: error)

@@ -1,0 +1,4 @@
+module MiaVoiceC {
+  header "mia_voice.h"
+  export *
+}

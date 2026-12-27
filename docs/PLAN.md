@@ -1,0 +1,180 @@
+# Mia - voice home assistant for iPhone: implementation plan
+
+Status: approved on 27.12.2026. Stage 1 is built and installed; sign-in and answers from both models were checked on an iPhone (first words: Luna 1.3 s, Astra 2.5 s).
+
+## 1. What it is
+
+A full-screen voice app on a charging iPhone. You say «Эй, Мия», it answers aloud in Russian or English with the Pokka voice `ru-f`, controls the home through Home Assistant, and passes harder questions to a stronger model. Personal use only.
+
+- Trigger: «Эй, Мия». After an answer it keeps listening for 8 seconds, so a follow-up needs no trigger.
+- Answers: one or two spoken sentences.
+- App UI in English. Conversation language is a setting: Russian (default) or English.
+
+## 2. How a request flows
+
+```mermaid
+flowchart LR
+    A[Microphone] --> B[DictationTranscriber ru, on device]
+    B --> C{Эй, Мия?}
+    C -->|No| D[Text dropped]
+    C -->|Yes| E[Fast model]
+    E -->|Home, weather| F[Tools]
+    F --> E
+    E -->|Hard question| G[GPT-6.3 Astra, Light]
+    E --> H[Pokka ru-f, on device]
+    G --> H
+```
+
+The fast model both routes and acts: it calls home tools itself and calls `ask_expert` for a real conversation. That saves one network round trip compared with a separate classifier. While the expert is thinking, Mia says a short filler phrase.
+
+## 3. Models (through the ChatGPT plan)
+
+| Role | Default | Why |
+|---|---|---|
+| Fast | GPT-6 Luna, low effort | "Fast and affordable model for easier tasks" in the model catalog |
+| Expert | GPT-6.3 Astra, Light (`low`) | The owner's choice |
+
+Both are changeable in Settings. The list comes from `GET /v1/models` for the signed-in account. Seen in the Codex catalog; the app route may show a different list. Checked with one Russian home phrase: all four tested models (5.6 Luna, 6 Luna, 6 Sol, 6.3 Astra) routed it correctly. Real speed is still unmeasured, because the check ran through Codex, which adds its own overhead.
+
+**Sign in with ChatGPT** ([docs](https://developers.openai.com/siwc/token-sharing-open-source)):
+
+- OAuth with PKCE in the system browser sheet, callback to a small listener on `127.0.0.1` inside the app. No server and no secret.
+- Requests go straight to `POST https://api.openai.com/v1/responses` with `store: false` and `stream: true`. The app sends the needed history itself.
+- Access token lives 1 hour, refresh token 30 days and renews on use. Tokens are kept in the Keychain.
+- Own function tools work when grouped in a namespace. Hosted MCP, audio input and transcription do not, so MCP and speech live in the app.
+- The route is for open-source and locally hosted apps. A paid or hosted product needs OpenAI's approval.
+
+## 4. Screens
+
+1. **Setup** (first launch), one step per page, each with a live check:
+   1. Continue with ChatGPT.
+   2. Pick the fast and the expert model.
+   3. Home Assistant: address and access token, then "Connected, N tools".
+   4. Conversation language.
+   5. Microphone, speech and local network permissions; speech model and voice download for the chosen language.
+   6. Voice test: Mia says a phrase.
+2. **Voice**: black screen, one large animated shape reacting to sound, four states (waiting, listening, thinking, speaking). Small live captions, can be hidden. Tap to interrupt. Mute button and settings button. The screen dims while waiting.
+3. **Settings**: conversation language, account and usage link, models and effort, tools on/off, MCP servers, Mia's character, memory, trigger phrase, log of recent requests with timings.
+
+"Like Claude Duet or ChatGPT voice" is taken as layout and feel. Screenshots of liked screens would make this exact.
+
+### Conversation language
+
+One switch changes everything that depends on the language. Each language is a `LanguageProfile`, so a third one can be added later.
+
+| Part | Russian | English |
+|---|---|---|
+| Recognition on the phone | DictationTranscriber `ru_RU` | DictationTranscriber `en_US` |
+| Trigger | «Эй, Мия» | "Hey Mia" |
+| Voice | Pokka `ru-f` | The same voice, Pokka `ru-f` |
+| Answers, filler phrases, confirmations | Russian | English |
+
+One voice speaks both languages, so Mia sounds like the same person after a switch. Latin names inside Russian speech («Включаю Apple TV») are read as they are, no Cyrillic rewriting needed.
+
+Home Assistant device names stay as they are: the model matches them in either language.
+
+### Voice: Pokka
+
+Chosen on 27.12.2026 after comparing recorded samples. [Pokka 1.0](https://huggingface.co/bgub/pokka), Apache-2.0, 25 languages, built-in voices only (its voice cloning is not used).
+
+| Fact | Value | Source |
+|---|---|---|
+| Size | 497 MB, or Mini 162 MB (also has Russian, not listened to yet) | Model page |
+| Delay before sound | 0.04 s on the Mac | Measured |
+| Numbers, dates, units, stress | Prepared by its own Rust code, no Python needed on the phone | Source code |
+| iPhone | No official build. A developer reports using it in an iPhone translator | [Issue 5](https://github.com/bgub/pokka/issues/5) |
+| Emotion control | None, natural reading only | Model page |
+
+**Known defect: extra speech after very short phrases.** Measured on the Mac with `ru-f`: 8 of 280 runs were far too long, all of them on short Russian phrases («Ага, сделала.» 4 of 20). Two full Russian sentences and two short English phrases: 0 of 80. Protection, in this order:
+
+1. A reply under about 30 characters is generated completely before it plays. If it is longer than its text allows, or has speech after a long pause, it is generated again with another seed.
+2. After three failed tries the sound is cut at the long pause.
+3. Longer replies are streamed at once and stopped at a length limit.
+4. Fixed phrases («Готово», «Секунду») are generated once, checked and kept as sound files.
+
+Times and prices are read stiffly («восемнадцать часов сорок пять минут»), so the model is told to write them in spoken form.
+
+### Voice models are downloaded, never bundled
+
+- The app ships without any voice model. Settings has a Voices page: each voice shows its languages, size and licence, with Download, Play sample, Use and Delete.
+- Setup downloads the chosen voice before the voice test. Downloads go over Wi-Fi by default, resume after a break, and are checked by SHA-256 against a list in the app.
+- Files live in Application Support and are excluded from iCloud backup. Deleting a voice removes all its files. The page shows the space used.
+- Until a voice is downloaded, Mia speaks with the Apple system voice.
+
+## 5. Extensibility
+
+Every ability is a tool with one contract:
+
+```swift
+protocol MiaTool: Sendable {
+  var name: String { get }
+  var summary: String { get }        // tells the model when to use it
+  var parameters: JSONSchema { get }
+  var risk: ToolRisk { get }         // .read, .act, .confirm
+  func run(_ input: JSONValue) async throws -> ToolResult
+}
+```
+
+| Source | Examples | To add a new one |
+|---|---|---|
+| MCP servers | Home Assistant now, any other later | Address in Settings, no code |
+| Built-in tools | Weather, time, timers, memory; later a stock quote | One Swift file plus a test |
+| OpenAI web search | News, general facts | Switch in Settings, if the plan allows it |
+
+`.confirm` tools ask aloud first. Default: only opening the garage needs a «да».
+
+## 6. Parts
+
+| Module | Job |
+|---|---|
+| `Ear` | Audio session, DictationTranscriber, trigger detection, end of phrase |
+| `Brain` | Responses API client, model choice, tool loop, history |
+| `Tools` | Registry, MCP client, built-in tools |
+| `Voice` | Pokka through a small Rust library, length check for short phrases, sentence queue, Apple voice until the download is done |
+| `Account` | Sign-in, refresh, Keychain |
+| `Session` | State machine joining the parts, pure and fully tested |
+
+- Swift 6, SwiftUI, XcodeGen.
+- Two outside parts: `pokka-core` (Rust, Apache-2.0), built from a pinned commit into an XCFramework, and the official MCP Swift SDK.
+- The assistant is three plain text files, editable in Settings: `soul.md` (behaviour), `identity.md` (who she is and who the owner is) and `memory.md` (facts).
+
+## 7. Stages
+
+Each stage ends with a build on the iPhone. Riskiest parts first.
+
+| # | Stage | Done when |
+|---|---|---|
+| 1 | Project, sign-in, typed chat | A typed question is answered by both models through the plan; answer times logged |
+| 2 | Voice Pokka and its download page | The voice downloads from Settings, survives a restart and can be deleted; typed Russian and English text is spoken on the phone; 200 short phrases play with no extra speech; full and Mini compared by ear and by speed |
+| 3 | Ear | «Эй, Мия» plus a phrase becomes text from across the room; false triggers counted with the TV on |
+| 4 | Home Assistant | «Включи свет на кухне», «Закрой гараж», «Что с прачечной?» work by voice |
+| 5 | Voice screen, setup, English | Full setup from a clean install, all four states, interruption by tap; switching to English changes recognition, trigger, voice and answers |
+| 6 | Weather, memory, character | «Какая завтра погода?» works; a remembered fact survives a restart |
+| 7 | 24-hour run | No crash, no lost microphone, heat and battery logged |
+
+Later: interrupting by voice, stock quotes, timers, more MCP servers.
+
+## 8. Risks
+
+| Risk | Check | Fallback |
+|---|---|---|
+| OpenAI documents sign-in for laptops and servers, not iPhone | First thing in stage 1 | Sign in on the Mac and transfer the session, or an API key |
+| Plan limits: a Plus plan shares one five-hour limit across apps, Pro has none | Usage page after a day of use | Smaller expert use; weekly cap per app in ChatGPT settings |
+| Pokka's graphics-chip (Metal) code is switched on only for macOS in its source | Start of stage 2: enable it for iOS and measure | Its processor-only mode, or Mini, which is 3-4 times faster by the author's numbers |
+| 497 MB model may use too much memory next to recognition | Stage 2, memory logged | Mini, 162 MB |
+| Extra speech after short phrases | Stage 2, 200-phrase test | Protection above; a newer Pokka version |
+| Pokka does not work well enough on the phone | End of stage 2 | Silero xenia for Russian plus another voice for English |
+| Always-on recognition may stall or heat the phone, or miss «Эй, Мия» | Stages 3 and 7 | Restart recognition on silence; run it only after sound is detected; train a small trigger model of our own |
+| Mia hears herself | Stage 3 | Recognition paused while she speaks (first version does this) |
+| TV or guests trigger actions | Stage 3 | `.confirm` tools, log of actions |
+
+## 9. Privacy
+
+Speech is recognised on the phone. OpenAI receives the text said after the trigger, the needed home state, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Tokens never enter the repository or logs.
+
+The Russian Pokka voice comes from Google's FLEURS-R recordings (CC-BY-4.0), so the app's About page credits it.
+
+## 10. Needed from the owner
+
+1. During stage 1: sign in to ChatGPT on the phone.
+2. During stage 4: create a separate Home Assistant access token for the app and enter it on the phone.

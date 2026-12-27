@@ -1,0 +1,230 @@
+diff --git a/rust/pokka-core/Cargo.toml b/rust/pokka-core/Cargo.toml
+index 2ee6b45..0709057 100644
+--- a/rust/pokka-core/Cargo.toml
++++ b/rust/pokka-core/Cargo.toml
+@@ -27,6 +27,6 @@ pollster = { version = "0.4", optional = true }
+ unicode-script = "0.5.9"
+ unicode-general-category = "1.1.0"
+ 
+-[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
++[target.'cfg(all(any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"))'.dependencies]
+ metal = { version = "0.31", optional = true }
+ objc = { version = "0.2", optional = true }
+diff --git a/rust/pokka-core/src/lib.rs b/rust/pokka-core/src/lib.rs
+index 18be911..f4ba44d 100644
+--- a/rust/pokka-core/src/lib.rs
++++ b/rust/pokka-core/src/lib.rs
+@@ -91,7 +91,7 @@ pub use model::{GenParams, GenStats, PokkaModel};
+ pub use wgpu_backend::WgpuEngine;
+ 
+ #[cfg(any(
+-    all(feature = "wgpu-gpu", target_os = "macos", target_arch = "aarch64"),
++    all(feature = "wgpu-gpu", any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"),
+     all(
+         any(target_os = "linux", target_os = "windows"),
+         any(target_arch = "x86_64", target_arch = "aarch64")
+@@ -99,9 +99,9 @@ pub use wgpu_backend::WgpuEngine;
+ ))]
+ mod gpu_common;
+ 
+-#[cfg(all(feature = "wgpu-gpu", target_os = "macos", target_arch = "aarch64"))]
++#[cfg(all(feature = "wgpu-gpu", any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"))]
+ mod metal_backend;
+-#[cfg(all(feature = "wgpu-gpu", target_os = "macos", target_arch = "aarch64"))]
++#[cfg(all(feature = "wgpu-gpu", any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"))]
+ pub use metal_backend::MetalEngine;
+ 
+ #[cfg(all(
+diff --git a/rust/pokka-core/src/mimi.rs b/rust/pokka-core/src/mimi.rs
+index 0ee3812..dcbefe2 100644
+--- a/rust/pokka-core/src/mimi.rs
++++ b/rust/pokka-core/src/mimi.rs
+@@ -68,7 +68,7 @@ impl Precision {
+ fn project(x: ArrayView2<f32>, weights: &Matrix) -> Matrix {
+     let mut y = Matrix::zeros((x.nrows(), weights.nrows()));
+     let width = weights.nrows();
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     if let (Some(x_sl), Some(w_sl)) = (x.as_slice(), weights.as_slice()) {
+         if x.nrows() > 0 && width > 0 {
+             ops::sgemm_nt(
+@@ -360,7 +360,7 @@ impl CpuMimiEncoder {
+ 
+ enum Backend {
+     Cpu(Box<CpuMimiEncoder>),
+-    #[cfg(all(feature = "wgpu-gpu", target_os = "macos", target_arch = "aarch64"))]
++    #[cfg(all(feature = "wgpu-gpu", any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"))]
+     Metal(Box<crate::metal_backend::MimiMetalEncoder>),
+     #[cfg(all(
+         any(target_os = "linux", target_os = "windows"),
+@@ -436,7 +436,7 @@ impl MimiEncoder {
+     }
+     /// Upload the full Mimi encoder (SEANet convs, encoder transformer, and
+     /// latent downsampler) onto Metal for single-command-buffer GPU execution.
+-    #[cfg(all(feature = "wgpu-gpu", target_os = "macos", target_arch = "aarch64"))]
++    #[cfg(all(feature = "wgpu-gpu", any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"))]
+     pub fn with_metal(self) -> Result<Self, String> {
+         match self.backend {
+             Backend::Cpu(ref cpu) if cpu.precision.fp16 => Ok(Self {
+@@ -465,7 +465,7 @@ impl MimiEncoder {
+         }
+         match &self.backend {
+             Backend::Cpu(cpu) => cpu.encode(samples),
+-            #[cfg(all(feature = "wgpu-gpu", target_os = "macos", target_arch = "aarch64"))]
++            #[cfg(all(feature = "wgpu-gpu", any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"))]
+             Backend::Metal(gpu) => gpu.encode(samples),
+             #[cfg(all(
+                 any(target_os = "linux", target_os = "windows"),
+@@ -502,7 +502,7 @@ mod tests {
+     }
+ 
+     #[cfg(any(
+-        all(feature = "wgpu-gpu", target_os = "macos", target_arch = "aarch64"),
++        all(feature = "wgpu-gpu", any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"),
+         all(
+             any(target_os = "linux", target_os = "windows"),
+             any(target_arch = "x86_64", target_arch = "aarch64")
+@@ -613,7 +613,7 @@ mod tests {
+         }
+     }
+ 
+-    #[cfg(all(feature = "wgpu-gpu", target_os = "macos", target_arch = "aarch64"))]
++    #[cfg(all(feature = "wgpu-gpu", any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"))]
+     #[test]
+     fn metal_mimi_encoder_parity() {
+         assert_gpu_mimi_parity("Metal", |cpu| {
+diff --git a/rust/pokka-core/src/ops.rs b/rust/pokka-core/src/ops.rs
+index 2a0e69e..cbfbbe6 100644
+--- a/rust/pokka-core/src/ops.rs
++++ b/rust/pokka-core/src/ops.rs
+@@ -6,7 +6,7 @@ mod simd_arm;
+ #[cfg(target_arch = "x86_64")]
+ mod simd_x86;
+ 
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ #[link(name = "Accelerate", kind = "framework")]
+ extern "C" {
+     fn cblas_sgemm(
+@@ -41,7 +41,7 @@ unsafe fn sgemm_nt_stripe(
+     r0: usize,
+     out_dim: usize,
+ ) {
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     {
+         cblas_sgemm(
+             101,
+@@ -60,7 +60,7 @@ unsafe fn sgemm_nt_stripe(
+             out_dim as i32,
+         );
+     }
+-    #[cfg(not(target_os = "macos"))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+     {
+         use ndarray::{ArrayView2, ArrayViewMut2, ShapeBuilder};
+         let x_view = ArrayView2::from_shape((t, in_dim), x).unwrap();
+@@ -78,7 +78,7 @@ pub fn sgemm_nt(m: usize, n: usize, k: usize, alpha: f32, a: &[f32], b: &[f32],
+     debug_assert_eq!(a.len(), m * k);
+     debug_assert_eq!(b.len(), n * k);
+     debug_assert_eq!(c.len(), m * n);
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     {
+         unsafe {
+             cblas_sgemm(
+@@ -100,7 +100,7 @@ pub fn sgemm_nt(m: usize, n: usize, k: usize, alpha: f32, a: &[f32], b: &[f32],
+         }
+         return;
+     }
+-    #[cfg(not(any(target_os = "macos", target_arch = "wasm32")))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios", target_arch = "wasm32")))]
+     {
+         use ndarray::{ArrayView2, ArrayViewMut2};
+         let av = ArrayView2::from_shape((m, k), a).unwrap();
+@@ -125,7 +125,7 @@ pub fn sgemm_nn(m: usize, n: usize, k: usize, a: &[f32], b: &[f32], c: &mut [f32
+     debug_assert_eq!(a.len(), m * k);
+     debug_assert_eq!(b.len(), k * n);
+     debug_assert_eq!(c.len(), m * n);
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     {
+         unsafe {
+             cblas_sgemm(
+@@ -147,7 +147,7 @@ pub fn sgemm_nn(m: usize, n: usize, k: usize, a: &[f32], b: &[f32], c: &mut [f32
+         }
+         return;
+     }
+-    #[cfg(not(any(target_os = "macos", target_arch = "wasm32")))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios", target_arch = "wasm32")))]
+     {
+         use ndarray::{ArrayView2, ArrayViewMut2};
+         let av = ArrayView2::from_shape((m, k), a).unwrap();
+@@ -834,7 +834,7 @@ impl QLinear {
+         match &self.weights {
+             LinearWeights::F32 { weight } => {
+                 let w_sub = &weight[row_start * in_dim..(row_start + out_dim) * in_dim];
+-                #[cfg(target_os = "macos")]
++                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                 {
+                     unsafe {
+                         cblas_sgemm(
+@@ -858,7 +858,7 @@ impl QLinear {
+                         add_bias_rows(out, t, out_dim, 0, out_dim, b);
+                     }
+                 }
+-                #[cfg(not(target_os = "macos"))]
++                #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+                 {
+                     let out_ptr = out.as_mut_ptr() as usize;
+                     pool::parallel_for(out_dim.div_ceil(BN), 1, |t0, t1| {
+diff --git a/rust/pokka-core/src/pool.rs b/rust/pokka-core/src/pool.rs
+index 1f9111b..2ce1bdc 100644
+--- a/rust/pokka-core/src/pool.rs
++++ b/rust/pokka-core/src/pool.rs
+@@ -120,7 +120,7 @@ mod imp {
+         count
+     }
+ 
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     fn detect_p_cores() -> Option<usize> {
+         extern "C" {
+             fn sysctlbyname(
+@@ -277,12 +277,12 @@ mod imp {
+         linux_p_cores().map(|p| p.physical_count.min(8))
+     }
+ 
+-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "linux")))]
+     fn detect_p_cores() -> Option<usize> {
+         None
+     }
+ 
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     fn set_worker_qos(_n_workers: usize) {
+         extern "C" {
+             fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
+@@ -319,7 +319,7 @@ mod imp {
+         }
+     }
+ 
+-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "linux")))]
+     fn set_worker_qos(_n_workers: usize) {}
+ 
+     fn desired_workers() -> usize {
+diff --git a/rust/pokka-core/src/wgpu_backend/tests.rs b/rust/pokka-core/src/wgpu_backend/tests.rs
+index 3bf9812..9949011 100644
+--- a/rust/pokka-core/src/wgpu_backend/tests.rs
++++ b/rust/pokka-core/src/wgpu_backend/tests.rs
+@@ -72,7 +72,7 @@ fn gpu_stream_parity() {
+         .is_err());
+ }
+ 
+-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
++#[cfg(all(any(target_os = "macos", target_os = "ios"), target_arch = "aarch64"))]
+ #[test]
+ #[ignore = "requires a GPU"]
+ fn wgpu_pokka11_compat() {

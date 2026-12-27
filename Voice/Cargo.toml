@@ -1,0 +1,20 @@
+[package]
+name = "mia-voice"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "C interface to the Pokka voice for the Mia app"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+pokka-core = { path = "../build/pokka-src/rust/pokka-core", features = ["wgpu-gpu"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
+
+[workspace]

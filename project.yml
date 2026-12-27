@@ -1,0 +1,64 @@
+name: Mia
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    DEVELOPMENT_TEAM: ${MIA_TEAM_ID}
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Mia:
+    type: application
+    platform: iOS
+    sources:
+      - path: Mia
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${MIA_BUNDLE_ID}
+        PRODUCT_NAME: Mia
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Mia/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Mia/Info.plist
+      properties:
+        CFBundleName: Mia
+        CFBundleDisplayName: Mia
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+  MiaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MiaTests
+    dependencies:
+      - target: Mia
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${MIA_BUNDLE_ID}.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Mia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mia
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  Mia:
+    build:
+      targets:
+        Mia: all
+        MiaTests: [test]
+    test:
+      targets:
+        - MiaTests

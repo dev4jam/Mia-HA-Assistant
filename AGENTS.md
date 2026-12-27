@@ -31,7 +31,7 @@ Update them together with the code they describe.
 | `Mia/Brain` | Models, requests, streaming, conversation, instructions |
 | `Mia/Core` | Settings and the log of answer times |
 | `Mia/Features` | Screens |
-| `Mia/Resources` | Strings and the neutral starting texts `soul.md` and `identity.md` |
+| `Mia/Resources` | Strings and the starting texts `soul.md` and `identity.md`. They call the owner "user"; the real name is written once, in `identity.md` on the phone |
 | `Voice` | Rust library around Pokka with a C interface. `pokka-ios.patch` turns on the graphics chip on iOS |
 
 ## Rules

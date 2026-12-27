@@ -98,6 +98,7 @@ struct InstructionsTests {
     let text = Instructions.text(persona: " Soul \n", language: .russian, now: date, timeZone: zone)
 
     #expect(text.hasPrefix("Soul\n"))
+    #expect(text.contains(Instructions.voiceRules))
     #expect(text.contains("Always answer in Russian"))
     #expect(text.contains("Sunday, 2026-12-27"))
     #expect(text.contains("07:00:00"))

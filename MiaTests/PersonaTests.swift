@@ -7,10 +7,18 @@ struct PersonaTests {
   @Test func startsWithTheTextsOfTheApp() {
     let persona = Persona(folder: emptyFolder())
 
-    #expect(persona.text(.identity).contains("Your name is Mia"))
-    #expect(persona.text(.soul).contains("HOW YOU SPEAK"))
+    #expect(persona.text(.identity).contains("Your name: Mia"))
+    #expect(persona.text(.soul).contains("## Voice and style"))
     #expect(persona.text(.memory).isEmpty)
     #expect(PersonaFile.allCases.allSatisfy { persona.editDate($0) == nil })
+  }
+
+  /// The repository is public, so its texts call the owner "user" and say where to put the real name.
+  @Test func theNameIsAskedForOnce() {
+    let line = PersonaFile.identity.bundledText.split(separator: "\n").filter { $0.contains("User's name: user.") }
+
+    #expect(line.count == 1)
+    #expect(line.first?.contains("Replace") == true)
   }
 
   @Test func remembersEditedFiles() throws {

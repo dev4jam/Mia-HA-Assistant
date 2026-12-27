@@ -20,7 +20,7 @@ The work was approved as one run through the stages with one report at the end, 
 - Sign-in on an iPhone is not described in OpenAI's docs, but it works: a system browser sheet plus a listener on `127.0.0.1` inside the app.
 - The workspace needed two admin settings: `chatgpt-plan-access.md`.
 - Fast or Expert is chosen by hand. Automatic choice (`ask_expert`) comes with tools in stage 4.
-- The assistant's `soul.md`, `identity.md` and `memory.md` are edited in Settings, Assistant, and sent with every request. Mia does not write to `memory.md` herself yet, that is stage 6.
+- The assistant's `soul.md`, `identity.md` and `memory.md` are edited in Settings, Assistant, and sent with every request. The texts in the repository say "user" instead of a name, `README.md` tells what to replace. Rules for speaking aloud live in `Instructions.voiceRules`, not in the files. Mia does not write to `memory.md` herself yet, that is stage 6.
 - The app icon is empty. The sign-in button is text only, no official logo file was found.
 
 ## Stage 2: what exists

@@ -11,7 +11,7 @@ Last update: 27.12.2026.
 | 1. Project, sign-in, typed chat | Done, checked on an iPhone |
 | 2. Voice Pokka and its download page | Done and measured on the phone. Nobody has listened to the 200 phrases or compared Full and Mini by ear |
 | 3. Ear | Built. Checked with generated speech only, not with the real microphone, a room or a TV |
-| 4. Home Assistant | Built. The phone reaches it: 23 tools, 76 devices. No device was switched |
+| 4. Home Assistant | Built. The phone reaches it: 23 tools, 76 devices. Commands are confirmed with one word, checked with made-up results. No device was switched |
 | 5. Voice screen, setup, English | Built, with the new look. Setup was not walked through on the phone |
 | 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The nearest place by location was checked on the simulator |
 | Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |
@@ -58,7 +58,7 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 ## Phone
 
 - `./device.sh` builds, installs and starts the app. The phone must be unlocked. With `MIA_HOME_URL` and `MIA_HOME_TOKEN` in `.env` it also connects the home and keeps trying until it works.
-- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `voice`, `ear`, `weather`, `nearest`, `permissions`, `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
+- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `voice`, `ear`, `weather`, `nearest`, `permissions`, `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
 - `-lab network` tries the addresses in `LAB_HOSTS` and shows the networks of the phone. Use it when the home does not connect.
 - `-lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.
 - Deleting the app from the phone loses its settings and may mean a new sign-in.

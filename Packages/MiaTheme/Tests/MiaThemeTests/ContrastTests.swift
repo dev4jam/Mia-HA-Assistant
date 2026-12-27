@@ -30,6 +30,7 @@ struct ContrastTests {
       #expect(contrast(.textPrimary, surface, style) >= 7)
       #expect(contrast(.textSecondary, surface, style) >= 4.5)
       #expect(contrast(.live, surface, style) >= 3)
+      #expect(contrast(.alert, surface, style) >= 3)
     }
 
     #expect(contrast(.onStrong, .strong, style) >= 7)

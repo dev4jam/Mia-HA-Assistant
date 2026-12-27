@@ -274,22 +274,6 @@ nonisolated enum Strings {
   }
 
   enum Talk {
-    static var waitingRussian: String { String(localized: "talk.waitingRussian", defaultValue: "Say «Эй, Мия»") }
-
-    static var waitingEnglish: String { String(localized: "talk.waitingEnglish", defaultValue: "Say “Hey Mia”") }
-
-    static var listening: String { String(localized: "talk.listening", defaultValue: "Listening") }
-
-    static var speaking: String { String(localized: "talk.speaking", defaultValue: "Speaking") }
-
-    static var muted: String { String(localized: "talk.muted", defaultValue: "The microphone is off") }
-
-    static var mutedShort: String { String(localized: "talk.mutedShort", defaultValue: "Muted") }
-
-    static var ready: String { String(localized: "talk.ready", defaultValue: "Ready") }
-
-    static var off: String { String(localized: "talk.off", defaultValue: "Not listening") }
-
     static var mute: String { String(localized: "talk.mute", defaultValue: "Turn the microphone off") }
 
     static var unmute: String { String(localized: "talk.unmute", defaultValue: "Turn the microphone on") }
@@ -299,32 +283,6 @@ nonisolated enum Strings {
     static var captions: String { String(localized: "talk.captions", defaultValue: "Show captions") }
 
     static var tapHint: String { String(localized: "talk.tapHint", defaultValue: "Tap to talk or to interrupt") }
-
-    static var noMicrophone: String {
-      String(
-        localized: "talk.noMicrophone",
-        defaultValue: "Allow the microphone for Mia in the Settings app.")
-    }
-
-    static var noSound: String {
-      String(
-        localized: "talk.noSound",
-        defaultValue: "The microphone gives no sound. Trying again.")
-    }
-
-    static var noLanguage: String {
-      String(
-        localized: "talk.noLanguage",
-        defaultValue: "This phone cannot recognize the chosen language.")
-    }
-
-    static var noSpeechFiles: String {
-      String(
-        localized: "talk.noSpeechFiles",
-        defaultValue: "The speech files could not be downloaded. Check the internet.")
-    }
-
-    static var failed: String { String(localized: "talk.failed", defaultValue: "Listening stopped. Trying again.") }
   }
 
   enum Permissions {

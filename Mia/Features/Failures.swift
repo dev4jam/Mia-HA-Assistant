@@ -56,18 +56,6 @@ nonisolated extension HomeError {
   }
 }
 
-nonisolated extension EarError {
-  var message: String {
-    switch self {
-    case .noMicrophone: Strings.Talk.noMicrophone
-    case .noSound: Strings.Talk.noSound
-    case .languageNotSupported: Strings.Talk.noLanguage
-    case .noSpeechFiles: Strings.Talk.noSpeechFiles
-    case .failed: Strings.Talk.failed
-    }
-  }
-}
-
 nonisolated extension WeatherError {
   var message: String {
     switch self {
@@ -116,13 +104,6 @@ nonisolated extension ConversationLanguage {
     switch self {
     case .russian: "Не получилось. Подробности на экране."
     case .english: "That did not work. The details are on the screen."
-    }
-  }
-
-  var triggerHint: String {
-    switch self {
-    case .russian: Strings.Talk.waitingRussian
-    case .english: Strings.Talk.waitingEnglish
     }
   }
 

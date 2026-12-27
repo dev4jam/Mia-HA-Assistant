@@ -34,7 +34,7 @@ struct SignInView: View {
       if let failure {
         Text(failure)
           .font(.callout)
-          .foregroundStyle(Color.live)
+          .foregroundStyle(Color.alert)
       }
 
       Button {

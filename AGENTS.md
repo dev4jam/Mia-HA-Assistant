@@ -24,7 +24,7 @@ Update them together with the code they describe.
 - **Home:** Home Assistant through its MCP server, with our own small client.
 - **Weather:** sources behind the protocol `WeatherProvider`. The Bureau of Meteorology is the default.
 - **Character:** `soul.md`, `identity.md` and `memory.md`, edited in Settings, Assistant. Unchanged files come from the app.
-- **Languages:** the app's UI is English only. The conversation language (Russian or English) is a setting.
+- **Languages:** the app's UI is English only, except `TalkTexts`: the hint and the state on the voice screen follow the conversation language. The conversation language (Russian or English) is a setting.
 
 ## Where things are
 

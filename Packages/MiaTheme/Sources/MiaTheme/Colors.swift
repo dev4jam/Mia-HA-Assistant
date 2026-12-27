@@ -26,6 +26,8 @@ extension Color {
   /// The one main action of a screen and chosen values.
   public static let strong = Color(light: Atoms.grey900, dark: Atoms.grey100)
   public static let onStrong = Color(light: Atoms.grey50, dark: Atoms.grey900)
-  /// Something is happening now, or needs attention.
-  public static let live = Color(light: Atoms.red500, dark: Atoms.red300)
+  /// Something is happening now.
+  public static let live = Color(light: Atoms.blue500, dark: Atoms.blue300)
+  /// Something went wrong, or will be deleted.
+  public static let alert = Color(light: Atoms.red500, dark: Atoms.red300)
 }

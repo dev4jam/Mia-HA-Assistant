@@ -13,4 +13,4 @@ Three levels, each uses only the one before:
 
 To change the look, change atoms or names, not screens. A screen never uses a raw colour or `Color.red`. `ContrastTests` checks that text stays readable on both surfaces in both appearances.
 
-Rules of the look: soft light and shadow instead of borders, one strong button per screen, red (`live`) only for something that happens now or needs attention, no coloured stripes on the edges of cards.
+Rules of the look: soft light and shadow instead of borders, one strong button per screen, blue (`live`) only for something that happens now, red (`alert`) only for errors and deleting, no coloured stripes on the edges of cards.

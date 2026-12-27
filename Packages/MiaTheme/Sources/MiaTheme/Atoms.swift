@@ -15,6 +15,8 @@ enum Atoms {
   static let grey850: UInt32 = 0x1F1F23
   static let grey900: UInt32 = 0x131316
   static let black: UInt32 = 0x000000
+  static let blue500: UInt32 = 0x2563EB
+  static let blue300: UInt32 = 0x6EA8FF
   static let red500: UInt32 = 0xC9303C
   static let red300: UInt32 = 0xFF6B73
 }

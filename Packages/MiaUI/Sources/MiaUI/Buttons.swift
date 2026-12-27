@@ -11,7 +11,7 @@ public struct SoftButtonStyle: ButtonStyle {
   public func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .font(Typography.headline)
-      .foregroundStyle(isStrong ? Color.onStrong : configuration.role == .destructive ? .live : .textPrimary)
+      .foregroundStyle(isStrong ? Color.onStrong : configuration.role == .destructive ? .alert : .textPrimary)
       .padding(.horizontal, Spacing.xl)
       .frame(maxWidth: .infinity, minHeight: 54)
       .raised(.low, in: .capsule, fill: isStrong ? .strong : .surface)
@@ -55,7 +55,7 @@ public struct SoftRowButtonStyle: ButtonStyle {
 
   public func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .foregroundStyle(configuration.role == .destructive ? Color.live : .textPrimary)
+      .foregroundStyle(configuration.role == .destructive ? Color.alert : .textPrimary)
       .frame(maxWidth: .infinity, alignment: .leading)
       .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.5 : 1)
       .contentShape(.rect)

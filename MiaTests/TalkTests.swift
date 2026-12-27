@@ -203,3 +203,23 @@ struct TalkTests {
     #expect(try String(contentsOf: file, encoding: .utf8) == RunLog.header + "\na\nb\n")
   }
 }
+
+struct TalkTextsTests {
+  @Test func wordsFollowTheLanguageOfTheConversation() {
+    let russian = ConversationLanguage.russian.talkTexts
+    let english = ConversationLanguage.english.talkTexts
+    let problems: [EarError] = [.noMicrophone, .noSound, .languageNotSupported, .noSpeechFiles, .failed]
+    let all = { (texts: TalkTexts) in
+      [
+        texts.hint, texts.ready, texts.listening, texts.thinking, texts.speaking, texts.off, texts.muted,
+        texts.mutedHint,
+      ] + problems.map(texts.problem)
+    }
+    let hasLatin = { (text: String) in text.contains { $0.isASCII && $0.isLetter } }
+
+    #expect(russian.hint == "Скажи «Эй, Мия»")
+    #expect(all(russian).allSatisfy { !$0.isEmpty && !hasLatin($0) })
+    #expect(all(english).allSatisfy(hasLatin))
+    #expect(Trigger.command(in: "Эй, Мия") != nil && Trigger.command(in: "Hey Mia") != nil)
+  }
+}

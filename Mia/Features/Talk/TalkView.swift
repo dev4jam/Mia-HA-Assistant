@@ -156,6 +156,8 @@ struct TalkStage: View {
 
   private var mood: TalkMood { TalkMood(phase: model.talk.phase, isSpeaking: model.speaker.isSpeaking) }
 
+  private var texts: TalkTexts { model.settings.language.talkTexts }
+
   private var level: Double {
     switch mood {
     case .listening: Double(model.ear.level)
@@ -166,22 +168,22 @@ struct TalkStage: View {
 
   private var state: String {
     switch mood {
-    case .off: isMuted ? Strings.Talk.mutedShort : Strings.Talk.off
-    case .waiting: Strings.Talk.ready
-    case .listening: Strings.Talk.listening
-    case .thinking: Strings.Chat.thinking
-    case .speaking: Strings.Talk.speaking
+    case .off: isMuted ? texts.muted : texts.off
+    case .waiting: texts.ready
+    case .listening: texts.listening
+    case .thinking: texts.thinking
+    case .speaking: texts.speaking
     }
   }
 
   private var caption: String {
-    if isMuted { return Strings.Talk.muted }
+    if isMuted { return texts.mutedHint }
 
-    if let problem = model.talk.problem { return problem.message }
+    if let problem = model.talk.problem { return texts.problem(problem) }
 
     switch mood {
     case .off: return ""
-    case .waiting: return model.settings.language.triggerHint
+    case .waiting: return texts.hint
     case .listening, .thinking: return model.settings.showsCaptions ? model.talk.words : ""
     case .speaking: return model.settings.showsCaptions ? model.conversation.messages.last?.text ?? "" : ""
     }

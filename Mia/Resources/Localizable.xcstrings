@@ -1277,28 +1277,6 @@
         }
       }
     },
-    "talk.failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listening stopped. Trying again."
-          }
-        }
-      }
-    },
-    "talk.listening": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listening"
-          }
-        }
-      }
-    },
     "talk.mute": {
       "extractionState": "manual",
       "localizations": {
@@ -1306,105 +1284,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn the microphone off"
-          }
-        }
-      }
-    },
-    "talk.muted": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The microphone is off"
-          }
-        }
-      }
-    },
-    "talk.mutedShort": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muted"
-          }
-        }
-      }
-    },
-    "talk.noLanguage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This phone cannot recognize the chosen language."
-          }
-        }
-      }
-    },
-    "talk.noMicrophone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow the microphone for Mia in the Settings app."
-          }
-        }
-      }
-    },
-    "talk.noSound": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The microphone gives no sound. Trying again."
-          }
-        }
-      }
-    },
-    "talk.noSpeechFiles": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The speech files could not be downloaded. Check the internet."
-          }
-        }
-      }
-    },
-    "talk.off": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not listening"
-          }
-        }
-      }
-    },
-    "talk.ready": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready"
-          }
-        }
-      }
-    },
-    "talk.speaking": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speaking"
           }
         }
       }
@@ -1427,28 +1306,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn the microphone on"
-          }
-        }
-      }
-    },
-    "talk.waitingEnglish": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Say “Hey Mia”"
-          }
-        }
-      }
-    },
-    "talk.waitingRussian": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Say «Эй, Мия»"
           }
         }
       }

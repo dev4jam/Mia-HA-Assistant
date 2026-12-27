@@ -95,7 +95,7 @@ struct VoiceChoiceRow: View {
 
         if isChosen {
           Image(systemName: "checkmark")
-            .foregroundStyle(Color.live)
+            .foregroundStyle(Color.alert)
         }
       }
       .contentShape(.rect)
@@ -122,7 +122,7 @@ struct VoiceDownloadRow: View {
       Button(Strings.Voices.pause) { model.voices.pause(pack) }
     case .failed(let error):
       Text(error.message)
-        .foregroundStyle(Color.live)
+        .foregroundStyle(Color.alert)
       Button(Strings.Voices.retry) { model.downloadVoice(pack) }
     case .ready:
       EmptyView()

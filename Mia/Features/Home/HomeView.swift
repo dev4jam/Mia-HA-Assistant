@@ -92,7 +92,7 @@ struct HomeStatus: View {
       }
     case .failed(let error):
       Text(error.message)
-        .foregroundStyle(Color.live)
+        .foregroundStyle(Color.alert)
     }
   }
 }

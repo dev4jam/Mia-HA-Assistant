@@ -176,7 +176,7 @@ struct RequestRow: View {
       HStack {
         if !entry.isSuccess {
           Text(Strings.Settings.failed)
-            .foregroundStyle(Color.live)
+            .foregroundStyle(Color.alert)
         }
 
         if let firstText = entry.firstText {

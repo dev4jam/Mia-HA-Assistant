@@ -56,7 +56,7 @@ struct MessageStatus: View {
     case .failed(let error):
       VStack(alignment: .leading, spacing: 4) {
         Text(error.message)
-          .foregroundStyle(Color.live)
+          .foregroundStyle(Color.alert)
 
         if error == .usageLimit { UsageLink() }
       }

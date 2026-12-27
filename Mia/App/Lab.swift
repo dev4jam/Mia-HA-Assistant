@@ -13,6 +13,7 @@
       case "network": await network()
       case "nearest": await nearest(model)
       case "permissions": await permissions()
+      case "commands": await commands(model)
       case "brain": await brain(model)
       default: return
       }
@@ -90,6 +91,58 @@
 
       freeifaddrs(list)
       write(["rows": rows, "interfaces": names], to: "network")
+    }
+
+    /// The real tools of the home with a made-up result, so that nothing in the home is switched.
+    private nonisolated struct DryTool: MiaTool {
+      let tool: any MiaTool
+      let isFailing: Bool
+
+      var name: String { tool.name }
+      var summary: String { tool.summary }
+      var parameters: JSONValue { tool.parameters }
+
+      func risk(of input: JSONValue) -> ToolRisk { tool.risk(of: input) }
+
+      func run(_ input: JSONValue) async throws -> String {
+        if tool.risk(of: input) == .read { return try await tool.run(input) }
+
+        return isFailing
+          ? "Error: the device does not answer."
+          : #"{"speech":{},"response_type":"action_done","data":{"targets":[],"success":[{"type":"entity"}],"failed":[]}}"#
+      }
+    }
+
+    /// Asks for everything in `Documents/commands.txt` without doing it. A line with "!" in front fails.
+    private static func commands(_ model: AppModel) async {
+      if model.library.models.isEmpty { await model.library.load() }
+
+      await model.home.refresh()
+      let text = (try? String(contentsOf: .documentsDirectory.appending(path: "commands.txt"), encoding: .utf8)) ?? ""
+      let log = RequestLog(defaults: UserDefaults(suiteName: "lab-commands") ?? .standard)
+      let client = ResponsesClient(session: AppModel.makeSession(), account: model.account)
+      let runner = ToolRunner()
+      let conversation = Conversation(
+        client: client, settings: model.settings, log: log, persona: model.persona, speaker: model.speaker,
+        tools: runner, home: model.home)
+      var rows: [[String: Any]] = []
+
+      for line in text.split(separator: "\n").map(String.init) {
+        let isFailing = line.hasPrefix("!")
+        let home = model.home.tools.map { DryTool(tool: $0, isFailing: isFailing) }
+        runner.use { [ToolGroup(name: "home", summary: "Devices, sensors and lists at home.", tools: home)] }
+        conversation.send(String(line.drop { $0 == "!" }), to: .fast, models: model.library.models, isSpoken: false)
+        await conversation.finish()
+        let entry = log.entries.first
+        rows.append([
+          "asked": line, "answer": conversation.messages.last?.text ?? "", "actions": entry?.actions ?? [],
+          "first": entry?.firstText.map(seconds) ?? -1,
+        ])
+        write(["rows": rows, "home": "\(model.home.state)"], to: "commands")
+      }
+
+      write(["rows": rows, "finished": true], to: "commands")
+      UserDefaults(suiteName: "lab-commands")?.removePersistentDomain(forName: "lab-commands")
     }
 
     /// Reads the real permissions. Asks only for the local network, everything else stays as it is.
@@ -178,6 +231,8 @@
     private static func voice(_ model: AppModel) async {
       let phrases: [(ConversationLanguage, String)] = [
         (.russian, "Готово."), (.russian, "Гараж закрыт."), (.russian, "Ага, сделала."),
+        (.russian, "Открываю."), (.russian, "Закрываю."), (.russian, "Включила."), (.russian, "Выключила."),
+        (.russian, "Запустила."), (.russian, "Поставила."),
         (.russian, "Завтра будет тепло, около двадцати шести градусов, но к вечеру обещают дождь."),
         (.russian, "Свет на кухне включила. И кстати, стиральная машина закончила десять минут назад."),
         (.english, "The garage door is closed, and the kitchen light is on."),

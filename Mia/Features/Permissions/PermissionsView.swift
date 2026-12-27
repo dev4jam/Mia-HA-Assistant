@@ -66,7 +66,7 @@ struct PermissionsView: View {
   }
 }
 
-/// The icon is dark once allowed and has a red ring while its question is open. On the right: a tick once allowed,
+/// The icon is dark once allowed and has a blue ring while its question is open. On the right: a tick once allowed,
 /// a way to Settings once refused.
 struct PermissionRow: View {
   let permission: AppPermission

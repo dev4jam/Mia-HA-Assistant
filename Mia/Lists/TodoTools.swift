@@ -4,7 +4,7 @@ nonisolated enum TodoText {
   static let confirmation = SpokenConfirmation.schema(
     """
     What to say when this has worked: two to six words in the language of the conversation: «Записала на сегодня», \
-    «Отметила». The app itself adds which task it was. Leave it empty only when user also asked a question.
+    «Отметила», «Удалила». The app itself adds which task it was. Leave it empty only when user also asked a question.
     """)
   /// With the task as it stands in the list, so that a word heard wrongly is noticed at once.
   static func said(_ words: String, with text: JSONValue?) -> String {
@@ -15,7 +15,8 @@ nonisolated enum TodoText {
 
   /// For a tool that was called without what it needs.
   static func missing(_ what: String) -> String {
-    "Error: Nothing was added: user has not said \(what) yet. Do not make it up, ask for it in one short question."
+    "Error: Nothing was added: user has not said \(what) yet. Do not make it up, ask for it in one short question. "
+      + "If user has said it, use the same words."
   }
 
   static let words: JSONValue = [
@@ -106,7 +107,7 @@ nonisolated struct AddTodoTool: MiaTool {
   @MainActor private func add(_ input: JSONValue) -> String {
     let text = input["text"]?.string ?? ""
 
-    guard !OpenRequest.isPlaceholder(text) else { return TodoText.missing("what the task is") }
+    guard !OpenRequest.isPlaceholder(text), Said.supports(text) else { return TodoText.missing("what the task is") }
 
     guard let day = TodoText.day(input["day"]) else { return "Error: the day is not clear." }
 
@@ -177,14 +178,61 @@ nonisolated struct ChangeTodoTool: MiaTool {
   }
 }
 
+/// The tasks a tool is meant for: some by their words, or all of a day.
+nonisolated enum TodoChoice {
+  static let parameters: [String: JSONValue] = [
+    "tasks": [
+      "type": "array", "items": TodoText.words, "description": "Every task that is meant. Empty with all_of.",
+    ],
+    "all_of": [
+      "type": "string", "enum": ["", "today", "tomorrow", "later", "everything"],
+      "description":
+        "For all open tasks of a day or of the whole list: «удали все задачи на сегодня». Otherwise empty.",
+    ],
+  ]
+
+  /// `nil` when one of them is not clear. Then nothing should be done at all.
+  @MainActor static func todos(_ input: JSONValue, in list: TodoList) -> [Todo]? {
+    switch input["all_of"]?.string ?? "" {
+    case "":
+      let words = input["tasks"]?.array?.compactMap(\.string) ?? []
+      let found = words.compactMap { list.open(named: $0) }
+
+      guard !words.isEmpty, found.count == words.count else { return nil }
+
+      return found.reduce(into: []) { todos, todo in
+        if !todos.contains(where: { $0.id == todo.id }) { todos.append(todo) }
+      }
+    case "everything": return list.todos.filter { $0.done == nil }
+    case let day:
+      guard let section = TodoSection(rawValue: day), section != .done else { return nil }
+
+      return list.todos(in: section)
+    }
+  }
+
+  static let nothing = "Error: Nothing was changed: there are no open tasks for this."
+
+  /// What was really done, taken from the result and not from the model.
+  static func said(_ input: JSONValue, _ result: String) -> String? {
+    AlertTools.text(input, result).map {
+      TodoText.said($0, with: .string(String(result.drop { $0 != ":" }.dropFirst())))
+    }
+  }
+}
+
 nonisolated struct CompleteTodoTool: MiaTool {
   let list: TodoList
 
-  let name = "complete_task"
-  let summary = "Ticks off a task that user has done."
+  let name = "complete_tasks"
+  let summary = """
+    Ticks off tasks that user says are done: «готово», «я выслал». Never when user wants them deleted: that is \
+    delete_tasks.
+    """
   let parameters: JSONValue = [
-    "type": "object", "properties": ["task": TodoText.words, "confirmation": TodoText.confirmation],
-    "required": ["task", "confirmation"], "additionalProperties": false,
+    "type": "object",
+    "properties": .object(TodoChoice.parameters.merging(["confirmation": TodoText.confirmation]) { $1 }),
+    "required": ["tasks", "all_of", "confirmation"], "additionalProperties": false,
   ]
 
   func risk(of input: JSONValue) -> ToolRisk { .act }
@@ -192,24 +240,30 @@ nonisolated struct CompleteTodoTool: MiaTool {
   func run(_ input: JSONValue) async throws -> String { await complete(input) }
 
   @MainActor private func complete(_ input: JSONValue) -> String {
-    guard let todo = list.open(named: input["task"]?.string ?? "") else { return TodoText.unclear(list) }
+    guard let todos = TodoChoice.todos(input, in: list) else { return TodoText.unclear(list) }
 
-    list.setDone(todo, true)
+    guard !todos.isEmpty else { return TodoChoice.nothing }
 
-    return "Done: \(todo.text)"
+    for todo in todos { list.setDone(todo, true) }
+
+    return "Done: " + todos.map(\.text).joined(separator: ", ")
   }
 
-  func confirmation(of input: JSONValue, result: String) -> String? { AlertTools.text(input, result) }
+  func confirmation(of input: JSONValue, result: String) -> String? { TodoChoice.said(input, result) }
 }
 
 nonisolated struct DeleteTodoTool: MiaTool {
   let list: TodoList
 
-  let name = "delete_task"
-  let summary = "Takes an open task off the to-do list without doing it. For something user has done use complete_task."
+  let name = "delete_tasks"
+  let summary = """
+    Takes open tasks off the to-do list without doing them: «удали», «убери», «очисти список». The recognition may write \
+    «удалили» or «удалил» for «удали», this is meant too.
+    """
   let parameters: JSONValue = [
-    "type": "object", "properties": ["task": TodoText.words, "confirmation": TodoText.confirmation],
-    "required": ["task", "confirmation"], "additionalProperties": false,
+    "type": "object",
+    "properties": .object(TodoChoice.parameters.merging(["confirmation": TodoText.confirmation]) { $1 }),
+    "required": ["tasks", "all_of", "confirmation"], "additionalProperties": false,
   ]
 
   func risk(of input: JSONValue) -> ToolRisk { .act }
@@ -217,13 +271,16 @@ nonisolated struct DeleteTodoTool: MiaTool {
   func run(_ input: JSONValue) async throws -> String { await delete(input) }
 
   @MainActor private func delete(_ input: JSONValue) -> String {
-    guard let todo = list.open(named: input["task"]?.string ?? "") else { return TodoText.unclear(list) }
+    guard let todos = TodoChoice.todos(input, in: list) else { return TodoText.unclear(list) }
 
-    let text = todo.text
-    list.delete(todo)
+    guard !todos.isEmpty else { return TodoChoice.nothing }
 
-    return "Deleted: \(text)"
+    let texts = todos.map(\.text)
+
+    for todo in todos { list.delete(todo) }
+
+    return "Deleted: " + texts.joined(separator: ", ")
   }
 
-  func confirmation(of input: JSONValue, result: String) -> String? { AlertTools.text(input, result) }
+  func confirmation(of input: JSONValue, result: String) -> String? { TodoChoice.said(input, result) }
 }

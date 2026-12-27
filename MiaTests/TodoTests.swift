@@ -191,6 +191,54 @@ struct TodoTests {
     #expect(tool.confirmation(of: moved, result: "Changed.") == "Перенесла.")
   }
 
+  /// Asked to delete all tasks the model deleted one of two and said that it was done.
+  @Test func deletesAndCompletesAWholeDay() async throws {
+    let list = TodoList(container)
+    for text in ["Купить молоко", "Позвонить"] { list.add(text, on: .now) }
+    list.add("Полить цветы", on: nil)
+    let today: JSONValue = ["tasks": [], "all_of": "today", "confirmation": "Удалила"]
+    let result = try await DeleteTodoTool(list: list).run(today)
+
+    #expect(result == "Deleted: Купить молоко, Позвонить" && list.todos.map(\.text) == ["Полить цветы"])
+    #expect(DeleteTodoTool(list: list).confirmation(of: today, result: result) == "Удалила: Купить молоко, Позвонить.")
+
+    let again = try await DeleteTodoTool(list: list).run(today)
+    #expect(again.hasPrefix("Error") && DeleteTodoTool(list: list).confirmation(of: today, result: again) == nil)
+    #expect(try await CompleteTodoTool(list: list).run(["all_of": "everything"]) == "Done: Полить цветы")
+    #expect(try await DeleteTodoTool(list: list).run(["all_of": "done"]).hasPrefix("Error") && list.todos.count == 1)
+  }
+
+  @Test func doesNothingWhenOneOfSeveralIsNotClear() async throws {
+    let list = TodoList(container)
+    for text in ["Купить молоко", "Позвонить"] { list.add(text, on: .now) }
+
+    #expect(try await DeleteTodoTool(list: list).run(["tasks": ["молоко", "хлеб"]]).hasPrefix("Error"))
+    #expect(try await DeleteTodoTool(list: list).run(["tasks": []]).hasPrefix("Error") && list.todos.count == 2)
+    #expect(
+      try await DeleteTodoTool(list: list).run(["tasks": ["молоко", "купить молоко"]]) == "Deleted: Купить молоко")
+    #expect(list.hints == ["Позвонить"])
+  }
+
+  /// «Задача не указана» got into the list although nobody had said it.
+  @Test func aTaskHasToBeSaid() async throws {
+    let list = TodoList(container)
+    let said = Said.words(in: [
+      .init(role: .user, content: "молоко закончилось"), .init(role: .assistant, content: "Записать хлеб?"),
+      .init(role: .user, content: "Да, и сделать задачу на завтра"),
+    ])
+    let results = try await Said.$words.withValue(said) {
+      var results: [Bool] = []
+
+      for text in ["Проверить отчёт", "Задача не указана", "Купить молока", "Купить хлеб"] {
+        results.append(try await AddTodoTool(list: list).run(["text": .string(text), "day": ""]) == "Added.")
+      }
+
+      return results
+    }
+
+    #expect(results == [false, false, true, true])
+  }
+
   @Test func changesCompletesAndDeletes() async throws {
     let list = TodoList(container)
     list.add("Купить молоко", on: .now)
@@ -206,14 +254,14 @@ struct TodoTests {
     #expect(try await ChangeTodoTool(list: list).run(["task": "сыр", "new_text": "", "day": "?"]).hasPrefix("Error"))
     #expect(try await ChangeTodoTool(list: list).run(["task": "хлеб"]).hasPrefix("Error"))
 
-    #expect(try await CompleteTodoTool(list: list).run(["task": "сыр"]) == "Done: Купить сыр")
-    #expect(try await CompleteTodoTool(list: list).run(["task": "сыр"]).hasPrefix("Error"))
+    #expect(try await CompleteTodoTool(list: list).run(["tasks": ["сыр"]]) == "Done: Купить сыр")
+    #expect(try await CompleteTodoTool(list: list).run(["tasks": ["сыр"]]).hasPrefix("Error"))
     #expect(list.todos(in: .done).count == 1)
 
-    let input: JSONValue = ["task": "Позвонить", "confirmation": "Убрала"]
+    let input: JSONValue = ["tasks": ["Позвонить"], "confirmation": "Убрала"]
     let result = try await DeleteTodoTool(list: list).run(input)
     #expect(result == "Deleted: Позвонить")
-    #expect(DeleteTodoTool(list: list).confirmation(of: input, result: result) == "Убрала.")
+    #expect(DeleteTodoTool(list: list).confirmation(of: input, result: result) == "Убрала: Позвонить.")
     #expect(try await DeleteTodoTool(list: list).run(input).hasPrefix("Error"))
     #expect(list.todos(in: .later).isEmpty)
   }

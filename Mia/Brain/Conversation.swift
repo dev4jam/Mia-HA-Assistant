@@ -95,6 +95,11 @@ final class Conversation {
     self.messages = messages
   }
 
+  #if DEBUG
+    /// Only for the running app, not for tests and labs.
+    @ObservationIgnored var journal: DialogJournal?
+  #endif
+
   // MARK: - Interface
 
   /// `isSpoken` answers aloud, whatever the setting for typed messages says.
@@ -112,7 +117,9 @@ final class Conversation {
     let isSpoken = isSpoken ?? settings.speaksTypedAnswers
     task = Task {
       await Steps.$current.withValue(Steps()) {
-        await run(history, role: role, models: models, answerID: answer.id, isSpoken: isSpoken)
+        await Said.$words.withValue(Said.words(in: history)) {
+          await run(history, role: role, models: models, answerID: answer.id, isSpoken: isSpoken)
+        }
       }
       isAnswering = false
     }
@@ -205,6 +212,9 @@ final class Conversation {
     if isSpoken { speaker.end() }
 
     update(answerID) { $0.status = outcome }
+    #if DEBUG
+      journal?.add(asked: history.last?.content ?? "", answer: messages.last { $0.id == answerID }, input: run.input)
+    #endif
     log.add(
       RequestLog.Entry(
         date: .now, model: run.model, role: run.role, firstText: firstText,

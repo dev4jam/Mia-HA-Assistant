@@ -7,7 +7,7 @@ actor TriggerTraining {
   static let shared = TriggerTraining()
 
   /// Raise it after a change of the phrases.
-  private static let version = "3"
+  private static let version = "4"
   private static let count = 1_000
 
   private var finished: [ConversationLanguage: SFSpeechLanguageModel.Configuration] = [:]
@@ -61,7 +61,7 @@ actor TriggerTraining {
           ["Эй Мия", "Эмия"],
           [
             "", "включи", "выключи", "открой", "закрой", "какая", "какой", "поставь", "сколько", "напомни", "добавь",
-            "что", "скажи", "сделай", "стоп",
+            "что", "скажи", "сделай", "стоп", "создай задачу", "удали", "удали задачу", "удали все задачи", "запиши",
           ]
         )
       case .english:
@@ -69,7 +69,7 @@ actor TriggerTraining {
           ["Hey Mia"],
           [
             "", "turn on", "turn off", "open", "close", "what", "what's", "set", "how", "remind me", "add", "tell me",
-            "stop",
+            "stop", "create a task", "delete the task", "delete all tasks", "write down",
           ]
         )
       }

@@ -89,7 +89,7 @@ final class AppModel {
     let answerer = Answerer(conversation: conversation, speaker: speaker, library: library, settings: settings)
     talk = Talk(
       ear: ear, language: { [settings] in settings.language },
-      hints: { [settings] in Hints.all(settings.language, home: home.hints) },
+      hints: { [settings, todos] in Hints.all(settings.language, home: home.hints, tasks: todos.hints) },
       answer: answerer.answer,
       interrupt: conversation.stop, cue: speaker.cue, onQuiet: tools.forget,
       bell: Talk.Bell(
@@ -133,7 +133,7 @@ final class AppModel {
   // MARK: - Talking
 
   /// Words the recognition should expect.
-  var hints: [String] { Hints.all(settings.language, home: home.hints) }
+  var hints: [String] { Hints.all(settings.language, home: home.hints, tasks: todos.hints) }
 
   /// The app is in front again.
   func appear() {

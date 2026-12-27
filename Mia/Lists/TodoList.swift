@@ -41,6 +41,9 @@ final class TodoList {
       + found.filter { $0.day == nil }
   }
 
+  /// The newest open tasks: they are what is named when one is done, moved or deleted.
+  var hints: [String] { todos.filter { $0.done == nil }.suffix(20).map(\.text) }
+
   @discardableResult
   func add(_ text: String, on day: Date?) -> Todo? {
     guard let text = Self.clean(text) else { return nil }

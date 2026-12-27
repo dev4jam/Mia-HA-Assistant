@@ -1,3 +1,21 @@
+/// What the recognition of the phone is known to get wrong.
+nonisolated enum Misheard {
+  /// «Удали все» sounds like «удалили все», and then the model ticked the tasks off instead of deleting them.
+  private static let commands = ["удали", "отмени", "очисти"]
+
+  /// Only at the start and not in a question: there a command is meant.
+  static func corrected(_ text: String) -> String {
+    let first = text.prefix { $0.isLetter }
+    let word = first.lowercased()
+
+    guard !text.hasSuffix("?"), let command = commands.first(where: { word == $0 + "ли" || word == $0 + "л" }) else {
+      return text
+    }
+
+    return (first.first?.isUppercase == true ? command.capitalized : command) + text.dropFirst(first.count)
+  }
+}
+
 /// Requests without the part that matters: "create a task for today", "set a timer". Siri and Alexa call it a missing
 /// required value and ask for it themselves. Left to the model it was sometimes made up.
 nonisolated enum OpenRequest {
@@ -33,7 +51,14 @@ nonisolated enum OpenRequest {
 
   /// Not the words of user but what a model writes when it has none: «Уточнить задачу», "New task".
   static func isPlaceholder(_ text: String) -> Bool {
-    split(text).allSatisfy { isPartOfRequest($0) || placeholders.contains($0) }
+    split(text).allSatisfy(isGeneral)
+  }
+
+  /// Says nothing about what has to be done.
+  static func isGeneral(_ word: String) -> Bool { isPartOfRequest(word) || placeholders.contains(word) }
+
+  static func split(_ text: String) -> [String] {
+    text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
   }
 
   // MARK: - Private
@@ -44,10 +69,12 @@ nonisolated enum OpenRequest {
   private static let remind: Set = ["напомни", "напомнить", "remind"]
   private static let verbs: Set = [
     "создай", "создать", "поставь", "поставить", "запиши", "записать", "добавь", "добавить", "внеси", "заведи",
-    "запланируй", "сделай", "create", "add", "set", "make", "write", "put", "start",
+    "запланируй", "запланировать", "сделай", "сделать", "внести", "завести", "create", "add", "set", "make", "write",
+    "put", "start",
   ]
   private static let fillers: Set = [
-    "мне", "нам", "новую", "новая", "новое", "новый", "ещё", "еще", "одну", "одно", "один", "пожалуйста", "давай", "ну",
+    "мне", "нам", "новую", "новая", "новое", "новый", "ещё", "еще", "одну", "одно", "один", "пожалуйста", "давай",
+    "можешь", "хочу", "надо", "нужно", "ну",
     "а", "и", "так", "м", "мм", "эм", "мия", "на", "в", "во", "к", "с", "через", "для", "please", "me", "a", "an",
     "the", "new", "one", "another", "for", "on", "at", "in", "to", "down", "mia",
   ]
@@ -70,6 +97,8 @@ nonisolated enum OpenRequest {
   ]
   private static let placeholders: Set = [
     "уточнить", "уточни", "уточнение", "уточняется", "без", "названия", "текст", "текста", "неизвестно", "неизвестная",
+    "не", "указана",
+    "указано", "указан", "пустая", "пусто", "нет",
     "untitled", "unknown", "clarify", "no", "name", "title", "details",
   ]
 
@@ -93,9 +122,5 @@ nonisolated enum OpenRequest {
 
   private static func isNumber(_ word: String) -> Bool {
     numbers.contains(word) || word.allSatisfy(\.isNumber)
-  }
-
-  private static func split(_ text: String) -> [String] {
-    text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
   }
 }

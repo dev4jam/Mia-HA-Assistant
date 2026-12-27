@@ -372,6 +372,7 @@ struct TalkTests {
     #expect(
       Hints.all(.russian, home: ["Lamp", "лампа", "Garage"])
         == ["Эй, Мия", "Мия", "Эмия", "стоп", "хватит", "выключи", "Lamp", "лампа", "Garage"])
+    #expect(Hints.all(.russian, home: ["Lamp"], tasks: ["Полить цветы"]).suffix(2) == ["Полить цветы", "Lamp"])
     #expect(Hints.all(.english, home: []) == ["Hey Mia", "Mia", "stop", "enough", "turn it off"])
   }
 

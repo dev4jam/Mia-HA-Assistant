@@ -39,6 +39,11 @@ struct MiaApp: App {
       }
     #endif
 
-    return AppModel()
+    let model = AppModel()
+    #if DEBUG
+      if UserDefaults.standard.string(forKey: "lab") == nil { model.conversation.journal = DialogJournal() }
+    #endif
+
+    return model
   }
 }

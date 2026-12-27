@@ -338,6 +338,21 @@ struct ConversationTests {
     #expect(app.conversation.messages.last?.text == "Записала." && server.requests.count == 1)
   }
 
+  @Test func theJournalKeepsWhatWasAskedAndDone() async throws {
+    let server = StubProtocol.Server { _, count in
+      .init(body: count == 1 ? Self.call("remember", #"{"fact":"Tom is a cat"}"#) : Self.stream(["Запомнила."]))
+    }
+    let app = try app(server)
+    let journal = DialogJournal(file: .temporaryDirectory.appending(path: "\(UUID().uuidString).json"))
+    app.conversation.journal = journal
+    app.conversation.send("a", to: .fast, models: Self.models)
+    await app.conversation.finish()
+
+    #expect(journal.entries.count == 1 && journal.entries.first?.asked == "a")
+    #expect(journal.entries.first?.answer == "Запомнила." && journal.entries.first?.status == "done")
+    #expect(journal.entries.first?.tools.first?.hasPrefix("remember") == true)
+  }
+
   @Test func handsOverToTheExpert() async throws {
     let server = StubProtocol.Server { _, count in
       .init(body: count == 1 ? Self.call("ask_expert") : Self.stream(["Глубокий ответ."]))

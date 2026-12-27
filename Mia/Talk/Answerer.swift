@@ -18,7 +18,7 @@ final class Answerer {
   func answer(_ text: String) async -> Bool {
     if library.models.isEmpty { await library.load() }
 
-    conversation.send(text, to: .fast, models: library.models, isSpoken: true)
+    conversation.send(Misheard.corrected(text), to: .fast, models: library.models, isSpoken: true)
     await conversation.finish()
     await speaker.finish()
 
@@ -39,8 +39,8 @@ nonisolated enum Hints {
   /// The recognition works best with a short list.
   private static let limit = 100
 
-  /// The trigger and the names of the devices at home.
-  static func all(_ language: ConversationLanguage, home: [String]) -> [String] {
-    Trigger.hints(for: language) + TriggerTraining.stops(language) + home.prefix(limit)
+  /// The trigger, the open tasks and the names of the devices at home.
+  static func all(_ language: ConversationLanguage, home: [String], tasks: [String] = []) -> [String] {
+    Trigger.hints(for: language) + TriggerTraining.stops(language) + (tasks + home).prefix(limit)
   }
 }

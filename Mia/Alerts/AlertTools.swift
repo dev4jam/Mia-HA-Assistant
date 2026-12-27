@@ -170,7 +170,9 @@ nonisolated struct SetReminderTool: MiaTool {
       return "Error: the text or the time is not clear."
     }
 
-    guard !OpenRequest.isPlaceholder(text) else { return TodoText.missing("what the reminder is for") }
+    guard !OpenRequest.isPlaceholder(text), Said.supports(text) else {
+      return TodoText.missing("what the reminder is for")
+    }
 
     let word = input["repeat"]?.string ?? ""
     let rule = Repeat.Rule(rawValue: word)

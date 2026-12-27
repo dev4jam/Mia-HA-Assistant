@@ -186,7 +186,7 @@ With Apple Home nothing about the home is sent: no names, rooms, states or resul
 
 The to-do list, timers and reminders are stored only on the phone. Tasks go to OpenAI when they are asked about or changed by voice, the texts of running timers and coming reminders with every request. Answers may be shown as notifications while the app is not open, also on the locked screen if the phone allows it. Binance and Yahoo see which price is asked for.
 
-Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the devices of Home Assistant with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Tokens never enter the repository or logs.
+Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the devices of Home Assistant with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Debug builds keep the latest dialogs in a file on the phone. Tokens never enter the repository or logs.
 
 The last coordinates are kept on the phone and used to find the nearest place of the weather source and the name of the suburb. Apple's maps get them, rounded to about a hundred metres, to find that name. The bureau is asked for whole states and does not learn the place. The provider of the model gets the name of the suburb with every request while "Use my location" is on, never the coordinates.
 

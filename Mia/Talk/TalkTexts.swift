@@ -1,5 +1,5 @@
 /// The words of the voice screen. Mia says them, so they are in the language of the conversation. Everything else in
-/// the app follows the phone.
+/// the app follows the device.
 nonisolated struct TalkTexts: Equatable {
   let hint: String
   let ready: String
@@ -7,6 +7,8 @@ nonisolated struct TalkTexts: Equatable {
   let thinking: String
   let speaking: String
   let ringing: String
+  /// How to end it.
+  let ringingHint: String
   /// Said and shown when a timer is over, with what it was for.
   let timerEnd: String
   let reminder: String
@@ -41,20 +43,20 @@ nonisolated struct TalkTexts: Equatable {
 
   static let russian = TalkTexts(
     hint: "Скажи «Эй, Мия»", ready: "Готова", listening: "Слушаю", thinking: "Думаю", speaking: "Говорю",
-    ringing: "Звоню", timerEnd: "Время вышло", reminder: "Напоминаю",
+    ringing: "Звоню", ringingHint: "Скажи «Стоп» или коснись экрана", timerEnd: "Время вышло", reminder: "Напоминаю",
     off: "Не слушаю", muted: "Не слышу", mutedHint: "Микрофон выключен",
-    noMicrophone: "Разреши мне микрофон в настройках телефона.", noSound: "Микрофон молчит. Пробую ещё раз.",
-    noLanguage: "Этот телефон не распознаёт русскую речь.",
+    noMicrophone: "Разреши мне микрофон в Настройках.", noSound: "Микрофон молчит. Пробую ещё раз.",
+    noLanguage: "Это устройство не распознаёт русскую речь.",
     noSpeechFiles: "Не удалось загрузить файлы распознавания. Проверь интернет.",
     failed: "Перестала слышать. Пробую ещё раз.")
 
   static let english = TalkTexts(
     hint: "Say “Hey Mia”", ready: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking",
-    ringing: "Ringing", timerEnd: "Time is up", reminder: "Reminder",
+    ringing: "Ringing", ringingHint: "Say “Stop” or tap the screen", timerEnd: "Time is up", reminder: "Reminder",
     off: "Not listening", muted: "Muted", mutedHint: "The microphone is off",
     noMicrophone: "Allow the microphone for me in the Settings app.",
     noSound: "The microphone gives no sound. Trying again.",
-    noLanguage: "This phone does not recognize English speech.",
+    noLanguage: "This device does not recognize English speech.",
     noSpeechFiles: "The speech files could not be downloaded. Check the internet.",
     failed: "I stopped hearing you. Trying again.")
 }

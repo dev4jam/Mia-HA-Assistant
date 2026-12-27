@@ -24,23 +24,39 @@ struct TalkView: View {
   private var isOn: Bool { scenePhase != .background && page == nil && !isMuted }
 
   var body: some View {
-    VStack(spacing: Spacing.xl) {
-      TalkHeader()
+    GeometryReader { area in
+      // The plan gets the whole width, because the row of buttons may stand beside the safe area.
+      let sides = area.safeAreaInsets
+      let width = area.size.width + sides.leading + sides.trailing
+      let plan = TalkPlan(
+        size: CGSize(width: width, height: area.size.height), leading: sides.leading, trailing: sides.trailing,
+        fold: area.fold?.offsetBy(dx: sides.leading, dy: 0))
 
-      TimerRow()
+      TalkLayout(plan: plan) {
+        TalkHeader(isCompact: plan.hasCompactHeader)
 
-      Spacer(minLength: 0)
+        Button(action: tap) { TalkDial(isMuted: isMuted) }
+          .buttonStyle(.plain)
+          .accessibilityHint(Strings.Talk.tapHint)
 
-      Button(action: tap) { TalkStage(isMuted: isMuted) }
-        .buttonStyle(.plain)
-        .accessibilityHint(Strings.Talk.tapHint)
+        TalkCaption(isMuted: isMuted)
+          .contentShape(.rect)
+          .onTapGesture(perform: tap)
 
-      Spacer(minLength: 0)
+        TalkExtras()
 
-      TalkBar(isMuted: $isMuted, page: $page)
+        TalkBar(isMuted: $isMuted, page: $page, isVertical: plan.isBarVertical)
+      }
+      .environment(\.sizeFactor, plan.factor)
+      .animation(.smooth, value: plan)
+      // A bell is ended by a tap anywhere.
+      .contentShape(.rect)
+      .onTapGesture {
+        if model.talk.phase == .ringing { tap() }
+      }
+      .frame(width: width, height: area.size.height)
+      .offset(x: -sides.leading)
     }
-    .padding(.horizontal, Spacing.xxl)
-    .padding(.vertical, Spacing.lg)
     .background(Color.surface.ignoresSafeArea())
     .overlay {
       Color.black
@@ -91,101 +107,131 @@ struct TalkView: View {
   }
 }
 
+/// Date and weather. The place of the weather is kept free from the start, so nothing moves when the report comes.
 struct TalkHeader: View {
-  var body: some View {
-    TimelineView(.everyMinute) { context in
-      VStack(alignment: .leading, spacing: Spacing.md) {
-        HStack {
-          Text(Strings.Chat.title)
-            .headlineStyle()
-
-          Spacer()
-
-          Pill(context.date.formatted(.dateTime.weekday(.abbreviated)))
-        }
-
-        Text(context.date, format: .dateTime.day(.twoDigits).month(.twoDigits))
-          .displayStyle()
-
-        TalkWeather(date: context.date)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-  }
-}
-
-/// Weather in one line. Its place is kept free from the start, so nothing moves when the report comes.
-struct TalkWeather: View {
   @Environment(AppModel.self) private var model
   @State private var report: WeatherReport?
-  /// Now, to tell day from night.
-  let date: Date
+  let isCompact: Bool
 
   private var temperature: Double? { report?.now?.temperature ?? report?.days.first?.highest }
 
   var body: some View {
-    WeatherLine(report: report, temperature: temperature, isNight: model.isNight(date))
-      // Only the opacity is animated, the texts are in their places at once.
-      .animation(.easeInOut(duration: 1)) { $0.opacity(temperature == nil ? 0 : 1) }
-      .accessibilityHidden(temperature == nil)
-      .task(id: "\(model.weather.source.id) \(model.weather.place?.id ?? "")") {
-        while !Task.isCancelled {
-          report = (try? await model.weather.report()) ?? report
-          try? await Task.sleep(for: .seconds(1_800))
+    TimelineView(.everyMinute) { context in
+      let weather = WeatherLine(
+        report: report, temperature: temperature, isNight: model.isNight(context.date), isCompact: isCompact)
+
+      VStack(alignment: .leading, spacing: Spacing.md) {
+        if !isCompact {
+          HStack {
+            Text(Strings.Chat.title)
+              .headlineStyle()
+
+            Spacer()
+
+            weekday(context.date)
+          }
         }
+
+        HStack(spacing: Spacing.md) {
+          Text(context.date, format: .dateTime.day(.twoDigits).month(.twoDigits))
+            .displayStyle()
+
+          if isCompact {
+            weekday(context.date)
+
+            Spacer(minLength: 0)
+
+            weather.modifier(WeatherFade(isShown: temperature != nil))
+          }
+        }
+
+        if !isCompact { weather.modifier(WeatherFade(isShown: temperature != nil)) }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .task(id: "\(model.weather.source.id) \(model.weather.place?.id ?? "")") {
+      while !Task.isCancelled {
+        report = (try? await model.weather.report()) ?? report
+        try? await Task.sleep(for: .seconds(1_800))
+      }
+    }
+  }
+
+  private func weekday(_ date: Date) -> some View { Pill(date.formatted(.dateTime.weekday(.abbreviated))) }
+}
+
+struct WeatherFade: ViewModifier {
+  let isShown: Bool
+
+  func body(content: Content) -> some View {
+    content
+      // Only the opacity is animated, the texts are in their places at once.
+      .animation(.easeInOut(duration: 1)) { $0.opacity(isShown ? 1 : 0) }
+      .accessibilityHidden(!isShown)
   }
 }
 
 /// Has the same height with and without a report.
 struct WeatherLine: View {
+  @Environment(\.sizeFactor) private var factor
   let report: WeatherReport?
   let temperature: Double?
   let isNight: Bool
+  var isCompact = false
 
   var body: some View {
-    HStack(spacing: Spacing.md) {
-      Text(report?.place ?? " ")
-        .headlineStyle()
+    Group {
+      if isCompact {
+        VStack(alignment: .trailing, spacing: 2) {
+          HStack(spacing: Spacing.sm) { values }
 
-      Spacer()
+          Text(report?.place ?? " ")
+            .captionStyle()
+        }
+        .minimumScaleFactor(0.7)
+      } else {
+        HStack(spacing: Spacing.md) {
+          Text(report?.place ?? " ")
+            .headlineStyle()
 
-      if let sky = report?.sky {
-        Text(sky.emoji(isNight: isNight))
-          .font(Typography.title)
-          .accessibilityLabel(report?.summary ?? "")
-      } else if let summary = report?.summary {
-        Text(summary)
-          .captionStyle()
+          Spacer()
+
+          values
+        }
+        .frame(height: 36 * factor)
+        .padding(.horizontal, Spacing.xl)
+        .padding(.vertical, Spacing.md)
+        .sunken(in: .capsule)
       }
-
-      Text(temperature.map(WeatherPreview.degrees) ?? " ")
-        .font(Typography.title)
-        .foregroundStyle(Color.textPrimary)
     }
     .lineLimit(1)
-    .frame(height: 36)
-    .padding(.horizontal, Spacing.xl)
-    .padding(.vertical, Spacing.md)
-    .sunken(in: .capsule)
     .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder private var values: some View {
+    if let sky = report?.sky {
+      Text(sky.emoji(isNight: isNight))
+        .scaledFont(Typography.title)
+        .accessibilityLabel(report?.summary ?? "")
+    } else if let summary = report?.summary {
+      Text(summary)
+        .captionStyle()
+    }
+
+    // The name of the place is shortened if need be, the figure never.
+    Text(temperature.map(WeatherPreview.degrees) ?? " ")
+      .titleStyle()
+      .fixedSize()
   }
 }
 
-/// The dial with the time, the state in a few words and the captions.
-struct TalkStage: View {
+/// The dial with the time and the state in one word.
+struct TalkDial: View {
   @Environment(AppModel.self) private var model
   let isMuted: Bool
 
-  private var mood: TalkMood { TalkMood(phase: model.talk.phase, isSpeaking: model.speaker.isSpeaking) }
-
-  private var texts: TalkTexts { model.settings.language.talkTexts }
-
-  /// The timers need room above the dial.
-  private var hasTimers: Bool { model.alerts.alerts.contains(where: \.isTimer) }
-
   private var level: Double {
-    switch mood {
+    switch model.mood {
     case .listening: Double(model.ear.level)
     case .speaking, .ringing: Double(model.speaker.player.level)
     default: 0
@@ -193,7 +239,9 @@ struct TalkStage: View {
   }
 
   private var state: String {
-    switch mood {
+    let texts = model.settings.language.talkTexts
+
+    return switch model.mood {
     case .off: isMuted ? texts.muted : texts.off
     case .waiting: texts.ready
     case .listening: texts.listening
@@ -203,12 +251,47 @@ struct TalkStage: View {
     }
   }
 
-  private var caption: String {
+  var body: some View {
+    Dial(mode: model.mood.dial, level: level) { size in
+      VStack(spacing: size * 0.03) {
+        TimelineView(.everyMinute) { context in DialClock(date: context.date, size: size) }
+
+        Pill(state, isStrong: [.listening, .speaking, .ringing].contains(model.mood))
+      }
+    }
+    .animation(.easeOut(duration: 0.12), value: level)
+    .animation(.smooth, value: model.mood)
+  }
+}
+
+/// The time in the middle of the dial. Always shown in full, however long it is.
+struct DialClock: View {
+  let date: Date
+  let size: CGFloat
+
+  var body: some View {
+    Text(date, format: .dateTime.hour().minute())
+      .font(Typography.clock(size * 0.13))
+      .monospacedDigit()
+      .foregroundStyle(Color.textPrimary)
+      .lineLimit(1)
+      .minimumScaleFactor(0.3)
+  }
+}
+
+/// What was heard or said, a hint, or what is wrong.
+struct TalkCaption: View {
+  @Environment(AppModel.self) private var model
+  let isMuted: Bool
+
+  private var text: String {
+    let texts = model.settings.language.talkTexts
+
     if isMuted { return texts.mutedHint }
 
     if let problem = model.talk.problem { return texts.problem(problem) }
 
-    switch mood {
+    switch model.mood {
     case .off: return ""
     case .ringing: return texts.due(model.alerts.due)
     case .waiting: return texts.hint
@@ -218,31 +301,36 @@ struct TalkStage: View {
   }
 
   var body: some View {
-    VStack(spacing: Spacing.xl) {
-      Dial(mode: mood.dial, level: level) {
-        VStack(spacing: Spacing.sm) {
-          Text(.now, style: .time)
-            .clockStyle()
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .padding(.horizontal, Spacing.sm)
+    Text(text)
+      .scaledFont(.title3)
+      .foregroundStyle(model.mood == .waiting || model.mood == .off ? Color.textSecondary : .textPrimary)
+      .lineLimit(3)
+      // Long answers show their last lines.
+      .truncationMode(.head)
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      .animation(.smooth, value: model.mood)
+  }
+}
 
-          Pill(state, isStrong: [.listening, .speaking, .ringing].contains(mood))
-        }
+/// The line under the words for whatever comes and goes. Its place is always kept free, so the dial never moves.
+struct TalkExtras: View {
+  @Environment(AppModel.self) private var model
+
+  private var isRinging: Bool { model.talk.phase == .ringing }
+
+  var body: some View {
+    ZStack {
+      if isRinging {
+        Text(model.settings.language.talkTexts.ringingHint)
+          .headlineStyle()
+          .transition(.opacity)
+      } else {
+        TimerRow()
       }
-      .frame(maxWidth: 300)
-      .animation(.easeOut(duration: 0.12), value: level)
-
-      Text(caption)
-        .font(.title3)
-        .foregroundStyle(mood == .waiting || mood == .off ? Color.textSecondary : .textPrimary)
-        .lineLimit(5)
-        .truncationMode(.head)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: hasTimers ? 60 : 110, alignment: .top)
     }
-    .contentShape(.rect)
-    .animation(.smooth, value: mood)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .animation(.smooth(duration: 0.5), value: isRinging)
   }
 }
 
@@ -260,6 +348,7 @@ struct TimerRow: View {
         }
         .padding(.vertical, Spacing.xs)
       }
+      .defaultScrollAnchor(.center, for: .alignment)
       .scrollIndicators(.hidden)
       .scrollBounceBehavior(.basedOnSize)
       .scrollClipDisabled()
@@ -278,11 +367,10 @@ struct TimerPill: View {
       isAsking = true
     } label: {
       VStack(alignment: .leading, spacing: 2) {
-        TimelineView(.periodic(from: timer.date, by: 1)) { context in
+        TimelineView(.periodic(from: .wholeSecond, by: 1)) { context in
           Text(Alert.clock(timer.date.timeIntervalSince(context.date)))
-            .font(Typography.title)
+            .titleStyle()
             .monospacedDigit()
-            .foregroundStyle(Color.textPrimary)
         }
 
         Text(timer.text)
@@ -302,29 +390,33 @@ struct TimerPill: View {
 }
 
 struct TalkBar: View {
+  @Environment(\.sizeFactor) private var factor
   @Binding var isMuted: Bool
   @Binding var page: TalkView.Page?
+  let isVertical: Bool
 
   var body: some View {
-    HStack {
+    let layout = isVertical ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+
+    layout {
       Button(Strings.Talk.chat, systemImage: "keyboard") { page = .chat }
-        .buttonStyle(SoftIconButtonStyle())
+        .buttonStyle(SoftIconButtonStyle(size: 52 * factor))
 
       Spacer()
 
       Button(isMuted ? Strings.Talk.unmute : Strings.Talk.mute, systemImage: isMuted ? "mic.slash.fill" : "mic.fill") {
         isMuted.toggle()
       }
-      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: 64))
+      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: (isVertical ? 56 : 64) * factor))
 
       Spacer()
 
       Button(Strings.Chat.settings, systemImage: "gearshape") { page = .settings }
-        .buttonStyle(SoftIconButtonStyle())
+        .buttonStyle(SoftIconButtonStyle(size: 52 * factor))
     }
-    .padding(Spacing.md)
+    .padding(isVertical ? Spacing.sm : Spacing.md * factor)
     .raised(in: .capsule)
-    .frame(maxWidth: 320)
+    .frame(maxWidth: isVertical ? nil : 320 * factor, maxHeight: isVertical ? 250 : nil)
   }
 }
 
@@ -341,6 +433,10 @@ nonisolated enum TalkMood: Equatable {
       case .ringing: .ringing
       }
   }
+}
+
+extension AppModel {
+  var mood: TalkMood { TalkMood(phase: talk.phase, isSpeaking: speaker.isSpeaking) }
 }
 
 extension TalkMood {

@@ -31,6 +31,7 @@ struct SetupView: View {
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.lg)
+        .readableWidth()
         .background(Color.surface)
       }
       .toolbar {

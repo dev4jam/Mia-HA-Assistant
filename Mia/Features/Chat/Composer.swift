@@ -47,6 +47,7 @@ struct Composer: View {
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.vertical, Spacing.md)
+    .readableWidth()
     .background(Color.surface)
   }
 

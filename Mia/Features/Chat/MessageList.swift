@@ -11,6 +11,7 @@ struct MessageList: View {
         ForEach(messages) { MessageRow(message: $0) }
       }
       .padding()
+      .readableWidth()
     }
     .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.interactively)

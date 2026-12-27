@@ -23,6 +23,7 @@ public struct SoftPage<Content: View>: View {
       .padding(.horizontal, Spacing.xl)
       .padding(.bottom, Spacing.xxxl)
       .frame(maxWidth: .infinity, alignment: .leading)
+      .readableWidth()
     }
     .scrollDismissesKeyboard(.interactively)
     .softScreen(title)
@@ -30,6 +31,11 @@ public struct SoftPage<Content: View>: View {
 }
 
 extension View {
+  /// Keeps lines short in a wide window.
+  public func readableWidth(_ width: CGFloat = 640) -> some View {
+    frame(maxWidth: width).frame(maxWidth: .infinity)
+  }
+
   /// Background and controls of a screen that brings its own layout.
   public func softScreen(_ title: String) -> some View {
     background(Color.surface.ignoresSafeArea())

@@ -61,7 +61,7 @@ The repository holds only these starting texts. The rules for speaking aloud are
 
 ## Timers, reminders, prices
 
-"Set a timer for ten minutes for the pasta", "add two minutes", "how long is left?" - several timers run at once and are shown on the screen. A tap on one cancels it. When the time is up Mia rings and says what it was for, until you say "stop" or tap. While she does not listen, the alarm of the phone rings instead, if you allowed alarms.
+"Set a timer for ten minutes for the pasta", "add two minutes", "how long is left?" - several timers run at once and are shown on the screen. A tap on one cancels it. When the time is up Mia rings and says what it was for, until you say "stop" or tap. She listens for it all the time, also while the bell sounds. While she does not listen, the alarm of the phone rings instead, if you allowed alarms.
 
 Reminders with a day and a time also go to Apple's Reminders. Prices of coins, shares and currencies need no key.
 

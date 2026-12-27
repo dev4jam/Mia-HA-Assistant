@@ -17,6 +17,8 @@ Last update: 27.12.2026.
 | Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |
 | Prices, timers, reminders, tasks | Built. Prices, timers and the choice of the right tool were checked on the phone with typed questions. Not checked: the bell aloud, the alarm of the phone, Apple's Reminders, a real list on GitHub |
 | Theme by daylight | Built, checked on the simulator |
+| iPad and iPhone Duo | Built, checked on the simulator only: every screen, both directions, half folded |
+| Several microphones | Four setups work on the phone. The choice waits for the owner's test from across the room; until then the bottom one listens |
 | 7. 24-hour run | The log is ready, the run has not started |
 
 ## What is left to check by hand
@@ -66,6 +68,10 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 - A SwiftUI `Group` without content never starts its `.task`. Use a stack.
 - The recognizer is trained for the trigger on the phone (`TriggerTraining`, about 1 s per language), and its other readings are searched too.
 - Two recognizers at once stop each other.
+- While a bell rings Mia listens in one unbroken session. Before, she listened only between two bells and missed "stop". Measured on the phone with a generated voice while the bell was running: silent 1.6 s after the test began to say "Стоп", which includes making the word.
+- Microphones of the iPhone 16 Pro Max (`MicrophoneSetup`): bottom, 1 channel; front with cardioid pattern, 1 channel; front stereo, 2 channels; voice processing as in a call, first channel used. Apple does not say which microphones voice processing uses.
+- **Microphone test** in Settings (debug builds) records the owner 4 times with each setup into `Documents/mics`. `-lab mics` then measures loudness, noise and whether the trigger is found. The recordings are private and never go into the repository.
+- iPhone Duo: the outer screen has 84 points of safe area on one side only, with the camera in its corner. The fold is a `.division` region that is active only while the phone is half open.
 - `preferredColorScheme` cannot go back to the theme of the phone in an open sheet, so the theme is set on the window.
 - The app icon is empty. The sign-in button is text only, no official logo file was found.
 - Copies of OpenAI's sign-in docs are in `build/openai-docs`. `build` is ignored by git and must never go into the app.
@@ -73,7 +79,8 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 ## Phone
 
 - `./device.sh` builds, installs and starts the app. The phone must be unlocked. With `MIA_HOME_URL` and `MIA_HOME_TOKEN` in `.env` it also connects the home and keeps trying until it works.
-- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `voice`, `ear`, `weather`, `nearest`, `permissions`, `far` (the trigger in quiet speech), `abilities` (questions from `Documents/abilities.txt`: prices are real, nothing else is changed), `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
+- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `mics`, `bell` (a quiet timer that the phone stops by itself), `voice`, `ear`, `weather`, `nearest`, `permissions`, `far` (the trigger in quiet speech), `abilities` (questions from `Documents/abilities.txt`: prices are real, nothing else is changed), `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
+- `tools/screens/run.sh` takes screenshots on a simulator in every pose, also of a half folded iPhone Duo, and presses the buttons on its outer screen. Simulators have no usable sound, so the voice screen says that the microphone is silent.
 - `-lab network` tries the addresses in `LAB_HOSTS` and shows the networks of the phone. Use it when the home does not connect.
 - `-lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.
 - Deleting the app from the phone loses its settings and may mean a new sign-in.

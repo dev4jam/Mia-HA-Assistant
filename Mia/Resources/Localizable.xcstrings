@@ -403,7 +403,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use a token made for Mia: in Home Assistant open your profile, Security, Long-lived access tokens. It is kept in the Keychain of this phone. The names of your devices are sent to OpenAI with every request, their states only when Mia looks them up."
+            "value": "Use a token made for Mia: in Home Assistant open your profile, Security, Long-lived access tokens. It is kept in the Keychain of this device. The names of your devices are sent to OpenAI with every request, their states only when Mia looks them up."
           }
         }
       }
@@ -436,7 +436,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The token could not be saved on this phone."
+            "value": "The token could not be saved on this device."
           }
         }
       }
@@ -491,7 +491,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Home Assistant did not answer. Check the address, and that the phone is in the same Wi-Fi network."
+            "value": "Home Assistant did not answer. Check the address, and that the device is in the same Wi-Fi network."
           }
         }
       }
@@ -579,7 +579,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next, the phone asks about alarms."
+            "value": "Next, the device asks about alarms."
           }
         }
       }
@@ -590,7 +590,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next, the phone asks about the local network."
+            "value": "Next, the device asks about the local network."
           }
         }
       }
@@ -601,7 +601,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next, the phone asks about your location."
+            "value": "Next, the device asks about your location."
           }
         }
       }
@@ -612,7 +612,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next, the phone asks about the microphone."
+            "value": "Next, the device asks about the microphone."
           }
         }
       }
@@ -634,7 +634,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next, the phone asks about reminders."
+            "value": "Next, the device asks about reminders."
           }
         }
       }
@@ -689,7 +689,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For the weather near you. The coordinates stay on this phone."
+            "value": "For the weather near you. The coordinates stay on this device."
           }
         }
       }
@@ -711,7 +711,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To hear you. Speech is recognized on this phone."
+            "value": "To hear you. Speech is recognized on this device."
           }
         }
       }
@@ -1063,7 +1063,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Light from sunrise to sunset, dark at night, worked out on the phone from its location. When this is off, Mia follows the theme of the phone."
+            "value": "Light from sunrise to sunset, dark at night, worked out on the device from its location. When this is off, Mia follows the theme of the device."
           }
         }
       }
@@ -1206,7 +1206,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Signed out on this phone"
+            "value": "Signed out on this device"
           }
         }
       }
@@ -1437,7 +1437,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A to-do list in Markdown in a GitHub repository, with headings for today, tomorrow and later. Use a fine-grained token for this repository only, with read and write access to its contents. It is kept in the Keychain of this phone."
+            "value": "A to-do list in Markdown in a GitHub repository, with headings for today, tomorrow and later. Use a fine-grained token for this repository only, with read and write access to its contents. It is kept in the Keychain of this device."
           }
         }
       }
@@ -1591,7 +1591,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete this voice from the phone?"
+            "value": "Delete this voice from the device?"
           }
         }
       }
@@ -1690,7 +1690,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There is not enough space on the phone."
+            "value": "There is not enough space on the device."
           }
         }
       }

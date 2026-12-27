@@ -31,6 +31,7 @@ struct PermissionsView: View {
       }
       .padding(.horizontal, Spacing.xl)
       .padding(.vertical, Spacing.xxxl)
+      .readableWidth()
     }
     .scrollBounceBehavior(.basedOnSize)
     .safeAreaInset(edge: .bottom) {
@@ -48,6 +49,7 @@ struct PermissionsView: View {
       }
       .padding(.horizontal, Spacing.xl)
       .padding(.vertical, Spacing.lg)
+      .readableWidth()
       .background(Color.surface)
     }
     .background(Color.surface.ignoresSafeArea())

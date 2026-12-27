@@ -3,7 +3,7 @@ import MiaUI
 import SwiftUI
 
 struct SettingsView: View {
-  enum Route: Hashable { case assistant, voices, home, weather, tasks }
+  enum Route: Hashable { case assistant, voices, home, weather, tasks, microphoneTest }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -53,6 +53,12 @@ struct SettingsView: View {
 
         AccountSection()
 
+        #if DEBUG
+          SoftSection {
+            NavigationLink(value: Route.microphoneTest) { SoftLinkLabel("Microphone test", symbol: "waveform") }
+          }
+        #endif
+
         SoftSection(Strings.Settings.requests) {
           if model.log.entries.isEmpty {
             Text(Strings.Settings.noRequests)
@@ -69,6 +75,12 @@ struct SettingsView: View {
         case .home: HomeView()
         case .weather: WeatherView()
         case .tasks: TasksView()
+        case .microphoneTest:
+          #if DEBUG
+            MicrophoneTestView()
+          #else
+            EmptyView()
+          #endif
         }
       }
       .navigationDestination(for: PersonaFile.self) { PersonaEditor(file: $0, text: model.persona.text($0)) }

@@ -7,7 +7,7 @@ actor TriggerTraining {
   static let shared = TriggerTraining()
 
   /// Raise it after a change of the phrases.
-  private static let version = "1"
+  private static let version = "2"
   private static let count = 1_000
 
   private var finished: [ConversationLanguage: SFSpeechLanguageModel.Configuration] = [:]
@@ -44,6 +44,14 @@ actor TriggerTraining {
     return configuration
   }
 
+  /// Single words that end a bell. Alone they are short and easily missed.
+  nonisolated static func stops(_ language: ConversationLanguage) -> [String] {
+    switch language {
+    case .russian: ["стоп", "хватит", "выключи"]
+    case .english: ["stop", "enough", "turn it off"]
+    }
+  }
+
   nonisolated static func phrases(_ language: ConversationLanguage) -> [String] {
     let (call, starts) =
       switch language {
@@ -65,6 +73,6 @@ actor TriggerTraining {
         )
       }
 
-    return starts.map { $0.isEmpty ? call : "\(call) \($0)" }
+    return starts.map { $0.isEmpty ? call : "\(call) \($0)" } + stops(language)
   }
 }

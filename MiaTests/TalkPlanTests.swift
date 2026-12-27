@@ -1,0 +1,105 @@
+import Foundation
+import Testing
+
+@testable import Mia
+
+nonisolated struct Room: Sendable, CustomTestStringConvertible {
+  let name: String
+  let width: CGFloat
+  let height: CGFloat
+  var leading: CGFloat = 0
+  var trailing: CGFloat = 0
+  var fold: CGRect?
+
+  var testDescription: String { name }
+  var plan: TalkPlan {
+    TalkPlan(size: CGSize(width: width, height: height), leading: leading, trailing: trailing, fold: fold)
+  }
+
+  var parts: TalkPlan.Parts {
+    let header: CGFloat = plan.hasCompactHeader ? 70 : 170
+    let bar =
+      plan.isBarVertical ? CGSize(width: 68, height: 250) : CGSize(width: min(320, plan.columnWidth), height: 88)
+
+    return plan.parts(
+      header: header * plan.factor,
+      bar: plan.isBarVertical ? bar : CGSize(width: min(320 * plan.factor, plan.columnWidth), height: 88 * plan.factor))
+  }
+
+  /// Sizes measured on the simulator.
+  static let all = [
+    Room(name: "iPhone", width: 402, height: 778),
+    Room(name: "iPhone on its side", width: 874, height: 381, leading: 62, trailing: 62),
+    Room(name: "Duo closed", width: 466, height: 644, trailing: 84),
+    Room(name: "Duo closed on its side", width: 678, height: 432, trailing: 84),
+    Room(name: "Duo closed on the other side", width: 678, height: 432, leading: 84),
+    Room(name: "Duo open", width: 951, height: 635),
+    Room(name: "Duo open upright", width: 669, height: 917),
+    Room(
+      name: "Duo half open like a book", width: 951, height: 635,
+      fold: CGRect(x: 455.5, y: 0, width: 40, height: 669)),
+    Room(
+      name: "Duo half open like a laptop", width: 669, height: 917,
+      fold: CGRect(x: 0, y: 455.5, width: 669, height: 40)),
+    Room(name: "iPad", width: 1_032, height: 1_332),
+    Room(name: "iPad on its side", width: 1_376, height: 988),
+    Room(name: "iPad mini on its side", width: 1_133, height: 700),
+    Room(name: "iPad, a third of the window", width: 375, height: 1_000),
+    Room(name: "iPad, half of the window", width: 683, height: 980),
+  ]
+}
+
+struct TalkPlanTests {
+  @Test(arguments: Room.all) func everythingIsOnTheScreenAndNothingOverlaps(_ room: Room) {
+    let screen = CGRect(x: 0, y: 0, width: room.width, height: room.height)
+    let parts = room.parts.all
+
+    for (index, part) in parts.enumerated() {
+      #expect(screen.contains(part), "part \(index)")
+
+      for other in parts.dropFirst(index + 1) { #expect(!part.insetBy(dx: 0.5, dy: 0.5).intersects(other)) }
+    }
+  }
+
+  @Test(arguments: Room.all) func theDialIsLargeEnoughToRead(_ room: Room) {
+    #expect(room.parts.dial.width == room.parts.dial.height)
+    #expect(room.parts.dial.width >= 220)
+  }
+
+  @Test(arguments: Room.all) func theFoldStaysEmpty(_ room: Room) {
+    guard let fold = room.fold else { return }
+
+    #expect(room.parts.all.allSatisfy { !$0.intersects(fold) })
+  }
+
+  /// Only the buttons may stand in the strip beside the outer screen, and not over the camera in its corner.
+  @Test(arguments: Room.all) func theSidesAreKeptFree(_ room: Room) {
+    let safe = room.leading...(room.width - room.trailing)
+
+    #expect(room.parts.all.dropLast().allSatisfy { safe.contains($0.minX) && safe.contains($0.maxX) })
+
+    if abs(room.leading - room.trailing) > 1 {
+      #expect(!safe.contains(room.parts.bar.midX))
+      #expect(room.parts.bar.minY >= 84 && room.parts.bar.maxY <= room.height - 84)
+    }
+  }
+
+  @Test func choosesTheShapeByTheRoom() {
+    #expect(
+      Room.all.map(\.plan.shape) == [
+        .tall, .low, .tall, .low, .low, .wide, .tall, .wide, .tall, .tall, .wide, .wide, .tall, .tall,
+      ])
+  }
+
+  /// Folding and unfolding must not make things jump.
+  @Test func theBookPoseLooksLikeTheOpenScreen() {
+    let flat = Room.all[5].parts
+    let half = Room.all[7].parts
+
+    #expect(abs(flat.dial.midX - half.dial.midX) < 15 && abs(flat.bar.midX - half.bar.midX) < 15)
+  }
+
+  @Test func partsAreLargerOnALargeScreen() {
+    #expect(Room.all[0].plan.factor == 1 && Room.all[9].plan.factor == 1.6)
+  }
+}

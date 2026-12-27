@@ -2,7 +2,7 @@
 
 ## What this is
 
-Mia is a personal voice assistant for one iPhone (iOS 26 or later, Swift, SwiftUI). The phone stands on a charger with the app open. You say «Эй, Мия», it answers aloud in Russian or English, controls the home through Home Assistant and passes harder questions to a stronger model. It is not meant for the App Store.
+Mia is a personal voice assistant for one person's iPhone, iPhone Duo or iPad (iOS 26 or later, Swift, SwiftUI). The device stands on a charger with the app open. You say «Эй, Мия», it answers aloud in Russian or English, controls the home through Home Assistant and passes harder questions to a stronger model. It is not meant for the App Store.
 
 ## Documents
 
@@ -47,7 +47,7 @@ Update them together with the code they describe.
 | `Mia/Tools` | What the models can do: home, memory, expert, words said after a call; the rule about what needs a yes |
 | `Mia/Voice` | Speaking, the voices and their download |
 | `Mia/Weather` | Weather sources and the weather tool |
-| `Mia/Features` | Screens, made from `MiaUI` components |
+| `Mia/Features` | Screens, made from `MiaUI` components. `Talk/TalkLayout.swift` places the voice screen on any screen size |
 | `Packages/MiaTheme`, `Packages/MiaUI` | Colours, fonts, distances; components |
 | `Mia/Resources` | Strings and the starting texts `soul.md` and `identity.md`. They call the owner "user"; the real name is written once, in `identity.md` on the phone |
 | `Voice` | Rust library around Pokka with a C interface. `pokka-ios.patch` turns on the graphics chip on iOS |

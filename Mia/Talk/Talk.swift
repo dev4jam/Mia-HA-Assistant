@@ -19,16 +19,17 @@ final class Talk {
     var text: () -> String? = { nil }
     /// How long it goes on when nobody answers.
     var time: () -> TimeInterval = { 0 }
-    /// Returns when the sound and the words are over.
-    var ring: (String) async -> Void = { _ in }
+    /// Returns when the sound and the words are over. Without words only the bell.
+    var ring: (String?) async -> Void = { _ in }
     var silence: () -> Void = {}
   }
 
   struct Pace {
     var phrase = PhraseTracker.Timing()
     var tick = Duration.milliseconds(150)
-    /// How long Mia listens for "stop" before she rings again.
-    var bellPause: Double = 3.5
+    /// The quiet between two bells.
+    var bellPause: Double = 2.5
+    var bellDelay = Duration.milliseconds(400)
     /// Recognition starts afresh after this time without a call.
     var renewal: Double = 600
     /// Waiting times after failures in a row. The last one repeats.
@@ -38,6 +39,7 @@ final class Talk {
   private enum Outcome: Equatable {
     case phrase(String, isCalled: Bool)
     case silence
+    case bellStopped
     case renewal
     case failure(EarError)
     case stopped
@@ -175,7 +177,7 @@ final class Talk {
         words = text
         let isAnswered = await answer(text)
         mode = isAnswered ? .listening : .waiting
-      case .silence:
+      case .silence, .bellStopped:
         mode = .waiting
       case .renewal:
         renewals += 1
@@ -204,38 +206,65 @@ final class Talk {
     }
   }
 
-  /// Rings until somebody says "stop", taps, or the time is up. Other talk in the room does not count, but a new
-  /// request does: it is returned.
+  /// Rings until somebody says "stop", taps, or the time is up. Listens all the time, also while it rings. Other talk
+  /// in the room does not count, but a new request does: it is returned.
   private func ringUntilHeard() async -> String? {
-    let clock = ContinuousClock()
-    let end = clock.now + .seconds(bell.time())
+    let end = ContinuousClock.now + .seconds(bell.time())
+    phase = .ringing
+    words = ""
+    let ringing = Task { await repeatBell(until: end) }
+    defer { ringing.cancel() }
     var asked: String?
+    var isOver = false
 
-    while asked == nil, !Task.isCancelled, let text = bell.text() {
-      phase = .ringing
-      words = ""
-      await bell.ring(text)
+    while !isOver, !Task.isCancelled, ContinuousClock.now < end, bell.text() != nil {
+      let outcome = await hear(.waiting, patience: pace.bellPause, bellEnd: end) { [interrupt] in
+        ringing.cancel()
+        interrupt()
+      }
 
-      guard !Task.isCancelled, clock.now < end else { break }
-
-      switch await hear(.listening, patience: pace.bellPause) {
-      case .phrase(let text, _) where Goodbye.silencesABell(text): bell.silence()
-      case .phrase(let text, isCalled: true):
-        bell.silence()
-        asked = text
+      switch outcome {
+      case .phrase(let text, _):
+        asked = Goodbye.silencesABell(text) ? nil : text
+        isOver = true
       case .failure: try? await Task.sleep(for: .seconds(pace.bellPause))
-      default: break
+      default: isOver = true
       }
     }
 
     // After a tap the next conversation already runs, and what rings then is not for this one to end.
-    if !Task.isCancelled { bell.silence() }
+    guard !Task.isCancelled else { return nil }
+
+    ringing.cancel()
+    interrupt()
+    bell.silence()
 
     return asked
   }
 
-  /// Listens until something has to be done.
-  private func hear(_ mode: PhraseTracker.Mode, patience: Double? = nil) async -> Outcome {
+  /// The words come at first, for something new and every fifth time. The bell alone leaves more quiet to be heard in.
+  private func repeatBell(until end: ContinuousClock.Instant) async {
+    var said: String?
+    var count = 0
+    // The microphone starts first: a change of the sound session would cut the bell off.
+    try? await Task.sleep(for: pace.bellDelay)
+
+    while !Task.isCancelled, ContinuousClock.now < end, let text = bell.text() {
+      if text != said { count = 0 }
+
+      said = text
+      await bell.ring(count.isMultiple(of: 5) ? text : nil)
+      count += 1
+      try? await Task.sleep(for: .seconds(pace.bellPause))
+    }
+  }
+
+  /// Listens until something has to be done. With `bellEnd` it also ends at that time or when somebody has had enough
+  /// of the bell. `onCalled` comes at once when the trigger is heard.
+  private func hear(
+    _ mode: PhraseTracker.Mode, patience: Double? = nil, bellEnd: ContinuousClock.Instant? = nil,
+    onCalled: () -> Void = {}
+  ) async -> Outcome {
     let clock = ContinuousClock()
     let start = clock.now
     let now = { start.duration(to: clock.now) / .seconds(1) }
@@ -273,9 +302,18 @@ final class Talk {
         problem = nil
 
         for event in tracker.hear(piece, now: now()) {
-          if event == .called { phase = .listening }
+          if event == .called {
+            phase = .listening
+            onCalled()
+          }
 
           if case .partial(let text) = event { words = text }
+        }
+
+        if bellEnd != nil, tracker.mode == .waiting,
+          ([piece.text] + piece.others).contains(where: { Goodbye.silencesABell($0, besides: bell.text() ?? "") })
+        {
+          return .bellStopped
         }
       case .tick:
         switch tracker.tick(now: now()) {
@@ -284,7 +322,13 @@ final class Talk {
         default: break
         }
 
-        if tracker.mode == .waiting, now() > pace.renewal { return .renewal }
+        if tracker.mode == .waiting {
+          if let bellEnd {
+            if clock.now >= bellEnd { return .silence }
+          } else if now() > pace.renewal {
+            return .renewal
+          }
+        }
       case .failed(let error):
         return .failure(error)
       }
@@ -311,22 +355,31 @@ nonisolated enum Goodbye {
   ]
   private static let empty: Set = ["мия", "mia", "you"]
 
-  /// Enough to stop a bell, but in a conversation «выключи» may mean the light.
-  private static let heard: Set = [
-    "выключи", "выключай", "отключи", "слышу", "понял", "поняла", "ладно", "хорошо", "окей", "иду", "off", "ok", "okay",
-    "enough",
+  /// One of these anywhere stops a bell: nobody says them by chance while it rings.
+  private static let strong = [
+    "стоп", "хватит", "останов", "достаточно", "выключ", "отключ", "убери", "тихо", "тише", "замолч", "спасибо",
+    "stop", "enough", "quiet", "thank", "cancel",
   ]
+  /// These are ordinary words, so nothing else may stand beside them.
+  private static let weak: Set = [
+    "слышу", "понял", "поняла", "ладно", "хорошо", "окей", "иду", "готово", "off", "ok", "okay",
+  ]
+  private static let fillers: Set = ["таймер", "turn", "it", "the", "timer"]
 
-  static func silencesABell(_ text: String) -> Bool {
-    let said = text.lowercased().split { !$0.isLetter }.map(String.init)
+  /// `announcement` is what Mia says herself, she must not stop at her own words.
+  static func silencesABell(_ text: String, besides announcement: String = "") -> Bool {
+    let own = Set(split(announcement))
+    let said = split(text).filter { !own.contains($0) }
 
-    return isAll(of: text)
-      || (said.count <= 4 && said.contains(where: heard.contains)
-        && said.allSatisfy { heard.contains($0) || words.contains($0) })
+    return said.contains { word in strong.contains(where: word.hasPrefix) }
+      || (said.count <= 4 && said.contains(where: weak.contains)
+        && said.allSatisfy { weak.contains($0) || words.contains($0) || fillers.contains($0) })
   }
 
+  private static func split(_ text: String) -> [String] { text.lowercased().split { !$0.isLetter }.map(String.init) }
+
   static func isAll(of text: String) -> Bool {
-    let said = text.lowercased().split { !$0.isLetter }.map(String.init)
+    let said = split(text)
 
     return !said.isEmpty && said.count <= 4 && said.allSatisfy(words.contains) && !said.allSatisfy(empty.contains)
   }

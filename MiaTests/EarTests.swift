@@ -47,7 +47,8 @@ struct QuietTriggerTests {
       let phrases = TriggerTraining.phrases(language)
 
       #expect(phrases.count > 10 && Set(phrases).count == phrases.count)
-      #expect(phrases.allSatisfy { Trigger.command(in: $0) != nil })
+      #expect(phrases.dropLast(3).allSatisfy { Trigger.command(in: $0) != nil })
+      #expect(TriggerTraining.stops(language).allSatisfy { Goodbye.silencesABell($0) })
     }
   }
 

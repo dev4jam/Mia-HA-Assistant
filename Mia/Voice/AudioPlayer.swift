@@ -18,6 +18,14 @@ final class AudioPlayer {
   @ObservationIgnored private var generation = 0
   @ObservationIgnored private var waiters: [CheckedContinuation<Void, Never>] = []
 
+  #if DEBUG
+    /// For measurements that should not disturb anybody.
+    var volume: Float {
+      get { node.volume }
+      set { node.volume = newValue }
+    }
+  #endif
+
   // MARK: - Interface
 
   func start() throws {

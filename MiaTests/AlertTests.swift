@@ -67,6 +67,19 @@ struct AlertStoreTests {
     #expect(store.cancel([9]).isEmpty)
   }
 
+  /// Every timer used to change its digits at a moment of its own.
+  @Test func endsOnAWholeSecond() async {
+    let store = store()
+    clock.now = Date(timeIntervalSince1970: 1_798_322_400.4)
+    await store.addTimer(60, text: "a")
+    clock.now = Date(timeIntervalSince1970: 1_798_322_400.7)
+    await store.addTimer(60, text: "b")
+    #expect(store.alerts.map(\.date.timeIntervalSince1970) == [1_798_322_460, 1_798_322_461])
+
+    _ = await store.change(1, left: 90)
+    #expect(store.alerts.last?.date.timeIntervalSince1970 == 1_798_322_491)
+  }
+
   @Test func changesTheRemainingTime() async {
     let store = store()
     let timer = await store.addTimer(60, text: "eggs")

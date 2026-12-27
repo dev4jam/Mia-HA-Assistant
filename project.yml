@@ -14,7 +14,7 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     DEVELOPMENT_TEAM: ${MIA_TEAM_ID}
     CODE_SIGN_STYLE: Automatic
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
 packages:
   MiaTheme:
     path: Packages/MiaTheme
@@ -51,12 +51,20 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Mia listens for «Эй, Мия» or "Hey Mia" and recognizes speech on this phone.
+        NSMicrophoneUsageDescription: Mia listens for «Эй, Мия» or "Hey Mia" and recognizes speech on this device.
         NSLocalNetworkUsageDescription: Mia talks to Home Assistant in your home network.
-        NSLocationWhenInUseUsageDescription: Mia finds the weather forecast nearest to you. The coordinates stay on this phone.
-        NSAlarmKitUsageDescription: Timers ring even when Mia is closed or the phone is silent.
+        NSLocationWhenInUseUsageDescription: Mia finds the weather forecast nearest to you. The coordinates stay on this device.
+        NSAlarmKitUsageDescription: Timers ring even when Mia is closed or the device is silent.
         NSRemindersFullAccessUsageDescription: Mia puts what you ask to be reminded of into your list of reminders.
         NSBonjourServices: [_mia-check._tcp]
         NSAppTransportSecurity:

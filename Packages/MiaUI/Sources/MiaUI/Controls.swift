@@ -3,6 +3,7 @@ import SwiftUI
 
 /// A small label in capitals, outlined or filled.
 public struct Pill: View {
+  @Environment(\.sizeFactor) private var factor
   private let text: String
   private let isStrong: Bool
 
@@ -13,13 +14,13 @@ public struct Pill: View {
 
   public var body: some View {
     Text(text)
-      .font(Typography.pill)
+      .scaledFont(Typography.pill)
       .textCase(.uppercase)
       .lineLimit(1)
       .minimumScaleFactor(0.7)
       .foregroundStyle(isStrong ? Color.onStrong : .textPrimary)
-      .padding(.horizontal, 10)
-      .padding(.vertical, 5)
+      .padding(.horizontal, 10 * factor)
+      .padding(.vertical, 5 * factor)
       .background {
         if isStrong { Capsule().fill(Color.strong) } else { Capsule().strokeBorder(Color.outline) }
       }

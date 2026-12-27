@@ -45,6 +45,6 @@ nonisolated enum Hints {
       line.prefix { $0 != "|" }.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    return Trigger.hints(for: language) + names.filter { !$0.isEmpty }.prefix(limit)
+    return Trigger.hints(for: language) + TriggerTraining.stops(language) + names.filter { !$0.isEmpty }.prefix(limit)
   }
 }

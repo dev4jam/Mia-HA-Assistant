@@ -156,7 +156,7 @@ nonisolated enum Strings {
     static var unconfirmed: String {
       String(
         localized: "settings.unconfirmed",
-        defaultValue: "Signed out on this phone")
+        defaultValue: "Signed out on this device")
     }
 
     static var unconfirmedMessage: String {
@@ -189,8 +189,8 @@ nonisolated enum Strings {
       String(
         localized: "settings.daylightFooter",
         defaultValue: """
-          Light from sunrise to sunset, dark at night, worked out on the phone from its \
-          location. When this is off, Mia follows the theme of the phone.
+          Light from sunrise to sunset, dark at night, worked out on the device from its \
+          location. When this is off, Mia follows the theme of the device.
           """)
     }
 
@@ -229,7 +229,7 @@ nonisolated enum Strings {
         localized: "home.footer",
         defaultValue: """
           Use a token made for Mia: in Home Assistant open your profile, Security, Long-lived \
-          access tokens. It is kept in the Keychain of this phone. The names of your devices are sent to OpenAI with every request, their states only when Mia looks them up.
+          access tokens. It is kept in the Keychain of this device. The names of your devices are sent to OpenAI with every request, their states only when Mia looks them up.
           """)
     }
 
@@ -252,7 +252,7 @@ nonisolated enum Strings {
       String(
         localized: "home.unreachable",
         defaultValue: """
-          Home Assistant did not answer. Check the address, and that the phone is in the same \
+          Home Assistant did not answer. Check the address, and that the device is in the same \
           Wi-Fi network.
           """)
     }
@@ -272,7 +272,7 @@ nonisolated enum Strings {
     static var notSaved: String {
       String(
         localized: "home.notSaved",
-        defaultValue: "The token could not be saved on this phone.")
+        defaultValue: "The token could not be saved on this device.")
     }
 
     static func server(_ detail: String) -> String {
@@ -312,7 +312,7 @@ nonisolated enum Strings {
     static var microphoneReason: String {
       String(
         localized: "permissions.microphoneReason",
-        defaultValue: "To hear you. Speech is recognized on this phone.")
+        defaultValue: "To hear you. Speech is recognized on this device.")
     }
 
     static var localNetwork: String { String(localized: "permissions.localNetwork", defaultValue: "Local network") }
@@ -328,13 +328,13 @@ nonisolated enum Strings {
     static var locationReason: String {
       String(
         localized: "permissions.locationReason",
-        defaultValue: "For the weather near you. The coordinates stay on this phone.")
+        defaultValue: "For the weather near you. The coordinates stay on this device.")
     }
 
     static var hintLocation: String {
       String(
         localized: "permissions.hintLocation",
-        defaultValue: "Next, the phone asks about your location.")
+        defaultValue: "Next, the device asks about your location.")
     }
 
     static var alarms: String { String(localized: "permissions.alarms", defaultValue: "Alarms") }
@@ -356,25 +356,25 @@ nonisolated enum Strings {
     static var hintAlarms: String {
       String(
         localized: "permissions.hintAlarms",
-        defaultValue: "Next, the phone asks about alarms.")
+        defaultValue: "Next, the device asks about alarms.")
     }
 
     static var hintReminders: String {
       String(
         localized: "permissions.hintReminders",
-        defaultValue: "Next, the phone asks about reminders.")
+        defaultValue: "Next, the device asks about reminders.")
     }
 
     static var hintMicrophone: String {
       String(
         localized: "permissions.hintMicrophone",
-        defaultValue: "Next, the phone asks about the microphone.")
+        defaultValue: "Next, the device asks about the microphone.")
     }
 
     static var hintLocalNetwork: String {
       String(
         localized: "permissions.hintLocalNetwork",
-        defaultValue: "Next, the phone asks about the local network.")
+        defaultValue: "Next, the device asks about the local network.")
     }
 
     static var hintTurnedOff: String {
@@ -422,7 +422,7 @@ nonisolated enum Strings {
         localized: "tasks.footer",
         defaultValue: """
           A to-do list in Markdown in a GitHub repository, with headings for today, tomorrow \
-          and later. Use a fine-grained token for this repository only, with read and write access to its contents. It is kept in the Keychain of this phone.
+          and later. Use a fine-grained token for this repository only, with read and write access to its contents. It is kept in the Keychain of this device.
           """)
     }
 
@@ -535,7 +535,7 @@ nonisolated enum Strings {
     static var deleteQuestion: String {
       String(
         localized: "voices.deleteQuestion",
-        defaultValue: "Delete this voice from the phone?")
+        defaultValue: "Delete this voice from the device?")
     }
 
     static var hint: String { String(localized: "voices.hint", defaultValue: "Uses this voice and plays a sample") }
@@ -572,7 +572,7 @@ nonisolated enum Strings {
     static var noSpace: String {
       String(
         localized: "voices.noSpace",
-        defaultValue: "There is not enough space on the phone.")
+        defaultValue: "There is not enough space on the device.")
     }
 
     static var damaged: String {

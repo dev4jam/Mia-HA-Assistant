@@ -79,8 +79,8 @@ final class Speaker: Speaking {
     end()
   }
 
-  /// A bell and the text after it. Returns when both are over.
-  func ring(_ text: String, language: ConversationLanguage) async {
+  /// A bell and the text after it, if there is one. Returns when both are over.
+  func ring(_ text: String?, language: ConversationLanguage) async {
     begin(language)
 
     if (try? player.start()) != nil {
@@ -88,7 +88,8 @@ final class Speaker: Speaking {
       player.play(Chime.samples())
     }
 
-    add(text)
+    if let text { add(text) }
+
     end()
     await finish()
   }

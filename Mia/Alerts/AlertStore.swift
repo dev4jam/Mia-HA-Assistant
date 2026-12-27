@@ -54,7 +54,7 @@ final class AlertStore {
   @discardableResult
   func addTimer(_ length: TimeInterval, text: String) async -> Alert {
     let alert = Alert(
-      id: UUID(), number: freeNumber, kind: .timer(length: length), text: text, date: now().addingTimeInterval(length))
+      id: UUID(), number: freeNumber, kind: .timer(length: length), text: text, date: end(in: length))
     insert(alert)
     await alarms.set(alert)
 
@@ -86,7 +86,7 @@ final class AlertStore {
 
     alarms.remove(alerts[index].id)
     var alert = alerts.remove(at: index)
-    alert.date = now().addingTimeInterval(left)
+    alert.date = end(in: left)
     insert(alert)
     await alarms.set(alert)
 
@@ -123,6 +123,11 @@ final class AlertStore {
   }
 
   // MARK: - Private
+
+  /// On a whole second, so that all timers and the dot on the dial move together.
+  private func end(in length: TimeInterval) -> Date {
+    Date(timeIntervalSince1970: now().addingTimeInterval(length).timeIntervalSince1970.rounded())
+  }
 
   private var freeNumber: Int { (1...).first { number in !alerts.contains { $0.number == number } } ?? 0 }
 

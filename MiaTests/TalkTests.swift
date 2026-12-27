@@ -5,7 +5,7 @@ import Testing
 
 /// Plays a prepared text for every listening period, then stays silent.
 private final class StubEar: Listening {
-  enum Step { case hears(String), fails(EarError), silent }
+  enum Step { case hears(String), fails(EarError), silent, pieces([String]) }
 
   private var steps: [Step]
   private(set) var count = 0
@@ -22,6 +22,7 @@ private final class StubEar: Listening {
     case .hears(let text): continuation.yield(Heard(text: text, isFinal: true))
     case .fails(let error): continuation.finish(throwing: error)
     case .silent: break
+    case .pieces(let texts): for text in texts { continuation.yield(Heard(text: text, isFinal: true)) }
     }
 
     return stream
@@ -186,12 +187,15 @@ struct TalkTests {
   private final class Bell {
     var due: String? = "Время вышло"
     var rings = 0
+    var said: [String] = []
+    var length = Duration.milliseconds(10)
     var time: TimeInterval = 10
   }
 
   private func ringing(_ ear: StubEar, _ bell: Bell) -> Talk {
     let pace = Talk.Pace(
-      phrase: .init(pause: 0.03, patience: 0.12), tick: .milliseconds(5), bellPause: 0.05, retries: [.milliseconds(5)])
+      phrase: .init(pause: 0.03, patience: 0.12), tick: .milliseconds(5), bellPause: 0.05, bellDelay: .zero,
+      retries: [.milliseconds(5)])
 
     return Talk(
       ear: ear, pace: pace, language: { .russian },
@@ -202,24 +206,63 @@ struct TalkTests {
       }, interrupt: { [log] in log.interruptions += 1 }, onQuiet: {},
       bell: Talk.Bell(
         text: { bell.due }, time: { bell.time },
-        ring: { _ in
+        ring: { text in
           bell.rings += 1
-          try? await Task.sleep(for: .milliseconds(10))
+
+          if let text { bell.said.append(text) }
+
+          try? await Task.sleep(for: bell.length)
         }, silence: { bell.due = nil }))
   }
 
   @Test func ringsUntilSomebodySaysStop() async {
     let bell = Bell()
-    let talk = ringing(StubEar([.silent, .hears("разговор в комнате"), .fails(.failed), .hears("Стоп")]), bell)
+    let ear = StubEar([.pieces(["разговор в комнате", "Время вышло"])])
+    let talk = ringing(ear, bell)
     talk.start()
-    await wait { talk.phase == .ringing }
+    await wait { bell.rings == 7 }
     #expect(talk.phase == .ringing)
+
+    // One listening all the time, and the words only now and then.
+    #expect(ear.count == 1)
+    #expect(bell.said.count == 2)
+    talk.stop()
+  }
+
+  /// The word came while the bell was still ringing, and Mia did not hear it.
+  @Test func stopIsHeardWhileItRings() async {
+    let bell = Bell()
+    bell.length = .seconds(20)
+    let talk = ringing(StubEar([.hears("Время вышло. Стоп")]), bell)
+    talk.start()
     await wait { bell.due == nil }
 
-    #expect(bell.rings == 4)
-    #expect(log.asked.isEmpty)
+    #expect(bell.due == nil && bell.rings <= 1)
+    #expect(log.interruptions == 1 && log.asked.isEmpty)
     await wait { talk.phase == .waiting }
     #expect(talk.phase == .waiting)
+    talk.stop()
+  }
+
+  @Test func ringsOnWithoutTheMicrophoneAndListensAgain() async {
+    let bell = Bell()
+    let talk = ringing(StubEar([.fails(.failed), .hears("Стоп")]), bell)
+    talk.start()
+    await wait { bell.due == nil }
+
+    #expect(bell.due == nil && bell.rings >= 1)
+    talk.stop()
+  }
+
+  @Test func somethingNewIsSaidAtOnce() async {
+    let bell = Bell()
+    let talk = ringing(StubEar([]), bell)
+    talk.start()
+    await wait { bell.rings == 2 }
+    bell.due = "Время вышло: пирог"
+    await wait { bell.said.count == 2 }
+
+    #expect(bell.said == ["Время вышло", "Время вышло: пирог"])
     talk.stop()
   }
 
@@ -230,7 +273,7 @@ struct TalkTests {
     await wait { !log.asked.isEmpty }
 
     #expect(log.asked == ["ещё пять минут"])
-    #expect(bell.due == nil && bell.rings == 1)
+    #expect(bell.due == nil && bell.rings <= 1)
     talk.stop()
   }
 
@@ -265,7 +308,7 @@ struct TalkTests {
 
         return true
       }, interrupt: {}, onQuiet: {},
-      bell: Talk.Bell(text: { due }, time: { 0 }, ring: { _ in rings += 1 }, silence: { due = nil }))
+      bell: Talk.Bell(text: { due }, time: { 10 }, ring: { _ in rings += 1 }, silence: { due = nil }))
     talk.start()
     await wait { talk.phase == .answering }
     due = "x"
@@ -288,11 +331,19 @@ struct TalkTests {
     talk.stop()
   }
 
-  @Test(arguments: ["Стоп", "выключи", "Хорошо, спасибо", "Мия, хватит", "Окей", "понял, иду"])
+  @Test(arguments: [
+    "Стоп", "Стоп!", "выключи", "Хорошо, спасибо", "Мия, хватит", "Окей", "понял, иду", "да выключи ты его",
+    "Остановись",
+  ])
   func silencesABell(text: String) { #expect(Goodbye.silencesABell(text)) }
 
-  @Test(arguments: ["", "Мия", "выключи свет", "хорошо, а что на ужин", "ну да"])
+  @Test(arguments: ["", "Мия", "хорошо, а что на ужин", "ну да", "ты идёшь есть", "настольная лампа"])
   func doesNotSilenceABell(text: String) { #expect(!Goodbye.silencesABell(text)) }
+
+  @Test func doesNotStopAtHerOwnWords() {
+    #expect(!Goodbye.silencesABell("Время вышло выключить духовку", besides: "Время вышло: выключить духовку."))
+    #expect(Goodbye.silencesABell("выключить духовку стоп", besides: "Время вышло: выключить духовку."))
+  }
 
   @Test func saysWhatIsDue() {
     let timer = Alert(id: UUID(), number: 1, kind: .timer(length: 60), text: "макароны", date: .now)
@@ -314,8 +365,8 @@ struct TalkTests {
   @Test func hintsHaveTheNamesOfDevices() {
     #expect(
       Hints.all(.russian, devices: "Lamp, лампа | light | Kitchen\nGarage | cover")
-        == ["Эй, Мия", "Мия", "Lamp", "лампа", "Garage"])
-    #expect(Hints.all(.english, devices: "") == ["Hey Mia", "Mia"])
+        == ["Эй, Мия", "Мия", "стоп", "хватит", "выключи", "Lamp", "лампа", "Garage"])
+    #expect(Hints.all(.english, devices: "") == ["Hey Mia", "Mia", "stop", "enough", "turn it off"])
   }
 
   @Test func runLogKeepsOneHeader() throws {
@@ -335,7 +386,8 @@ struct TalkTextsTests {
     let problems: [EarError] = [.noMicrophone, .noSound, .languageNotSupported, .noSpeechFiles, .failed]
     let all = { (texts: TalkTexts) in
       [
-        texts.hint, texts.ready, texts.listening, texts.thinking, texts.speaking, texts.ringing, texts.timerEnd,
+        texts.hint, texts.ready, texts.listening, texts.thinking, texts.speaking, texts.ringing, texts.ringingHint,
+        texts.timerEnd,
         texts.reminder, texts.off, texts.muted,
         texts.mutedHint,
       ] + problems.map(texts.problem)

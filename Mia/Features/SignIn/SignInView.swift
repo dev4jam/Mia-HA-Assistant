@@ -10,44 +10,47 @@ struct SignInView: View {
   private var isWorking: Bool { model.account.state == .signingIn }
 
   var body: some View {
-    VStack(spacing: 24) {
-      Spacer()
+    GeometryReader { area in
+      let isLow = area.size.width > area.size.height
+      let layout =
+        isLow ? AnyLayout(HStackLayout(spacing: Spacing.xxxl)) : AnyLayout(VStackLayout(spacing: Spacing.xl))
 
-      Dial(mode: isWorking ? .busy : .seconds) {
-        Image(systemName: "waveform")
-          .font(.largeTitle)
-          .foregroundStyle(Color.textPrimary)
+      layout {
+        Dial(mode: isWorking ? .busy : .seconds) { size in
+          Image(systemName: "waveform")
+            .font(.system(size: size * 0.14))
+            .foregroundStyle(Color.textPrimary)
+        }
+        .frame(maxWidth: 320, maxHeight: isLow ? 320 : .infinity)
+        .accessibilityHidden(true)
+
+        VStack(spacing: Spacing.xl) {
+          Text(Strings.SignIn.title)
+            .titleStyle()
+
+          Text(Strings.SignIn.message)
+            .foregroundStyle(Color.textSecondary)
+
+          if let failure {
+            Text(failure)
+              .font(.callout)
+              .foregroundStyle(Color.alert)
+          }
+
+          Button {
+            attempts += 1
+          } label: {
+            Text(isWorking ? Strings.SignIn.working : Strings.SignIn.button)
+          }
+          .buttonStyle(SoftButtonStyle(isStrong: true))
+          .disabled(isWorking)
+        }
+        .frame(maxWidth: 440)
       }
-      .frame(maxWidth: 240)
-      .accessibilityHidden(true)
-
-      VStack(spacing: 8) {
-        Text(Strings.SignIn.title)
-          .titleStyle()
-
-        Text(Strings.SignIn.message)
-          .foregroundStyle(Color.textSecondary)
-      }
-
-      Spacer()
-
-      if let failure {
-        Text(failure)
-          .font(.callout)
-          .foregroundStyle(Color.alert)
-      }
-
-      Button {
-        attempts += 1
-      } label: {
-        Text(isWorking ? Strings.SignIn.working : Strings.SignIn.button)
-      }
-      .buttonStyle(SoftButtonStyle(isStrong: true))
-      .disabled(isWorking)
+      .multilineTextAlignment(.center)
+      .padding(Spacing.xxl)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .multilineTextAlignment(.center)
-    .padding(Spacing.xxl)
-    .frame(maxWidth: .infinity)
     .background(Color.surface.ignoresSafeArea())
     .task(id: attempts) {
       if attempts > 0 { await signIn() }

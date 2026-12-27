@@ -8,7 +8,7 @@
     var body: some View {
       LazyVGrid(columns: [GridItem(), GridItem()], spacing: Spacing.xxxl) {
         ForEach([TalkMood.waiting, .listening, .thinking, .speaking], id: \.self) { mood in
-          Dial(mode: mood.dial, level: 0.8) { Pill("\(mood)", isStrong: mood == .listening || mood == .speaking) }
+          Dial(mode: mood.dial, level: 0.8) { _ in Pill("\(mood)", isStrong: mood == .listening || mood == .speaking) }
         }
       }
       .padding(Spacing.xxl)
@@ -73,6 +73,7 @@
       let isAsking = ["permissions", "refused"].contains(UserDefaults.standard.string(forKey: "sample"))
       defaults.set(!isAsking, forKey: PermissionsModel.passedKey)
       defaults.set(true, forKey: "hasSeenPlanNotice")
+      defaults.set(UserDefaults.standard.string(forKey: "theme") != "system", forKey: "followsDaylight")
       defaults.set(UserDefaults.standard.string(forKey: "sample") != "setup", forKey: "hasFinishedSetup")
 
       let persona = Persona(folder: .temporaryDirectory.appending(path: "SampleAgent"))

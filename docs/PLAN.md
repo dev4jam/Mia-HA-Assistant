@@ -54,7 +54,9 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
    4. Weather: source and place. Then straight to the voice screen, there is no separate sound check.
 2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), blue marks follow the voice (listening), a blue line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden. Tap to interrupt. Below: typed chat, microphone, settings. The screen goes dark after 90 s of waiting.
 
-   The look is soft light and shadow on one grey surface, light from sunrise to sunset and dark at night, or as the phone is set when that is switched off. The place of the weather is kept free, so nothing moves when the report fades in. Running timers are shown above the dial. Colours, fonts and components are two local packages: `Packages/README.md`.
+   The look is soft light and shadow on one grey surface, light from sunrise to sunset and dark at night, or as the phone is set when that is switched off. The place of the weather is kept free, so nothing moves when the report fades in. Running timers are shown under the words, above the buttons; that place is always kept free too, so the dial never moves. All timers end on a whole second and change together with the dot. While a bell rings, the same place says how to stop it.
+
+   One layout serves every screen: iPhone, both screens of an iPhone Duo, also half folded, and iPad in any window, upright or on its side. `TalkPlan` decides by the room alone: one column; the dial beside the words; or, when it is low, with the buttons standing at the side. On the outer screen of a Duo the buttons use the strip beside the camera, and nothing lies on the fold. Colours, fonts and components are two local packages: `Packages/README.md`.
 3. **Settings**: conversation language, account and usage link, models and effort, tools on/off, MCP servers, Mia's character, memory, trigger phrase, log of recent requests with timings.
 
 "Like Claude Duet or ChatGPT voice" is taken as layout and feel. Screenshots of liked screens would make this exact.

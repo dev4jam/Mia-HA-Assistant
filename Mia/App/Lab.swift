@@ -14,6 +14,15 @@
       case "network": await network()
       case "microphone": await microphone()
       case "far": await far(model)
+      case "mics": await mics()
+      case "silentmics":
+        // One round without a sound, to check the microphone test itself.
+        model.setTalking(false)
+        model.speaker.player.volume = 0
+        await MicrophoneTest().run(model, rounds: 1)
+        model.speaker.player.volume = 1
+        await mics()
+      case "bell": await bell(model)
       case "nearest": await nearest(model)
       case "permissions": await permissions()
       case "abilities": await abilities(model)
@@ -299,6 +308,118 @@
       defaults.removePersistentDomain(forName: "lab-abilities")
     }
 
+    /// What every microphone setup gives in a quiet room, then what was heard in the recordings of the microphone test.
+    private static func mics() async {
+      let session = AVAudioSession.sharedInstance()
+      var setups: [[String: Any]] = []
+
+      for setup in MicrophoneSetup.allCases {
+        let microphone = Microphone(setup)
+
+        guard let sounds = try? microphone.start() else {
+          setups.append(["setup": setup.rawValue, "error": true])
+
+          continue
+        }
+
+        var pieces: [Sound] = []
+
+        for await sound in sounds {
+          pieces.append(sound)
+
+          if pieces.count >= 25 { break }
+        }
+
+        let source = session.inputDataSource
+        setups.append([
+          "setup": setup.rawValue, "channels": pieces.last?.channels.count ?? 0, "rate": pieces.last?.rate ?? 0,
+          "source": source?.dataSourceName ?? "-", "pattern": source?.selectedPolarPattern?.rawValue ?? "-",
+          "noise": loudness(pieces.dropFirst(10).flatMap(\.samples)),
+        ])
+        microphone.stop()
+        write(["setups": setups], to: "mics")
+      }
+
+      let folder = URL.documentsDirectory.appending(path: "mics")
+      let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+      var rows: [[String: Any]] = []
+
+      for file in files.sorted(by: { $0.path < $1.path }) {
+        guard let audio = try? AVAudioFile(forReading: file),
+          let buffer = AVAudioPCMBuffer(
+            pcmFormat: audio.processingFormat, frameCapacity: AVAudioFrameCount(audio.length)),
+          (try? audio.read(into: buffer)) != nil, let data = buffer.floatChannelData
+        else { continue }
+
+        let channels = (0..<Int(audio.processingFormat.channelCount)).map {
+          Array(UnsafeBufferPointer(start: data[$0], count: Int(buffer.frameLength)))
+        }
+        let sound = Sound(channels: channels, rate: audio.processingFormat.sampleRate)
+        let samples = sound.samples
+        let parts = stride(from: 0, to: samples.count, by: 4_800).map {
+          loudness(samples[$0..<min($0 + 4_800, samples.count)])
+        }.sorted()
+        rows.append([
+          "file": file.lastPathComponent, "quiet": parts[parts.count / 10], "loud": parts[parts.count * 9 / 10],
+          "plain": await called(samples, rate: sound.rate, isTrained: false),
+          "trained": await called(samples, rate: sound.rate, isTrained: true),
+        ])
+        write(["setups": setups, "rows": rows], to: "mics")
+      }
+
+      write(["setups": setups, "rows": rows, "finished": true], to: "mics")
+    }
+
+    private static func loudness(_ samples: some Collection<Float>) -> Float {
+      (samples.reduce(0) { $0 + $1 * $1 } / Float(max(1, samples.count))).squareRoot()
+    }
+
+    /// A real timer, very quiet. After some bells the phone says "stop" to itself.
+    private static func bell(_ model: AppModel) async {
+      try? await Task.sleep(for: .seconds(2))
+      model.speaker.player.volume = 0.12
+      let clock = ContinuousClock()
+      await model.alerts.addTimer(2, text: "проверка")
+      let start = clock.now
+      var rows: [[String: Any]] = []
+      var last = ""
+      var stop: AudioPlayer?
+
+      while clock.now - start < .seconds(26) {
+        let state = "\(model.talk.phase) \(model.speaker.isSpeaking) \(model.talk.problem.map { "\($0)" } ?? "")"
+
+        if state != last {
+          last = state
+          rows.append(["time": seconds(clock.now - start), "state": state])
+          write(["rows": rows], to: "bell")
+        }
+
+        if stop == nil, clock.now - start > .seconds(14) {
+          let player = AudioPlayer()
+          stop = player
+          rows.append(["time": seconds(clock.now - start), "state": "says stop"])
+          let voice = PokkaVoice()
+
+          if let directory = model.voices.directory(of: "mini") ?? model.voices.directory(of: "full"),
+            (try? await voice.open(directory)) != nil
+          {
+            let (audio, continuation) = AsyncStream.makeStream(of: [Float].self)
+            _ = try? await voice.speak("Стоп!", language: .russian) { continuation.yield($0) }
+            continuation.finish()
+            try? player.start()
+            player.volume = 0.3
+
+            for await piece in audio { player.play(piece) }
+          }
+        }
+
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+
+      model.speaker.player.volume = 1
+      write(["rows": rows, "finished": true], to: "bell")
+    }
+
     /// How often the trigger is seen in quiet speech with the echo and the noise of a room, and how often it is seen
     /// where nobody has said it, without and with the training.
     private static func far(_ model: AppModel) async {
@@ -366,11 +487,13 @@
     }
 
     /// "called" when a waiting Mia would react, and the phrase she hears.
-    private static func called(_ samples: [Float], isTrained: Bool) async -> [String] {
+    private static func called(_ samples: [Float], rate: Double = PokkaVoice.sampleRate, isTrained: Bool) async
+      -> [String]
+    {
       guard
         let recognizer = try? await Recognizer(
           language: .russian, hints: Trigger.hints(for: .russian), isTrained: isTrained),
-        let buffer = SoundConverter.buffer(samples, rate: PokkaVoice.sampleRate),
+        let buffer = SoundConverter.buffer(samples, rate: rate),
         let sound = SoundConverter(from: buffer.format, to: recognizer.format)?.convert(buffer)
       else { return ["error", ""] }
 

@@ -8,7 +8,16 @@ nonisolated enum BrainError: Error, Equatable {
   case notEligible
   case unavailable
   case noModel
-  /// The stream ended without `response.completed`.
+  /// The key of the Claude API is missing, wrong or withdrawn.
+  case badKey
+  /// The prepaid credit of the Claude API is used up.
+  case noCredit
+  case tooManyRequests
+  /// The model does not want to answer this.
+  case refused
+  /// The key could not be put into the Keychain.
+  case notSaved
+  /// The stream ended before the answer was complete.
   case interrupted
   case api(status: Int, code: String?, message: String?)
 

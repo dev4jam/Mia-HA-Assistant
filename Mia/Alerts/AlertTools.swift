@@ -135,7 +135,8 @@ nonisolated struct SetReminderTool: MiaTool {
   let summary = """
     Sets a new reminder at a date and time, only when user asks to be reminded of something. A question about \
     reminders is for get_timers_and_reminders. For cooking and other short \
-    times use set_timer. For things to do on a day without being reminded use add_task.
+    times use set_timer. For things to do on a day without being reminded use add_task. It can come back: every day, on \
+    the 13th of every month, on the last day of every month. To change one, cancel it and set it anew.
     """
   let parameters: JSONValue = [
     "type": "object",
@@ -145,7 +146,14 @@ nonisolated struct SetReminderTool: MiaTool {
         "type": "string",
         "description": """
         Local time as 2026-01-31T18:30. When user names only a day, use 09:00, or the next full hour if that has \
-        passed, and say the time in the confirmation.
+        passed, and say the time in the confirmation. With repeat it is the first time.
+        """,
+      ],
+      "repeat": [
+        "type": "string", "enum": .array(Repeat.Rule.allCases.map { .string($0.rawValue) }),
+        "description": """
+        Only when user wants it again and again. weekly, every_two_weeks, monthly and yearly take the day of time. Then \
+        say in the confirmation how it repeats: «Напомню тринадцатого числа каждого месяца в девять».
         """,
       ],
       "confirmation": AlertTools.confirmation,
@@ -162,11 +170,17 @@ nonisolated struct SetReminderTool: MiaTool {
       return "Error: the text or the time is not clear."
     }
 
-    guard date > now() else { return "Error: this time has passed." }
+    let word = input["repeat"]?.string ?? ""
+    let rule = Repeat.Rule(rawValue: word)
 
-    let alert = await store.addReminder(text, at: date)
+    guard word.isEmpty || rule != nil else { return "Error: it cannot repeat like this." }
 
-    return "Reminder \(alert.number) is set for \(AlertText.time(date, .current))."
+    guard date > now() || rule != nil else { return "Error: this time has passed." }
+
+    let alert = await store.addReminder(text, at: date, every: rule)
+
+    return "Reminder \(alert.number) is set for \(AlertText.time(alert.date, .current))"
+      + (rule.map { ", repeats \($0.rawValue)." } ?? ".")
   }
 
   func confirmation(of input: JSONValue, result: String) -> String? {

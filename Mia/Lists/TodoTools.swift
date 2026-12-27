@@ -30,16 +30,20 @@ nonisolated enum TodoText {
   @MainActor static func list(_ list: TodoList) -> String {
     TodoSection.allCases
       .map { section in
-        let lines = list.todos(in: section).map { todo in
-          let day = section == .later ? todo.day.map { " (\(date($0)))" } ?? "" : ""
+        let lines = list.todos(in: section).prefix(section == .done ? latest : .max).map { todo in
+          let day = (section == .later ? todo.day : todo.done).map { " (\(date($0)))" } ?? ""
 
           return "\n- \(todo.text)\(day)"
         }
 
-        return "\(section == .done ? "done today" : section.rawValue): " + (lines.isEmpty ? "nothing" : lines.joined())
+        return "\(section == .done ? "done, the latest first" : "not done yet, \(section.rawValue)"): "
+          + (lines.isEmpty ? "nothing" : lines.joined())
       }
       .joined(separator: "\n")
   }
+
+  /// The list of what is done only grows.
+  private static let latest = 20
 
   private static func date(_ day: Date) -> String {
     day.formatted(Date.FormatStyle(locale: Locale(identifier: "en_GB")).weekday(.wide).day().month(.wide))
@@ -51,7 +55,7 @@ nonisolated struct ReadTodosTool: MiaTool {
 
   let name = "get_tasks"
   let summary = """
-    The to-do list of user: open tasks for today, tomorrow and later, and what was done today. Say them as a sentence, \
+    The to-do list of user: open tasks for today, tomorrow and later, and what was done lately. Say them as a sentence, \
     not as a list.
     """
   let parameters: JSONValue = ["type": "object", "properties": [:], "additionalProperties": false]

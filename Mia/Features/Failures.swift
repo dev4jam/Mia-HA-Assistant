@@ -25,6 +25,11 @@ nonisolated extension BrainError {
     case .notEligible: Strings.Failure.notEligible
     case .unavailable: Strings.Failure.unavailable
     case .noModel: Strings.Failure.noModel
+    case .badKey: Strings.Failure.badKey
+    case .noCredit: Strings.Failure.noCredit
+    case .tooManyRequests: Strings.Failure.tooMany
+    case .refused: Strings.Failure.refused
+    case .notSaved: Strings.Failure.notSaved
     case .interrupted: Strings.Failure.interrupted
     case .api(let status, let code, let message):
       Strings.Failure.server([String(status), code, message].compactMap(\.self).joined(separator: ", "))
@@ -68,6 +73,7 @@ nonisolated extension WeatherError {
 }
 
 nonisolated enum Links {
+  static let console = URL(string: "https://platform.claude.com/settings/keys")
   static let usage = URL(string: "https://chatgpt.com/settings/usage")
 }
 

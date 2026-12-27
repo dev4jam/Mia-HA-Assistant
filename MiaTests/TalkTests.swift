@@ -369,9 +369,9 @@ struct TalkTests {
 
   @Test func hintsHaveTheNamesOfDevices() {
     #expect(
-      Hints.all(.russian, devices: "Lamp, лампа | light | Kitchen\nGarage | cover")
+      Hints.all(.russian, home: ["Lamp", "лампа", "Garage"])
         == ["Эй, Мия", "Мия", "стоп", "хватит", "выключи", "Lamp", "лампа", "Garage"])
-    #expect(Hints.all(.english, devices: "") == ["Hey Mia", "Mia", "stop", "enough", "turn it off"])
+    #expect(Hints.all(.english, home: []) == ["Hey Mia", "Mia", "stop", "enough", "turn it off"])
   }
 
   @Test func runLogKeepsOneHeader() throws {

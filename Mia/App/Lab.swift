@@ -1,6 +1,7 @@
 #if DEBUG
   import AVFoundation
   import Foundation
+  import FoundationModels
   import UIKit
   import UserNotifications
 
@@ -24,6 +25,7 @@
       case "permissions": await permissions()
       case "abilities": await abilities(model)
       case "commands": await commands(model)
+      case "apple": await apple(model)
       case "brain": await brain(model)
       default: return
       }
@@ -137,7 +139,7 @@
       await model.home.refresh()
       let text = (try? String(contentsOf: .documentsDirectory.appending(path: "commands.txt"), encoding: .utf8)) ?? ""
       let log = RequestLog(defaults: UserDefaults(suiteName: "lab-commands") ?? .standard)
-      let client = ResponsesClient(session: AppModel.makeSession(), account: model.account)
+      let client = model.brain
       let runner = ToolRunner()
       let conversation = Conversation(
         client: client, settings: model.settings, log: log, persona: model.persona, speaker: model.speaker,
@@ -146,7 +148,7 @@
 
       for line in text.split(separator: "\n").map(String.init) {
         let isFailing = line.hasPrefix("!")
-        let home = model.home.tools.map { DryTool(tool: $0, isFailing: isFailing) }
+        let home = model.home.homeAssistant.tools.map { DryTool(tool: $0, isFailing: isFailing) }
         runner.use { [ToolGroup(name: "home", summary: "Devices, sensors and lists at home.", tools: home)] }
         conversation.send(String(line.drop { $0 == "!" }), to: .fast, models: model.library.models, isSpoken: false)
         await conversation.finish()
@@ -155,7 +157,7 @@
           "asked": line, "answer": conversation.messages.last?.text ?? "", "actions": entry?.actions ?? [],
           "first": entry?.firstText.map(seconds) ?? -1,
         ])
-        write(["rows": rows, "home": "\(model.home.state)"], to: "commands")
+        write(["rows": rows, "home": "\(model.home.homeAssistant.state)"], to: "commands")
       }
 
       write(["rows": rows, "finished": true], to: "commands")
@@ -208,6 +210,7 @@
       func isAllowed(for alert: Alert) -> Bool { false }
       func set(_ alert: Alert) async {}
       func remove(_ id: UUID) {}
+      func stop(_ series: UUID) {}
       func show(_ alert: Alert) {}
     }
 
@@ -247,6 +250,8 @@
       }
 
       func confirmation(of input: JSONValue, result: String) -> String? { tool.confirmation(of: input, result: result) }
+
+      var staysOnDevice: Bool { tool.staysOnDevice }
     }
 
     /// Asks the lines of `Documents/abilities.txt`. Prices are real, timers, reminders and tasks stay in the lab,
@@ -272,7 +277,9 @@
         CompleteTodoTool(list: todos), DeleteTodoTool(list: todos),
       ]
       let assistant: [any MiaTool] = real.map { NotedTool(tool: $0, notes: notes) }
-      let home = model.home.tools.map { NotedTool(tool: $0, notes: notes, answer: #"{"response_type":"action_done"}"#) }
+      let home = model.home.homeAssistant.tools.map {
+        NotedTool(tool: $0, notes: notes, answer: #"{"response_type":"action_done"}"#)
+      }
       let runner = ToolRunner()
       runner.use {
         [
@@ -282,7 +289,7 @@
       }
       let log = RequestLog(defaults: defaults)
       let conversation = Conversation(
-        client: ResponsesClient(session: AppModel.makeSession(), account: model.account), settings: model.settings,
+        client: model.brain, settings: model.settings,
         log: log, persona: model.persona, speaker: model.speaker, tools: runner, home: model.home, alerts: alerts.text)
       var rows: [[String: Any]] = []
 
@@ -300,6 +307,127 @@
 
       write(["rows": rows, "finished": true], to: "abilities")
       defaults.removePersistentDomain(forName: "lab-abilities")
+    }
+
+    /// A home that is not there, for trying Apple Home without touching anything.
+    private final class MadeUpHome: AppleHomeAccess, HomeProvider {
+      let id = "apple"
+      let title = ""
+      let tools: [any MiaTool] = []
+      let prompt = AppleHome.prompt
+      let hints: [String] = []
+      func start() {}
+      func stop() {}
+      func refresh() async {}
+
+      private(set) var log: [String] = []
+
+      let devices: [AppleDevice] = [
+        device("1", "Потолок", "Мастерская", .light, [.power, .brightness]),
+        device("2", "Верстак", "Мастерская", .light, [.power]),
+        device("3", "Лампа для чтения", "Гостевая", .light, [.power, .brightness]),
+        device("4", "Большая лампа", "Гостевая", .light, [.power]),
+        device("5", "Увлажнитель", "Гостевая", .outlet, [.power]),
+        device("6", "Side Door", "Мастерская", .lock, [.lock, .battery]),
+        device("7", "Climate Sensor", "Гостевая", .sensor, [.temperature, .humidity]),
+        device("8", "Шторы", "Гостевая", .blinds, [.position]),
+        device("9", "Кинотеатр", nil, .scene, []),
+      ]
+
+      private static func device(
+        _ id: String, _ name: String, _ room: String?, _ kind: AppleDevice.Kind,
+        _ properties: Set<AppleDevice.Property>
+      ) -> AppleDevice {
+        AppleDevice(id: id, names: [name], room: room, kind: kind, properties: properties)
+      }
+
+      func value(_ property: AppleDevice.Property, of id: String) async throws -> Double? {
+        log.append("read \(id) \(property)")
+
+        return property == .temperature ? 21.6 : property == .humidity ? 48 : 0
+      }
+
+      func set(_ property: AppleDevice.Property, to value: Double, of id: String) async throws {
+        log.append("\(id) \(property) \(value)")
+      }
+
+      func run(scene id: String) async throws { log.append("scene \(id)") }
+
+      func take() -> [String] {
+        defer { log = [] }
+
+        return log
+      }
+    }
+
+    /// The model on the phone alone, then whole questions about a made-up Apple Home. Silent.
+    private static func apple(_ model: AppModel) async {
+      let home = MadeUpHome()
+      let system = SystemLanguageModel.default
+      let clock = ContinuousClock()
+      var result: [String: Any] = [
+        "model": "\(system.availability)",
+        "languages": system.supportedLanguages.compactMap { $0.languageCode?.identifier }.sorted(),
+      ]
+      let lights = home.devices.filter { $0.kind == .light }
+      var choices: [String] = []
+
+      for words in [
+        "включи лампу над верстаком", "свет, чтобы почитать", "включи свет", "the big lamp please",
+        "самую большую лампу",
+        "turn on the ceiling light", "включи чайник",
+      ] {
+        let start = clock.now
+        let choice = await LocalChooser.choose(words, from: lights)
+        choices.append("\(words) -> \(choice?.name ?? "-"), \(String(format: "%.2f", seconds(clock.now - start))) s")
+      }
+
+      result["choices"] = choices
+      write(result, to: "apple")
+
+      if model.library.models.isEmpty { await model.library.load() }
+
+      let notes = CallNotes()
+      let tool = AppleHomeTool(home: home, language: { .russian }, isInFront: { true })
+      let runner = ToolRunner()
+      runner.use {
+        [
+          ToolGroup(
+            name: "home", summary: "Devices, sensors and lists at home.", tools: [NotedTool(tool: tool, notes: notes)]),
+          ToolGroup(name: "assistant", summary: AppModel.assistantSummary, tools: [ExpertTool()]),
+        ]
+      }
+      let log = RequestLog(defaults: UserDefaults(suiteName: "lab-apple") ?? .standard)
+      let defaults = UserDefaults(suiteName: "lab-apple") ?? .standard
+      defaults.set("apple", forKey: "homeProvider")
+      let service = HomeService(homeAssistant: model.home.homeAssistant, others: [home], defaults: defaults)
+      let conversation = Conversation(
+        client: model.brain, settings: model.settings, log: log, persona: model.persona, speaker: model.speaker,
+        tools: runner, home: service)
+      var rows: [[String: Any]] = []
+
+      for line in [
+        "Включи свет в мастерской", "Выключи верстак", "Включи лампу для чтения на тридцать процентов",
+        "Сколько градусов в гостевой?", "Какая влажность в гостевой?", "Включи увлажнитель", "Закрой шторы в гостевой",
+        "Заперта ли боковая дверь?", "Отопри боковую дверь", "Да", "Запусти кинотеатр", "Включи лампу в гостевой",
+        "Включи свет в мастерской и закрой шторы в гостевой", "Спасибо", "Сколько градусов в гостевой?", "Спасибо, Мия",
+        "Включи верстак",
+        "Ты молодец",
+      ] {
+        conversation.send(line, to: .fast, models: model.library.models, isSpoken: false)
+        await conversation.finish()
+        let last = conversation.messages.last
+        rows.append([
+          "asked": line, "answer": last?.text ?? "", "sent": last?.forModel ?? "", "calls": notes.take(),
+          "done": home.take(), "status": last.map { "\($0.status)" } ?? "",
+
+        ])
+        result["rows"] = rows
+        write(result, to: "apple")
+      }
+
+      result["finished"] = true
+      write(result, to: "apple")
     }
 
     /// Whether the microphone goes on while the sound for "I am listening" plays, and how long the first piece takes.
@@ -430,7 +558,7 @@
       let settings = AppSettings(defaults: UserDefaults(suiteName: "lab-manner") ?? .standard)
       let log = RequestLog(defaults: UserDefaults(suiteName: "lab-manner") ?? .standard)
       let runner = ToolRunner()
-      let home = model.home.tools.map { DryTool(tool: $0, isFailing: false) }
+      let home = model.home.homeAssistant.tools.map { DryTool(tool: $0, isFailing: false) }
       runner.use { [ToolGroup(name: "home", summary: "Devices, sensors and lists at home.", tools: home)] }
       let manners = [
         Manner(), Manner(sarcasm: 0), Manner(sarcasm: 4), Manner(warmth: 0), Manner(warmth: 4), Manner(length: 0),
@@ -443,7 +571,7 @@
 
         let asked = ["Почему небо голубое?", "Я опять проспал будильник.", "Включи свет на кухне"].map { question in
           let conversation = Conversation(
-            client: ResponsesClient(session: AppModel.makeSession(), account: model.account), settings: settings,
+            client: model.brain, settings: settings,
             log: log, persona: model.persona, speaker: model.speaker, tools: runner, home: model.home)
           conversation.send(question, to: .fast, models: model.library.models, isSpoken: false)
 
@@ -671,7 +799,10 @@
       }
 
       write(
-        ["rows": rows, "finished": true, "home": "\(model.home.state)", "devices": !model.home.devices.isEmpty],
+        [
+          "rows": rows, "finished": true, "home": "\(model.home.homeAssistant.state)",
+          "devices": !model.home.homeAssistant.devices.isEmpty,
+        ],
         to: "brain")
     }
 

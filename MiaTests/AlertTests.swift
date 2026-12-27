@@ -7,6 +7,7 @@ import Testing
 final class StubPhone: PhoneAlerts {
   var isAllowed = true
   private(set) var set: [UUID: Date] = [:]
+  private(set) var stopped: [UUID] = []
   private(set) var shown: [String] = []
 
   func isAllowed(for alert: Alert) -> Bool { isAllowed }
@@ -14,6 +15,8 @@ final class StubPhone: PhoneAlerts {
   func set(_ alert: Alert) async { set[alert.id] = alert.date }
 
   func remove(_ id: UUID) { set[id] = nil }
+
+  func stop(_ series: UUID) { stopped.append(series) }
 
   func show(_ alert: Alert) { shown.append(alert.text) }
 }
@@ -137,6 +140,60 @@ struct AlertStoreTests {
     #expect(next.alerts.contains(timer))
   }
 
+  @Test func aRepeatedReminderComesBack() async throws {
+    let store = store()
+    let anchor = clock.now
+    let alert = await store.addReminder("water", at: anchor.addingTimeInterval(1), every: .daily)
+    store.start(isAudible: { true }, onDue: {})
+    clock.now += 2
+    await wait { !store.past.isEmpty }
+
+    let next = try #require(store.reminders.first)
+    #expect(store.past.map(\.id) == [alert.id] && next.id != alert.id && next.text == "water")
+    #expect(Calendar.current.dateComponents([.day], from: alert.date, to: next.date).day == 1)
+    #expect(store.editable(store.past[0]) == next)
+    await wait { phone.set[next.id] != nil }
+    #expect(phone.set[next.id] == next.date)
+
+    // Ticked off is only this once.
+    store.remove(alert.id)
+    #expect(store.reminders == [next] && phone.stopped.isEmpty)
+
+    #expect(store.cancel([next.number]).count == 1)
+    #expect(store.reminders.isEmpty && phone.stopped == [next.repeats?.series])
+  }
+
+  /// A week without the app is one reminder to tick off, not seven.
+  @Test func aRepeatedReminderCatchesUpAfterAWeek() async throws {
+    let first = store()
+    await first.addReminder("water", at: clock.now.addingTimeInterval(60), every: .daily)
+    clock.now += 7 * 86_400 + 600
+
+    for _ in 0..<2 {
+      let again = store()
+      #expect(again.past.count == 1 && again.reminders.count == 1)
+      #expect(try abs(#require(again.past.first).date.timeIntervalSince(clock.now)) <= 3_600 + 600)
+      #expect(try #require(again.reminders.first).date > clock.now)
+    }
+
+    clock.now += 86_400
+    #expect(store().past.count == 1)
+  }
+
+  @Test func theRepetitionCanBeChanged() async throws {
+    let store = store()
+    let date = clock.now.addingTimeInterval(600)
+    let alert = await store.addReminder("water", at: date, every: .weekly)
+    await store.addReminder("water", at: date, every: .weekly)
+    #expect(store.reminders.count == 1)
+
+    await store.change(alert.id, text: "water", date: date, every: .monthly)
+    #expect(self.store().reminders.map(\.repeats?.rule) == [.monthly])
+
+    await store.change(alert.id, text: "water", date: date)
+    #expect(self.store().reminders.map(\.repeats) == [nil] && phone.stopped.count == 2)
+  }
+
   @Test func survivesARestartWithoutWhatIsLongOver() async {
     let first = store()
     await first.addTimer(60, text: "eggs")
@@ -198,6 +255,94 @@ struct AlertStoreTests {
     #expect(store.text().contains("eggs"))
     clock.now += 400
     #expect(store.text().isEmpty)
+  }
+}
+
+struct RepeatTests {
+  private let calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Australia/Hobart") ?? .gmt
+
+    return calendar
+  }()
+
+  private func dates(_ rule: Repeat.Rule, _ anchor: String, _ count: Int, now: String? = nil) throws -> [String] {
+    let zone = calendar.timeZone
+    let anchor = try #require(AlertText.date(anchor, timeZone: zone))
+    let repeats = Repeat(rule: rule, anchor: anchor)
+    let now = now.flatMap { AlertText.date($0, timeZone: zone) } ?? .distantPast
+    var date = try #require(repeats.first(now: now, calendar: calendar))
+    var all = [date]
+
+    while all.count < count {
+      date = try #require(repeats.next(after: date, calendar: calendar))
+      all.append(date)
+    }
+
+    return all.map {
+      let parts = calendar.dateComponents([.month, .day, .hour, .minute], from: $0)
+
+      return "\(parts.day ?? 0).\(parts.month ?? 0) \(parts.hour ?? 0):\(parts.minute ?? 0)"
+    }
+  }
+
+  @Test func theLastDayOfEveryMonth() throws {
+    #expect(
+      try dates(.monthEnd, "2027-12-05T18:30", 5) == [
+        "31.12 18:30", "31.1 18:30", "29.2 18:30", "31.3 18:30", "30.4 18:30",
+      ])
+    #expect(try dates(.monthEnd, "2026-12-31T09:00", 2, now: "2026-12-31T09:01") == ["31.1 9:0", "28.2 9:0"])
+  }
+
+  @Test func aDayOfTheMonth() throws {
+    #expect(try dates(.monthly, "2026-12-13T09:00", 2, now: "2026-12-27T12:00") == ["13.1 9:0", "13.2 9:0"])
+    // A short month takes its last day, and then it is the 31st again.
+    #expect(try dates(.monthly, "2027-01-31T09:00", 4) == ["31.1 9:0", "28.2 9:0", "31.3 9:0", "30.4 9:0"])
+  }
+
+  @Test func weeksDaysAndYears() throws {
+    #expect(try dates(.biweekly, "2026-12-30T10:00", 3) == ["30.12 10:0", "13.1 10:0", "27.1 10:0"])
+    #expect(try dates(.weekly, "2026-12-30T10:00", 2) == ["30.12 10:0", "6.1 10:0"])
+    #expect(try dates(.weekdays, "2027-01-01T08:00", 3) == ["1.1 8:0", "4.1 8:0", "5.1 8:0"])
+    #expect(try dates(.weekdays, "2027-01-02T08:00", 1) == ["4.1 8:0"])
+    #expect(try dates(.yearly, "2028-02-29T08:00", 2) == ["29.2 8:0", "28.2 8:0"])
+    // The clocks change on the 4th of April, the time on the wall does not.
+    #expect(try dates(.daily, "2027-04-03T09:00", 3) == ["3.4 9:0", "4.4 9:0", "5.4 9:0"])
+  }
+}
+
+/// Lists made by the version before repeated reminders have to open, or they would be gone.
+struct DatabaseTests {
+  enum Old {
+    @Model final class AlertRecord {
+      @Attribute(.unique) var id: UUID
+      var number: Int
+      var length: Double?
+      var text: String
+      var date: Date
+
+      init(text: String) {
+        id = UUID()
+        number = 1
+        self.text = text
+        date = .distantFuture
+      }
+    }
+  }
+
+  @Test func opensTheListsOfTheVersionBefore() throws {
+    let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
+
+    do {
+      let old = try ModelContainer(for: Old.AlertRecord.self, configurations: ModelConfiguration(url: url))
+      old.mainContext.insert(Old.AlertRecord(text: "call"))
+      try old.mainContext.save()
+    }
+
+    let schema = Schema(Database.models)
+    let new = try ModelContainer(
+      for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+    #expect(AlertBook(new).load().map(\.text) == ["call"])
   }
 }
 
@@ -310,5 +455,17 @@ struct AlertToolTests {
     #expect(try await tool.run(["text": " ", "time": "2099-12-28"]).hasPrefix("Error"))
     #expect(try await tool.run(["text": "call", "time": "soon"]).hasPrefix("Error"))
     #expect(store.alerts.count == 1)
+  }
+
+  @Test func remindsAgainAndAgain() async throws {
+    let tool = SetReminderTool(store: store)
+    let result = try await tool.run(["text": "Счета", "time": "2099-12-05T10:00", "repeat": "last_day_of_month"])
+
+    #expect(result.contains("31 December 2099") && result.contains("repeats last_day_of_month"))
+    #expect(store.text().hasSuffix("| repeats last_day_of_month"))
+    // The first time may lie behind, the next one does not.
+    #expect(try await !tool.run(["text": "x", "time": "2020-01-13T10:00", "repeat": "monthly"]).hasPrefix("Error"))
+    #expect(try await tool.run(["text": "x", "time": "2099-12-05", "repeat": "hourly"]).hasPrefix("Error"))
+    #expect(store.reminders.count == 2)
   }
 }

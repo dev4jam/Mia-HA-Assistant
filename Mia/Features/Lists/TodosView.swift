@@ -41,25 +41,37 @@ struct TodosView: View {
       }
     }
     .sheet(isPresented: $isAdding) {
-      ItemEditor(Strings.Tasks.new, prompt: Strings.Tasks.text, timing: .day, date: .now) {
-        model.todos.add($0, on: $1)
+      ItemEditor(Strings.Tasks.new, prompt: Strings.Tasks.text, timing: .day, date: .now) { text, day, _ in
+        model.todos.add(text, on: day)
       }
     }
     .sheet(item: $opened) { todo in
       ItemEditor(Strings.Tasks.edit, prompt: Strings.Tasks.text, timing: .day, text: todo.text, date: todo.day) {
-        model.todos.change(todo, text: $0, day: $1)
+        text, day, _ in
+        model.todos.change(todo, text: text, day: day)
       } onDelete: {
         model.todos.delete(todo)
       }
     }
   }
 
+  /// "Yesterday", "24 December 2026".
+  private static let day = {
+    let formatter = DateFormatter()
+    formatter.dateStyle = .long
+    formatter.timeStyle = .none
+    formatter.doesRelativeDateFormatting = true
+
+    return formatter
+  }()
+
   private func row(_ todo: Todo, in section: TodoSection) -> some View {
     let isDone = todo.done != nil
 
     return ListRow(
       text: todo.text,
-      detail: section == .later ? todo.day?.formatted(.dateTime.weekday(.wide).day().month(.wide)) : nil,
+      detail: section == .later
+        ? todo.day?.formatted(.dateTime.weekday(.wide).day().month(.wide)) : todo.done.map(Self.day.string),
       isDone: isDone, markTitle: isDone ? Strings.Tasks.markOpen : Strings.Tasks.markDone
     ) {
       model.todos.setDone(todo, !isDone)

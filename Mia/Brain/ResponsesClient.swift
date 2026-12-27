@@ -1,5 +1,40 @@
 import Foundation
 
+/// What a model is asked, whoever has made the model.
+nonisolated struct Question: Sendable {
+  let model: Model
+  let instructions: Instructions.Parts
+  let input: [InputItem]
+  let groups: [ToolGroup]
+  let hasWebSearch: Bool
+  let effort: Effort
+}
+
+nonisolated struct Reply: Equatable, Sendable {
+  var calls: [ToolCall] = []
+  /// The answer as Claude gave it. Empty for other models.
+  var blocks: [JSONValue] = []
+  /// The model is not ready and wants to go on.
+  var isPaused = false
+}
+
+protocol ModelClient {
+  /// Streams the text of the answer and returns the tools the model wants to use. Throws unless the answer is complete.
+  func answer(_ question: Question, onText: (String) -> Void) async throws -> Reply
+}
+
+/// Sends every question to the company of the chosen model.
+struct ModelRouter: ModelClient {
+  let openAI: any ModelClient
+  let claude: any ModelClient
+
+  func answer(_ question: Question, onText: (String) -> Void) async throws -> Reply {
+    let client = question.model.provider == .claude ? claude : openAI
+
+    return try await client.answer(question, onText: onText)
+  }
+}
+
 nonisolated struct ChatTurn: Encodable, Equatable, Sendable {
   enum Role: String, Encodable {
     case user
@@ -15,6 +50,10 @@ nonisolated enum InputItem: Encodable, Equatable, Sendable {
   case message(ChatTurn)
   case call(ToolCall)
   case output(id: String, text: String)
+  /// A whole answer of a Claude model, which wants its thoughts back while it uses tools. Only for that model.
+  case thought(model: String, blocks: [JSONValue])
+
+  var isThought: Bool { if case .thought = self { true } else { false } }
 
   private enum CodingKeys: String, CodingKey { case type, output, callID = "call_id" }
 
@@ -30,6 +69,7 @@ nonisolated enum InputItem: Encodable, Equatable, Sendable {
       try container.encode("function_call_output", forKey: .type)
       try container.encode(id, forKey: .callID)
       try container.encode(text, forKey: .output)
+    case .thought(_, let blocks): try blocks.encode(to: encoder)
     }
   }
 }
@@ -69,14 +109,14 @@ nonisolated struct ModelRequest: Encodable, Equatable, Sendable {
   init(model: String, instructions: String, input: [InputItem], tools: [JSONValue] = [], effort: Effort) {
     self.model = model
     self.instructions = instructions
-    self.input = input
+    self.input = input.filter { !$0.isThought }
     self.tools = tools.isEmpty ? nil : tools
     reasoning = Reasoning(effort: effort)
   }
 }
 
 /// Talks to `api.openai.com` with the token of the signed-in ChatGPT account.
-struct ResponsesClient {
+struct ResponsesClient: ModelClient {
   let session: URLSession
   let account: Account
 
@@ -87,6 +127,14 @@ struct ResponsesClient {
     for try await byte in bytes { data.append(byte) }
 
     return try JSONDecoder().decode(ModelCatalog.self, from: data).visible
+  }
+
+  func answer(_ question: Question, onText: (String) -> Void) async throws -> Reply {
+    let request = ModelRequest(
+      model: question.model.slug, instructions: question.instructions.text, input: question.input,
+      tools: RequestTools.json(question.groups, hasWebSearch: question.hasWebSearch), effort: question.effort)
+
+    return Reply(calls: try await answer(request, onText: onText))
   }
 
   /// Streams the answer and returns the tools the model wants to use.

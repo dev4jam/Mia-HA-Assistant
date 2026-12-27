@@ -232,6 +232,7 @@ struct HomeAssistantTests {
 
     #expect(home.state == .ready(tools: 2))
     #expect(home.devices == "Lamp, лампа | light | Kitchen\nGarage | cover")
+    #expect(home.hints == ["Lamp", "лампа", "Garage"] && home.prompt.hasSuffix(home.devices))
     #expect(home.tools.map(\.name) == ["homeassistant__GetLiveContext", "intent__HassTurnOn"])
     #expect(home.tools[0].risk(of: [:]) == .read)
     #expect(home.tools[1].risk(of: ["name": "Garage"]) == .act)

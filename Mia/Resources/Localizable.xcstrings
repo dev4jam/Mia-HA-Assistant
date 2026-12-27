@@ -35,6 +35,108 @@
         }
       }
     },
+    "apple.devices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devices and scenes: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устройств и сцен: %@"
+          }
+        }
+      }
+    },
+    "apple.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names, rooms and states of Apple Home stay on this device. The model gets only what you say, Mia finds the device here and answers by herself. Works while Mia is open on the screen."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Названия, комнаты и состояния из Apple Home остаются на этом устройстве. Модель получает только твои слова, устройство Мия находит здесь и отвечает сама. Работает, пока Мия открыта на экране."
+          }
+        }
+      }
+    },
+    "apple.plain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence is not available here. Mia then asks for the full name when several devices fit."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence здесь недоступен. Если подходят несколько устройств, Мия попросит полное название."
+          }
+        }
+      }
+    },
+    "apple.refused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access to Apple Home is off. Allow it for Mia in the Settings app."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ к Apple Home выключен. Разреши его для Мии в приложении «Настройки»."
+          }
+        }
+      }
+    },
+    "apple.smart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence helps when several devices fit."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence помогает, когда подходят несколько устройств."
+          }
+        }
+      }
+    },
+    "apple.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for access…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жду доступа…"
+          }
+        }
+      }
+    },
     "chat.clear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -222,6 +324,176 @@
         }
       }
     },
+    "claude.connect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключить"
+          }
+        }
+      }
+    },
+    "claude.connected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключено"
+          }
+        }
+      }
+    },
+    "claude.connecting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the key…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяю ключ…"
+          }
+        }
+      }
+    },
+    "claude.console" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Claude Console"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Claude Console"
+          }
+        }
+      }
+    },
+    "claude.disconnect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить ключ"
+          }
+        }
+      }
+    },
+    "claude.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a key in the Claude Console and paste it here. It is kept in the Keychain of this device. A Claude subscription does not work in other apps, the key is billed by use."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создай ключ в Claude Console и вставь его сюда. Он хранится в связке ключей этого устройства. Подписка Claude в других приложениях не работает, по ключу платишь за использование."
+          }
+        }
+      }
+    },
+    "claude.key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ API"
+          }
+        }
+      }
+    },
+    "claude.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then choose a Claude model for the fast or the expert role in Settings. What you say, your assistant files and the names of your Home Assistant devices then go to Anthropic instead of OpenAI for that role."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потом выбери модель Claude для быстрой или экспертной роли в настройках. Для этой роли твои слова, файлы ассистента и названия устройств Home Assistant пойдут в Anthropic вместо OpenAI."
+          }
+        }
+      }
+    },
+    "claude.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the key from this device?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить ключ с этого устройства?"
+          }
+        }
+      }
+    },
+    "claude.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude"
+          }
+        }
+      }
+    },
     "effort.high" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -286,6 +558,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Размышление"
+          }
+        }
+      }
+    },
+    "failure.badKey" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Claude key does not work. Check it in Settings, Claude."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ Claude не работает. Проверь его в настройках, раздел Claude."
           }
         }
       }
@@ -381,13 +670,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No connection to OpenAI. Check the internet and try again."
+            "value" : "No connection to the model. Check the internet and try again."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нет связи с OpenAI. Проверь интернет и попробуй ещё раз."
+            "value" : "Нет связи с моделью. Проверь интернет и попробуй ещё раз."
+          }
+        }
+      }
+    },
+    "failure.noCredit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Claude credit is used up. Add some in the Claude Console."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кредит Claude закончился. Пополни его в Claude Console."
           }
         }
       }
@@ -426,6 +732,23 @@
         }
       }
     },
+    "failure.notSaved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key could not be saved on this device."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить ключ на устройстве."
+          }
+        }
+      }
+    },
     "failure.otherAccount" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -456,6 +779,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вход выполнен, но использовать подписку не разрешено. Войди ещё раз и разреши."
+          }
+        }
+      }
+    },
+    "failure.refused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model does not want to answer this. Ask in other words or choose another model."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель не хочет на это отвечать. Спроси иначе или выбери другую модель."
           }
         }
       }
@@ -494,19 +834,36 @@
         }
       }
     },
+    "failure.tooMany" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many requests at once. Try again in a minute."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком много запросов подряд. Попробуй через минуту."
+          }
+        }
+      }
+    },
     "failure.unavailable" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ChatGPT is not available right now. Try again in a minute."
+            "value" : "The model is not available right now. Try again in a minute."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ChatGPT сейчас недоступен. Попробуй через минуту."
+            "value" : "Модель сейчас недоступна. Попробуй через минуту."
           }
         }
       }
@@ -670,13 +1027,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use a token made for Mia: in Home Assistant open your profile, Security, Long-lived access tokens. It is kept in the Keychain of this device. The names of your devices are sent to OpenAI with every request, their states only when Mia looks them up."
+            "value" : "Use a token made for Mia: in Home Assistant open your profile, Security, Long-lived access tokens. It is kept in the Keychain of this device. The names of your devices are sent to the maker of the chosen model with every request, their states only when Mia looks them up."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создай для Мии отдельный токен: в Home Assistant открой профиль, «Безопасность», «Долгосрочные токены доступа». Он хранится в связке ключей этого устройства. Названия твоих устройств отправляются в OpenAI с каждым запросом, а их состояния - только когда Мия их проверяет."
+            "value" : "Создай для Мии отдельный токен: в Home Assistant открой профиль, «Безопасность», «Долгосрочные токены доступа». Он хранится в связке ключей этого устройства. Названия твоих устройств отправляются создателю выбранной модели с каждым запросом, а их состояния - только когда Мия их проверяет."
           }
         }
       }
@@ -749,19 +1106,36 @@
         }
       }
     },
+    "home.source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs with"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Система"
+          }
+        }
+      }
+    },
     "home.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Home Assistant"
+            "value" : "Home"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Home Assistant"
+            "value" : "Дом"
           }
         }
       }
@@ -1605,13 +1979,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "These files are sent to OpenAI with every request. Do not keep passwords in them."
+            "value" : "These files are sent to the maker of the chosen model with every request. Do not keep passwords in them."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эти файлы отправляются в OpenAI с каждым запросом. Не храни в них пароли."
+            "value" : "Эти файлы отправляются создателю выбранной модели с каждым запросом. Не храни в них пароли."
           }
         }
       }
@@ -2054,6 +2428,159 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Напоминания"
+          }
+        }
+      }
+    },
+    "repeats.biweekly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every two weeks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждые две недели"
+          }
+        }
+      }
+    },
+    "repeats.daily" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every day"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый день"
+          }
+        }
+      }
+    },
+    "repeats.monthEnd" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the last day of the month"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В последний день месяца"
+          }
+        }
+      }
+    },
+    "repeats.monthly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every month"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый месяц"
+          }
+        }
+      }
+    },
+    "repeats.never" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без повтора"
+          }
+        }
+      }
+    },
+    "repeats.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повтор"
+          }
+        }
+      }
+    },
+    "repeats.weekdays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On weekdays"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По будням"
+          }
+        }
+      }
+    },
+    "repeats.weekly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every week"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждую неделю"
+          }
+        }
+      }
+    },
+    "repeats.yearly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every year"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый год"
           }
         }
       }
@@ -2585,6 +3112,244 @@
         }
       }
     },
+    "speech.appleClosing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closing."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрываю."
+          }
+        }
+      }
+    },
+    "speech.appleDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово."
+          }
+        }
+      }
+    },
+    "speech.appleFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home did not do that."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home этого не сделал."
+          }
+        }
+      }
+    },
+    "speech.appleFullName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is %@. Say it again with this name."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Есть %@. Повтори с этим названием."
+          }
+        }
+      }
+    },
+    "speech.appleLocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заперла."
+          }
+        }
+      }
+    },
+    "speech.appleNone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I found nothing like that in Apple Home."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не нашла ничего такого в Apple Home."
+          }
+        }
+      }
+    },
+    "speech.appleOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switched off."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключила."
+          }
+        }
+      }
+    },
+    "speech.appleOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switched on."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включила."
+          }
+        }
+      }
+    },
+    "speech.appleOpening" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открываю."
+          }
+        }
+      }
+    },
+    "speech.appleOpenMe" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home works only while I am open on the screen."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home работает, только пока я открыта на экране."
+          }
+        }
+      }
+    },
+    "speech.appleOpens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The scene %@ opens the house. Start it in the Home app."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сцена %@ открывает дом. Запусти её в приложении «Дом»."
+          }
+        }
+      }
+    },
+    "speech.appleSeveral" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Several fit: %@. Say it again with the full name."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подходят несколько: %@. Повтори с полным названием."
+          }
+        }
+      }
+    },
+    "speech.appleShared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done, you have heard the result."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово, результат уже прозвучал."
+          }
+        }
+      }
+    },
+    "speech.appleUnlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlocked."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отперла."
+          }
+        }
+      }
+    },
     "speech.failed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2891,6 +3656,244 @@
         }
       }
     },
+    "speech.stateBattery" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "battery %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "заряд %@"
+          }
+        }
+      }
+    },
+    "speech.stateBrightness" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "brightness %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "яркость %@"
+          }
+        }
+      }
+    },
+    "speech.stateClosed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "closed"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "закрыто"
+          }
+        }
+      }
+    },
+    "speech.stateHumidity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "humidity %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "влажность %@"
+          }
+        }
+      }
+    },
+    "speech.stateLocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "locked"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "заперто"
+          }
+        }
+      }
+    },
+    "speech.stateMotion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "someone is there"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "кто-то есть"
+          }
+        }
+      }
+    },
+    "speech.stateOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "off"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "выключено"
+          }
+        }
+      }
+    },
+    "speech.stateOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "включено"
+          }
+        }
+      }
+    },
+    "speech.stateOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "open"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "открыто"
+          }
+        }
+      }
+    },
+    "speech.statePosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "open by %@ percent"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "открыто, процентов: %@"
+          }
+        }
+      }
+    },
+    "speech.stateQuiet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nobody is there"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "никого нет"
+          }
+        }
+      }
+    },
+    "speech.stateTarget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "set to %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "установлено на %@"
+          }
+        }
+      }
+    },
+    "speech.stateTemperature" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "temperature %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "температура %@"
+          }
+        }
+      }
+    },
+    "speech.stateUnlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not locked"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не заперто"
+          }
+        }
+      }
+    },
     "speech.thinking" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3050,13 +4053,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done today"
+            "value" : "Done"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сделано сегодня"
+            "value" : "Выполнено"
           }
         }
       }
@@ -3135,13 +4138,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Later"
+            "value" : "For the future"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Потом"
+            "value" : "На будущее"
           }
         }
       }

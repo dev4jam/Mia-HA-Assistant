@@ -1,18 +1,21 @@
 import Foundation
 import Observation
 
-/// The models available to the signed-in account.
+/// The models of the signed-in ChatGPT account, then those of Claude when it is connected.
 @Observable
 final class ModelLibrary {
-  private(set) var models: [Model]
+  var models: [Model] { own + claude.models }
+  private var own: [Model]
   private(set) var error: BrainError?
   private(set) var isLoading = false
 
   @ObservationIgnored private let client: ResponsesClient
+  @ObservationIgnored private let claude: ClaudeAccount
 
-  init(client: ResponsesClient, models: [Model] = []) {
+  init(client: ResponsesClient, claude: ClaudeAccount, models: [Model] = []) {
     self.client = client
-    self.models = models
+    self.claude = claude
+    own = models
   }
 
   func load() async {
@@ -21,9 +24,11 @@ final class ModelLibrary {
     isLoading = true
     defer { isLoading = false }
 
+    await claude.refresh()
+
     do {
-      models = try await client.models()
-      error = models.isEmpty ? .noModel : nil
+      own = try await client.models()
+      error = own.isEmpty ? .noModel : nil
     } catch is CancellationError {
       return
     } catch {
@@ -33,7 +38,7 @@ final class ModelLibrary {
 
   /// The list belongs to one account, so it goes away with it.
   func clear() {
-    models = []
+    own = []
     error = nil
   }
 }

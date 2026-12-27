@@ -3,7 +3,7 @@ import MiaUI
 import SwiftUI
 
 struct SettingsView: View {
-  enum Route: Hashable { case assistant, voices, home, weather }
+  enum Route: Hashable { case assistant, voices, home, weather, claude }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -23,7 +23,9 @@ struct SettingsView: View {
 
           NavigationLink(value: Route.voices) { SoftLinkLabel(Strings.Voices.title, symbol: "speaker.wave.2") }
 
-          NavigationLink(value: Route.home) { SoftLinkLabel(Strings.Home.title, symbol: "house") }
+          NavigationLink(value: Route.home) {
+            SoftLinkLabel(Strings.Home.title, symbol: "house", value: model.home.current.title)
+          }
 
           NavigationLink(value: Route.weather) {
             SoftLinkLabel(Strings.Weather.title, symbol: "cloud.sun", value: model.weather.place?.name)
@@ -37,6 +39,13 @@ struct SettingsView: View {
         }
 
         ForEach(ModelRole.allCases) { ModelSection(role: $0) }
+
+        SoftSection {
+          NavigationLink(value: Route.claude) {
+            SoftLinkLabel(
+              Strings.Claude.title, symbol: "key", value: model.claude.state == .ready ? Strings.Claude.connected : nil)
+          }
+        }
 
         // They load by themselves at the start. Only a failure needs a hand.
         if let error = model.library.error {
@@ -69,6 +78,7 @@ struct SettingsView: View {
         case .voices: VoicesView()
         case .home: HomeView()
         case .weather: WeatherView()
+        case .claude: ClaudeView()
         }
       }
       .navigationDestination(for: PersonaFile.self) { PersonaEditor(file: $0, text: model.persona.text($0)) }
@@ -91,7 +101,9 @@ struct SettingsView: View {
 
       if sample == "voices" { path.append(Route.voices) }
 
-      if sample == "home" { path.append(Route.home) }
+      if sample == "home" || sample == "apple" { path.append(Route.home) }
+
+      if sample == "claude" { path.append(Route.claude) }
 
       if sample == "weather" { path.append(Route.weather) }
 

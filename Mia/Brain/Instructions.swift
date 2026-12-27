@@ -39,33 +39,57 @@ nonisolated enum Instructions {
     """
   }
 
-  /// Added when Home Assistant is not connected.
+  /// Used when no home is connected.
   static let noHome = "The home is not connected. If asked to control something, say so and point to Settings."
 
+  struct Parts: Sendable {
+    /// The same in every request until something is changed in the app, so a provider can keep it ready.
+    let lasting: String
+    /// Timers and the time.
+    let current: String
+
+    var text: String { lasting + "\n\n" + current }
+  }
+
   static func text(
-    persona: String, manner: Manner = Manner(), devices: String = "", alerts: String = "", language: ConversationLanguage, now: Date,
-    timeZone: TimeZone = .current
+    persona: String, manner: Manner = Manner(), home: String = "",
+    alerts: String = "", language: ConversationLanguage, now: Date, timeZone: TimeZone = .current
   ) -> String {
+    parts(
+      persona: persona, manner: manner, home: home, alerts: alerts,
+      language: language, now: now,
+      timeZone: timeZone
+    ).text
+  }
+
+  static func parts(
+    persona: String, manner: Manner = Manner(), home: String = "", alerts: String = "",
+    language: ConversationLanguage, now: Date,
+    timeZone: TimeZone = .current
+  ) -> Parts {
     let style = Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().time(includingFractionalSeconds: false)
     let weekday = now.formatted(
       Date.FormatStyle(locale: Locale(identifier: "en_US"), timeZone: timeZone).weekday(.wide))
 
-    return """
+    let lasting = """
       \(persona.trimmingCharacters(in: .whitespacesAndNewlines))
 
       \(voiceRules(manner))
 
       HOME
-      \(devices.isEmpty ? noHome : "Devices as names | kind | room:\n" + devices)
+      \(home.isEmpty ? noHome : home)
 
       LANGUAGE
       Always answer in \(language.nameForModel), even if a message is in another language.
-
+      """
+    let current = """
       TIMERS AND REMINDERS
       \(alerts.isEmpty ? "None." : "Number | kind | what for | time:\n" + alerts)
 
       NOW
       \(weekday), \(now.formatted(style)), \(timeZone.identifier).\(manner.prompt)
       """
+
+    return Parts(lasting: lasting, current: current)
   }
 }

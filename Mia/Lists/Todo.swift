@@ -19,14 +19,15 @@ final class Todo {
   }
 }
 
+/// In the order of the screen, which is the order of the owner's own plan.
 nonisolated enum TodoSection: String, CaseIterable, Identifiable, Sendable {
-  case today, tomorrow, later, done
+  case later, tomorrow, today, done
 
   var id: Self { self }
 
-  /// What was not done in time stays with today. `nil`: done before today, so it is not shown any more.
-  static func of(day: Date?, done: Date?, now: Date, calendar: Calendar = .current) -> TodoSection? {
-    if let done { return calendar.isDate(done, inSameDayAs: now) ? .done : nil }
+  /// What was not done in time stays with today.
+  static func of(day: Date?, done: Date?, now: Date, calendar: Calendar = .current) -> TodoSection {
+    if done != nil { return .done }
 
     guard let day else { return .later }
 

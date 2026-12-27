@@ -43,7 +43,10 @@ final class AlertStore {
     let saved = book.load().sorted { $0.date < $1.date }
     let isOver = { (alert: Alert) in now().timeIntervalSince(alert.date) > Self.lateness }
     alerts = saved.filter { !isOver($0) }
-    past = saved.filter { isOver($0) && !$0.isTimer }
+
+    for alert in saved where isOver(alert) && !alert.isTimer { finish(alert) }
+
+    save()
   }
 
   // MARK: - Interface
@@ -53,6 +56,8 @@ final class AlertStore {
     self.isAudible = isAudible
     self.onDue = onDue
     schedule()
+    // The phone knows only a few times ahead.
+    setOnPhone(reminders.filter { $0.repeats != nil })
   }
 
   @discardableResult
@@ -67,10 +72,14 @@ final class AlertStore {
 
   /// The same one twice is never wanted.
   @discardableResult
-  func addReminder(_ text: String, at date: Date) async -> Alert {
-    if let known = reminders.first(where: { $0.text == text && $0.date == date }) { return known }
+  func addReminder(_ text: String, at date: Date, every rule: Repeat.Rule? = nil) async -> Alert {
+    let alert = reminder(UUID(), text, date, rule.map { Repeat(rule: $0, anchor: date) })
+    let known = reminders.first {
+      $0.text == text && $0.date == alert.date && $0.repeats?.rule == rule
+    }
 
-    let alert = Alert(id: UUID(), number: freeNumber, kind: .reminder, text: text, date: date)
+    if let known { return known }
+
     insert(alert)
     await phone.set(alert)
 
@@ -78,20 +87,22 @@ final class AlertStore {
   }
 
   /// A new text or time, also for one whose time has come: then it waits again.
-  func change(_ id: UUID, text: String, date: Date) async {
-    guard (alerts + past).contains(where: { $0.id == id && !$0.isTimer }) else { return }
+  func change(_ id: UUID, text: String, date: Date, every rule: Repeat.Rule? = nil) async {
+    guard let old = (alerts + past).first(where: { $0.id == id && !$0.isTimer }) else { return }
 
-    phone.remove(id)
+    takeBack(old)
     alerts.removeAll { $0.id == id }
     past.removeAll { $0.id == id }
-    let alert = Alert(id: id, number: freeNumber, kind: .reminder, text: text, date: date)
+    let series = old.repeats?.series ?? UUID()
+    let alert = reminder(id, text, date, rule.map { Repeat(rule: $0, anchor: date, series: series) })
     insert(alert)
     await phone.set(alert)
   }
 
-  /// Takes a reminder off the list, before or after its time.
+  /// Takes a reminder off the list. Before its time one that repeats is gone for good, after it only this once.
   func remove(_ id: UUID) {
-    phone.remove(id)
+    if let coming = alerts.first(where: { $0.id == id }) { takeBack(coming) } else { phone.remove(id) }
+
     alerts.removeAll { $0.id == id }
     past.removeAll { $0.id == id }
     save()
@@ -114,7 +125,7 @@ final class AlertStore {
   func cancel(_ numbers: [Int]) -> [Alert] {
     let cancelled = alerts.filter { numbers.contains($0.number) }
 
-    for alert in cancelled { phone.remove(alert.id) }
+    for alert in cancelled { takeBack(alert) }
 
     alerts.removeAll { numbers.contains($0.number) }
     save()
@@ -136,7 +147,60 @@ final class AlertStore {
     return AlertText.list(alerts, ended: ended.map(\.alert), now: now())
   }
 
+  /// What an entry of the list stands for when it is opened: of a series the one that is still to come.
+  func editable(_ alert: Alert) -> Alert {
+    guard let series = alert.repeats?.series else { return alert }
+
+    return alerts.first { $0.repeats?.series == series } ?? alert
+  }
+
   // MARK: - Private
+
+  private func reminder(_ id: UUID, _ text: String, _ date: Date, _ repeats: Repeat?) -> Alert {
+    Alert(
+      id: id, number: freeNumber, kind: .reminder, text: text, date: repeats?.first(now: now()) ?? date,
+      repeats: repeats)
+  }
+
+  private func takeBack(_ alert: Alert) {
+    phone.remove(alert.id)
+
+    if let series = alert.repeats?.series { phone.stop(series) }
+  }
+
+  private func setOnPhone(_ alerts: [Alert]) {
+    guard !alerts.isEmpty else { return }
+
+    Task { for alert in alerts { await phone.set(alert) } }
+  }
+
+  /// The time of a reminder has come: it waits to be ticked off, and its next time is planned. Of a series only the last
+  /// one waits, nobody wants to tick off a week of the same.
+  @discardableResult
+  private func finish(_ alert: Alert) -> Alert? {
+    guard let repeats = alert.repeats else {
+      past.append(alert)
+
+      return nil
+    }
+
+    let isPlanned = alerts.contains { $0.repeats?.series == repeats.series }
+    var over = alert
+
+    if !isPlanned { over.date = repeats.last(from: alert.date, now: now()) }
+
+    past.removeAll { $0.repeats?.series == repeats.series }
+    past.append(over)
+
+    guard !isPlanned, let date = repeats.next(after: over.date) else { return nil }
+
+    let next = Alert(
+      id: UUID(), number: freeNumber, kind: .reminder, text: alert.text, date: date, repeats: repeats)
+    alerts.append(next)
+    alerts.sort { $0.date < $1.date }
+
+    return next
+  }
 
   /// On a whole second, so that all timers and the dot on the dial move together.
   private func end(in length: TimeInterval) -> Date {
@@ -187,7 +251,7 @@ final class AlertStore {
     let time = now()
     let over = alerts.filter { $0.date <= time }
     alerts.removeAll { $0.date <= time }
-    past += over.filter { !$0.isTimer }
+    setOnPhone(over.filter { !$0.isTimer }.compactMap(finish))
     save()
 
     let fresh = isLoud ? over.filter { time.timeIntervalSince($0.date) <= Self.lateness } : []

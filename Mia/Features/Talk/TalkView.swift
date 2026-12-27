@@ -113,7 +113,7 @@ struct TalkView: View {
       case "chat": .chat
       case "tasks": .tasks
       case "reminders": .reminders
-      case "settings", "assistant", "soul", "voices", "home", "weather": .settings
+      case "settings", "assistant", "soul", "voices", "home", "apple", "weather", "claude": .settings
       default: nil
       }
     #else

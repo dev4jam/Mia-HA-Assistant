@@ -106,7 +106,8 @@ nonisolated enum Strings {
     static var footer: String {
       String(
         localized: "persona.footer",
-        defaultValue: "These files are sent to OpenAI with every request. Do not keep passwords in them.")
+        defaultValue:
+          "These files are sent to the maker of the chosen model with every request. Do not keep passwords in them.")
     }
 
     static var soul: String { String(localized: "persona.soul", defaultValue: "How the assistant behaves and speaks") }
@@ -238,7 +239,9 @@ nonisolated enum Strings {
   }
 
   enum Home {
-    static var title: String { String(localized: "home.title", defaultValue: "Home Assistant") }
+    static var title: String { String(localized: "home.title", defaultValue: "Home") }
+
+    static var source: String { String(localized: "home.source", defaultValue: "Runs with") }
 
     static var address: String { String(localized: "home.address", defaultValue: "Address") }
 
@@ -269,7 +272,7 @@ nonisolated enum Strings {
         localized: "home.footer",
         defaultValue: """
           Use a token made for Mia: in Home Assistant open your profile, Security, Long-lived \
-          access tokens. It is kept in the Keychain of this device. The names of your devices are sent to OpenAI with every request, their states only when Mia looks them up.
+          access tokens. It is kept in the Keychain of this device. The names of your devices are sent to the maker of the chosen model with every request, their states only when Mia looks them up.
           """)
     }
 
@@ -468,13 +471,13 @@ nonisolated enum Strings {
     static var later: String {
       String(
         localized: "tasks.later",
-        defaultValue: "Later")
+        defaultValue: "For the future")
     }
 
     static var done: String {
       String(
         localized: "tasks.done",
-        defaultValue: "Done today")
+        defaultValue: "Done")
     }
 
     static var empty: String {
@@ -597,6 +600,62 @@ nonisolated enum Strings {
       String(
         localized: "reminders.tick",
         defaultValue: "Tick off")
+    }
+  }
+
+  enum Repeats {
+    static var title: String {
+      String(
+        localized: "repeats.title",
+        defaultValue: "Repeat")
+    }
+
+    static var never: String {
+      String(
+        localized: "repeats.never",
+        defaultValue: "Never")
+    }
+
+    static var daily: String {
+      String(
+        localized: "repeats.daily",
+        defaultValue: "Every day")
+    }
+
+    static var weekdays: String {
+      String(
+        localized: "repeats.weekdays",
+        defaultValue: "On weekdays")
+    }
+
+    static var weekly: String {
+      String(
+        localized: "repeats.weekly",
+        defaultValue: "Every week")
+    }
+
+    static var biweekly: String {
+      String(
+        localized: "repeats.biweekly",
+        defaultValue: "Every two weeks")
+    }
+
+    static var monthly: String {
+      String(
+        localized: "repeats.monthly",
+        defaultValue: "Every month")
+    }
+
+    static var monthEnd: String {
+      String(
+        localized: "repeats.monthEnd",
+        defaultValue: "On the last day of the month")
+    }
+
+    static var yearly: String {
+      String(
+        localized: "repeats.yearly",
+        defaultValue: "Every year")
     }
   }
 
@@ -757,7 +816,144 @@ nonisolated enum Strings {
     }
   }
 
+  enum Claude {
+    static var title: String {
+      String(
+        localized: "claude.title",
+        defaultValue: "Claude")
+    }
+
+    static var key: String {
+      String(
+        localized: "claude.key",
+        defaultValue: "API key")
+    }
+
+    static var connect: String {
+      String(
+        localized: "claude.connect",
+        defaultValue: "Connect")
+    }
+
+    static var connecting: String {
+      String(
+        localized: "claude.connecting",
+        defaultValue: "Checking the key…")
+    }
+
+    static var connected: String {
+      String(
+        localized: "claude.connected",
+        defaultValue: "Connected")
+    }
+
+    static var disconnect: String {
+      String(
+        localized: "claude.disconnect",
+        defaultValue: "Remove the key")
+    }
+
+    static var question: String {
+      String(
+        localized: "claude.question",
+        defaultValue: "Remove the key from this device?")
+    }
+
+    static var footer: String {
+      String(
+        localized: "claude.footer",
+        defaultValue:
+          "Make a key in the Claude Console and paste it here. It is kept in the Keychain of this device. A Claude subscription does not work in other apps, the key is billed by use."
+      )
+    }
+
+    static var next: String {
+      String(
+        localized: "claude.next",
+        defaultValue:
+          "Then choose a Claude model for the fast or the expert role in Settings. What you say, your assistant files and the names of your Home Assistant devices then go to Anthropic instead of OpenAI for that role."
+      )
+    }
+
+    static var console: String {
+      String(
+        localized: "claude.console",
+        defaultValue: "Open the Claude Console")
+    }
+  }
+
+  enum Apple {
+    static var footer: String {
+      String(
+        localized: "apple.footer",
+        defaultValue:
+          "Names, rooms and states of Apple Home stay on this device. The model gets only what you say, Mia finds the device here and answers by herself. Works while Mia is open on the screen."
+      )
+    }
+
+    static var waiting: String {
+      String(
+        localized: "apple.waiting",
+        defaultValue: "Waiting for access…")
+    }
+
+    static var refused: String {
+      String(
+        localized: "apple.refused",
+        defaultValue: "Access to Apple Home is off. Allow it for Mia in the Settings app.")
+    }
+
+    static func devices(_ count: String) -> String {
+      String(
+        localized: "apple.devices",
+        defaultValue: "Devices and scenes: \(count)")
+    }
+
+    static var smart: String {
+      String(
+        localized: "apple.smart",
+        defaultValue: "Apple Intelligence helps when several devices fit.")
+    }
+
+    static var plain: String {
+      String(
+        localized: "apple.plain",
+        defaultValue:
+          "Apple Intelligence is not available here. Mia then asks for the full name when several devices fit.")
+    }
+  }
+
   enum Failure {
+    static var badKey: String {
+      String(
+        localized: "failure.badKey",
+        defaultValue: "The Claude key does not work. Check it in Settings, Claude.")
+    }
+
+    static var noCredit: String {
+      String(
+        localized: "failure.noCredit",
+        defaultValue: "The Claude credit is used up. Add some in the Claude Console.")
+    }
+
+    static var tooMany: String {
+      String(
+        localized: "failure.tooMany",
+        defaultValue: "Too many requests at once. Try again in a minute.")
+    }
+
+    static var refused: String {
+      String(
+        localized: "failure.refused",
+        defaultValue: "The model does not want to answer this. Ask in other words or choose another model.")
+    }
+
+    static var notSaved: String {
+      String(
+        localized: "failure.notSaved",
+        defaultValue: "The key could not be saved on this device.")
+    }
+
     static var declined: String {
       String(
         localized: "failure.declined",
@@ -791,7 +987,7 @@ nonisolated enum Strings {
     static var network: String {
       String(
         localized: "failure.network",
-        defaultValue: "No connection to OpenAI. Check the internet and try again.")
+        defaultValue: "No connection to the model. Check the internet and try again.")
     }
 
     static var signedOut: String {
@@ -815,7 +1011,7 @@ nonisolated enum Strings {
     static var unavailable: String {
       String(
         localized: "failure.unavailable",
-        defaultValue: "ChatGPT is not available right now. Try again in a minute.")
+        defaultValue: "The model is not available right now. Try again in a minute.")
     }
 
     static var noModel: String {
@@ -887,6 +1083,141 @@ nonisolated enum Strings {
 
     /// Said when there is no answer.
     var failure: String { text("speech.failure", defaultValue: "That did not work. The details are on the screen.") }
+
+    /// Stands in the history that a model gets, in the place of what must not leave the phone.
+    var appleShared: String {
+      text("speech.appleShared", defaultValue: "Done, you have heard the result.")
+    }
+
+    /// A reading of Apple Home. Numbers are written as words, the voice reads them better.
+    func appleValue(_ property: AppleDevice.Property, _ value: Double, _ kind: AppleDevice.Kind) -> String {
+      let number = Int(value.rounded()).formatted(.number.locale(language.locale))
+      let formatter = NumberFormatter()
+      formatter.numberStyle = .spellOut
+      formatter.locale = language.locale
+      let words = formatter.string(from: NSNumber(value: Int(value.rounded()))) ?? number
+
+      return switch property {
+      case .power: value == 0 ? stateOff : stateOn
+      case .opening: HomeKitMap.isOpen(value, kind) ? stateOpen : stateClosed
+      case .lock: value == 1 ? stateLocked : stateUnlocked
+      case .motion: value == 0 ? stateQuiet : stateMotion
+      case .position: value == 0 ? stateClosed : statePosition(words)
+      case .brightness: stateBrightness(words)
+      case .temperature: stateTemperature(words)
+      case .target: stateTarget(words)
+      case .humidity: stateHumidity(words)
+      case .battery: stateBattery(words)
+      }
+    }
+
+    var appleOn: String {
+      text("speech.appleOn", defaultValue: "Switched on.")
+    }
+
+    var appleOff: String {
+      text("speech.appleOff", defaultValue: "Switched off.")
+    }
+
+    var appleOpening: String {
+      text("speech.appleOpening", defaultValue: "Opening.")
+    }
+
+    var appleClosing: String {
+      text("speech.appleClosing", defaultValue: "Closing.")
+    }
+
+    var appleLocked: String {
+      text("speech.appleLocked", defaultValue: "Locked.")
+    }
+
+    var appleUnlocked: String {
+      text("speech.appleUnlocked", defaultValue: "Unlocked.")
+    }
+
+    var appleDone: String {
+      text("speech.appleDone", defaultValue: "Done.")
+    }
+
+    var appleNone: String {
+      text("speech.appleNone", defaultValue: "I found nothing like that in Apple Home.")
+    }
+
+    var appleFailed: String {
+      text("speech.appleFailed", defaultValue: "Apple Home did not do that.")
+    }
+
+    var appleOpenMe: String {
+      text("speech.appleOpenMe", defaultValue: "Apple Home works only while I am open on the screen.")
+    }
+
+    func appleSeveral(_ names: String) -> String {
+      text("speech.appleSeveral", defaultValue: "Several fit: \(names). Say it again with the full name.")
+    }
+
+    func appleFullName(_ name: String) -> String {
+      text("speech.appleFullName", defaultValue: "There is \(name). Say it again with this name.")
+    }
+
+    func appleOpens(_ name: String) -> String {
+      text("speech.appleOpens", defaultValue: "The scene \(name) opens the house. Start it in the Home app.")
+    }
+
+    var stateOn: String {
+      text("speech.stateOn", defaultValue: "on")
+    }
+
+    var stateOff: String {
+      text("speech.stateOff", defaultValue: "off")
+    }
+
+    var stateOpen: String {
+      text("speech.stateOpen", defaultValue: "open")
+    }
+
+    var stateClosed: String {
+      text("speech.stateClosed", defaultValue: "closed")
+    }
+
+    var stateLocked: String {
+      text("speech.stateLocked", defaultValue: "locked")
+    }
+
+    var stateUnlocked: String {
+      text("speech.stateUnlocked", defaultValue: "not locked")
+    }
+
+    var stateMotion: String {
+      text("speech.stateMotion", defaultValue: "someone is there")
+    }
+
+    var stateQuiet: String {
+      text("speech.stateQuiet", defaultValue: "nobody is there")
+    }
+
+    func statePosition(_ number: String) -> String {
+      text("speech.statePosition", defaultValue: "open by \(number) percent")
+    }
+
+    func stateBrightness(_ number: String) -> String {
+      text("speech.stateBrightness", defaultValue: "brightness \(number)")
+    }
+
+    func stateTemperature(_ number: String) -> String {
+      text("speech.stateTemperature", defaultValue: "temperature \(number)")
+    }
+
+    func stateTarget(_ number: String) -> String {
+      text("speech.stateTarget", defaultValue: "set to \(number)")
+    }
+
+    func stateHumidity(_ number: String) -> String {
+      text("speech.stateHumidity", defaultValue: "humidity \(number)")
+    }
+
+    func stateBattery(_ number: String) -> String {
+      text("speech.stateBattery", defaultValue: "battery \(number)")
+    }
 
     /// To try a voice.
     var sample: String {

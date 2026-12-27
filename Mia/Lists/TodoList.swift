@@ -7,7 +7,7 @@ import SwiftData
 final class TodoList {
   // MARK: - Properties
 
-  /// Everything that is open or was done lately, the oldest first.
+  /// Everything, open and done, the oldest first.
   private(set) var todos: [Todo] = []
 
   /// A context does not keep its container alive.
@@ -31,6 +31,8 @@ final class TodoList {
     let found = todos.filter {
       TodoSection.of(day: $0.day, done: $0.done, now: now(), calendar: calendar) == section
     }
+
+    if section == .done { return found.sorted { ($0.done ?? .now) > ($1.done ?? .now) } }
 
     // Those with a day come first, in the order of the days.
     guard section == .later else { return found }

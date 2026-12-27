@@ -20,10 +20,14 @@ nonisolated protocol MiaTool: Sendable {
   func run(_ input: JSONValue) async throws -> String
   /// What to say at once when `result` is a success. With `nil` the model reads the result and answers itself.
   func confirmation(of input: JSONValue, result: String) -> String?
+  /// The result is for the ears of the user only. No model gets it, now or later.
+  var staysOnDevice: Bool { get }
 }
 
 nonisolated extension MiaTool {
   func confirmation(of input: JSONValue, result: String) -> String? { nil }
+
+  var staysOnDevice: Bool { false }
 }
 
 /// What came out of one call.
@@ -34,6 +38,8 @@ nonisolated struct ToolResult: Sendable {
   var action: String?
   /// Said by the app itself, so the model is not asked again.
   var confirmation: String?
+  /// Said by the app itself too, and kept from every model.
+  var secret: String?
 }
 
 nonisolated struct ToolGroup: Sendable {
@@ -116,15 +122,12 @@ final class ToolRunner {
     case .confirm:
       pending = Pending(call: call, date: now())
 
-      return ToolResult(output: "NOT DONE. This needs a spoken yes. Ask user one short question and wait for the answer.")
-    case .act:
-      let output = await run(tool, input)
-
       return ToolResult(
-        output: output, action: Self.describe(call, input),
-        confirmation: tool.confirmation(of: input, result: output))
+        output: "NOT DONE. This needs a spoken yes. Ask user one short question and wait for the answer.")
+    case .act:
+      return await result(of: tool, input, action: Self.describe(call, input))
     case .read:
-      return ToolResult(output: await run(tool, input))
+      return await result(of: tool, input, action: nil)
     }
   }
 
@@ -139,18 +142,32 @@ final class ToolRunner {
       let input = JSONValue(json: pending.call.arguments.isEmpty ? "{}" : pending.call.arguments)
     else { return nil }
 
-    let output = await run(tool, input)
+    let result = await result(of: tool, input, action: Self.describe(pending.call, input))
     let note = """
       [Note from the app, not from user: after this yes the app has run \(pending.call.name) \
-      \(pending.call.arguments). Do not run it again. Result: \(output)]
+      \(pending.call.arguments). Do not run it again. Result: \(result.output)]
       """
 
     return ToolResult(
-      output: note, action: Self.describe(pending.call, input),
-      confirmation: Consent.isAll(of: text) ? tool.confirmation(of: input, result: output) : nil)
+      output: note, action: result.action, confirmation: Consent.isAll(of: text) ? result.confirmation : nil,
+      secret: result.secret)
   }
 
   // MARK: - Private
+
+  /// What a model hears about a result that stays on the device: always the same.
+  static let kept =
+    "Handled on this device. User has already heard the result, you cannot see it. Add nothing about it."
+
+  private func result(of tool: any MiaTool, _ input: JSONValue, action: String?) async -> ToolResult {
+    let output = await run(tool, input)
+
+    if tool.staysOnDevice { return ToolResult(output: Self.kept, action: action, secret: output) }
+
+    return ToolResult(
+      output: output, action: action,
+      confirmation: action == nil ? nil : tool.confirmation(of: input, result: output))
+  }
 
   private func tool(for call: ToolCall) -> (any MiaTool)? {
     groups.first { call.group == nil || $0.name == call.group }?.tools.first { $0.name == call.name }

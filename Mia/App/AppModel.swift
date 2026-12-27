@@ -11,11 +11,14 @@ final class AppModel {
   let settings: AppSettings
   let log: RequestLog
   let library: ModelLibrary
+  let claude: ClaudeAccount
+  @ObservationIgnored let brain: ModelRouter
   let persona: Persona
   let conversation: Conversation
   let voices: VoiceStore
   let speaker: Speaker
-  let home: HomeAssistant
+  let home: HomeService
+  let appleHome: AppleHome
   let weather: WeatherService
   let location: LocationStore
   let quotes: QuoteService
@@ -49,7 +52,10 @@ final class AppModel {
     settings = AppSettings(defaults: defaults)
     log = RequestLog(defaults: defaults)
     let client = ResponsesClient(session: session, account: account)
-    library = ModelLibrary(client: client, models: models)
+    let claude = ClaudeAccount(store: store, defaults: defaults, session: session)
+    self.claude = claude
+    brain = ModelRouter(openAI: client, claude: ClaudeClient(session: session) { claude.key })
+    library = ModelLibrary(client: client, claude: claude, models: models)
     self.persona = persona
     voices = VoiceStore(folder: voiceFolder, downloader: VoiceDownloader(session: session))
     let sound = SoundEngine()
@@ -57,7 +63,11 @@ final class AppModel {
     speaker = Speaker(voices: voices, settings: settings, sound: sound)
     notifier = Notifier()
     presence = Presence(notifier)
-    let home = HomeAssistant(store: store, defaults: defaults, session: session)
+    let appleHome = AppleHome { [settings] in settings.language }
+    self.appleHome = appleHome
+    let home = HomeService(
+      homeAssistant: HomeAssistant(store: store, defaults: defaults, session: session),
+      others: [appleHome], defaults: defaults)
     self.home = home
     let location = LocationStore(defaults: defaults)
     self.location = location
@@ -67,7 +77,7 @@ final class AppModel {
     self.alerts = alerts
     todos = TodoList(container)
     let conversation = Conversation(
-      client: client, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
+      client: brain, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
       alerts: alerts.text, messages: messages)
     self.conversation = conversation
     let ear = Ear(sound)
@@ -75,7 +85,8 @@ final class AppModel {
     let answerer = Answerer(conversation: conversation, speaker: speaker, library: library, settings: settings)
     talk = Talk(
       ear: ear, language: { [settings] in settings.language },
-      hints: { [settings] in Hints.all(settings.language, devices: home.devices) }, answer: answerer.answer,
+      hints: { [settings] in Hints.all(settings.language, home: home.hints) },
+      answer: answerer.answer,
       interrupt: conversation.stop, cue: speaker.cue, onQuiet: tools.forget,
       bell: Talk.Bell(
         text: { [settings] in alerts.due.isEmpty ? nil : Strings.Speech(settings.language).due(alerts.due) },
@@ -103,6 +114,7 @@ final class AppModel {
       if kind == .reminder, self?.talk.phase != .ringing { self?.wantsReminders = true }
     }
     notifier.start()
+    home.start()
     presence.start { [weak self] in self?.picture ?? Presence.Picture() }
   }
 
@@ -117,7 +129,7 @@ final class AppModel {
   // MARK: - Talking
 
   /// Words the recognition should expect.
-  var hints: [String] { Hints.all(settings.language, devices: home.devices) }
+  var hints: [String] { Hints.all(settings.language, home: home.hints) }
 
   /// The app is in front again.
   func appear() {
@@ -149,6 +161,7 @@ final class AppModel {
   #if DEBUG
     /// `./device.sh` passes the address and the token from `.env`, so they need not be typed on the phone.
     func connectHomeFromEnvironment() async {
+      let home = home.homeAssistant
       let values = ProcessInfo.processInfo.environment
 
       guard home.address.isEmpty, let address = values["MIA_HOME_URL"], let token = values["MIA_HOME_TOKEN"],

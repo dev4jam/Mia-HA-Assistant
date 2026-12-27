@@ -40,11 +40,7 @@ nonisolated enum Hints {
   private static let limit = 100
 
   /// The trigger and the names of the devices at home.
-  static func all(_ language: ConversationLanguage, devices: String) -> [String] {
-    let names = devices.split(separator: "\n").flatMap { line in
-      line.prefix { $0 != "|" }.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-    }
-
-    return Trigger.hints(for: language) + TriggerTraining.stops(language) + names.filter { !$0.isEmpty }.prefix(limit)
+  static func all(_ language: ConversationLanguage, home: [String]) -> [String] {
+    Trigger.hints(for: language) + TriggerTraining.stops(language) + home.prefix(limit)
   }
 }

@@ -10,6 +10,8 @@ protocol PhoneAlerts: AnyObject {
   func set(_ alert: Alert) async
   /// Takes back what was set and what is still on the screen.
   func remove(_ id: UUID)
+  /// A reminder that repeats does not come any more.
+  func stop(_ series: UUID)
   /// Mia says it aloud right now, this only puts it on the screen when the app is not open.
   func show(_ alert: Alert)
 }
@@ -47,6 +49,8 @@ final class SystemAlerts: PhoneAlerts {
     try? AlarmManager.shared.cancel(id: id)
     notifier.remove(id)
   }
+
+  func stop(_ series: UUID) { notifier.stop(series) }
 
   func show(_ alert: Alert) { notifier.show(alert) }
 

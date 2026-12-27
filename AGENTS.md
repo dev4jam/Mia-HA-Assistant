@@ -12,7 +12,7 @@ Mia is a personal voice assistant for one person's iPhone, iPhone Duo or iPad (i
 | `docs/STATUS.md` | **Read first.** What is done, what was measured, the next steps, phones and signing |
 | `docs/PLAN.md` | The specification: requirements, architecture, stages with their "done when", risks, privacy |
 | `docs/weather-providers.md` | How to add a weather source |
-| `docs/IDEAS.md` | Looked into for later: Apple Weather, Apple Home, full-duplex speech models |
+| `docs/IDEAS.md` | Looked into for later: Apple Weather, full-duplex speech models |
 | `Packages/README.md` | How the look is organised |
 | `docs/chatgpt-plan-access.md` | How to allow Mia to use a ChatGPT plan in the OpenAI admin console |
 
@@ -20,12 +20,13 @@ Update them together with the code they describe.
 
 ## Main decisions
 
-- **Models:** through the owner's ChatGPT plan (Sign in with ChatGPT, Responses API). Fast is GPT-6 Luna, Expert is GPT-6.3 Astra, both with light thinking by default.
+- **Models:** through the owner's ChatGPT plan (Sign in with ChatGPT, Responses API). Fast is GPT-6 Luna, Expert is GPT-6.3 Astra, both with light thinking by default. Claude is the second provider, with the owner's own API key: its models stand in the same two menus, `ModelRouter` sends each question to the right company. The sign-in to ChatGPT stays necessary.
 - **Voice:** Pokka 1.0, built-in voice `ru-f` for both languages, runs on the phone. No voice cloning.
-- **Home:** Home Assistant through its MCP server, with our own small client.
+- **Home:** systems behind the protocol `HomeProvider`, exactly one is in use (`HomeService`, Settings, Home). Home Assistant through its MCP server, with our own small client, or Apple Home through HomeKit.
+- **Apple Home stays on the device:** the model gets only what the user said and calls `apple_home`. `AppleMatcher` finds the device, `LocalChooser` asks Apple's model on the phone when several fit, the app says the result itself. Neither names nor states nor results are ever sent (`staysOnDevice`, `ChatMessage.shared`), `AppleHomePrivacyTests` watches over it.
 - **Prices:** without a key, sources behind the protocol `QuoteSource`: Binance for coins, then Yahoo Finance, which is unofficial and may stop working.
-- **Timers and reminders:** `AlertStore` keeps them in SwiftData. Mia rings herself while she listens. Otherwise a timer is an alarm of the phone (AlarmKit) and a reminder a notification; a tap on it opens the app.
-- **To-do list:** `TodoList`, SwiftData, only on this device. No account, no sync.
+- **Timers and reminders:** `AlertStore` keeps them in SwiftData. Mia rings herself while she listens. Otherwise a timer is an alarm of the phone (AlarmKit) and a reminder a notification; a tap on it opens the app. A reminder can repeat (`Repeat`), also on the last day of a month; seven more times are planned with the phone, for when the app is not running.
+- **To-do list:** `TodoList`, SwiftData, only on this device. No account, no sync. In the order of the owner's own plan: for the future, tomorrow, today, done with the latest first. Nothing that is done is removed.
 - **Sound:** one engine for the microphone and for everything Mia plays (`SoundEngine`), in the mode of a call. A second engine would be turned down by the phone, see `docs/STATUS.md`.
 - **Background:** the open microphone keeps the app alive (`UIBackgroundModes: audio`). `Presence` then shows a Live Activity with the state and sends the answers as notifications. The voice always runs on the processor, the graphics chip is not allowed there.
 - **Theme:** light from sunrise to sunset, worked out on the phone from its place. A setting, on by default.
@@ -46,10 +47,11 @@ Update them together with the code they describe.
 | `Mia/Brain` | Models, requests, streaming, conversation, instructions |
 | `Mia/Permissions` | What the app asks the phone for, and the rules of the first screen |
 | `Mia/Location` | Where the phone is, with the last coordinates; whether the sun is up |
+| `Mia/Home` | The systems that run the home: Home Assistant, Apple Home |
 | `Mia/Core` | Settings and the log of answer times |
 | `Mia/Ear` | Microphone, recognition, the trigger and the training of the recognizer for it |
 | `Mia/Talk` | The voice conversation from trigger to answer, and the log of long runs |
-| `Mia/Tools` | What the models can do: home, memory, expert, words said after a call; the rule about what needs a yes |
+| `Mia/Tools` | The protocol of all tools, the MCP client, memory, expert, words said after a call; the rule about what needs a yes |
 | `Mia/Voice` | Speaking, the voices and their download |
 | `Mia/Weather` | Weather sources and the weather tool |
 | `Mia/Features` | Screens, made from `MiaUI` components. `Talk/TalkLayout.swift` places the voice screen on any screen size |
@@ -64,7 +66,7 @@ Update them together with the code they describe.
    Screens use only names from `MiaTheme` and components from `MiaUI`, no raw colours.
 3. Voice models are never bundled. They are downloaded from Settings.
 4. Tokens live only in the Keychain. Never log tokens, sign-in addresses, coordinates or what was said. `RequestLog` keeps timings only.
-5. Requests go only to `https://api.openai.com/v1` with `store: false` and `stream: true`. The allowed fields are checked by `requestHasExactlyTheAllowedFields`.
+5. Questions go only to `https://api.openai.com/v1`, with `store: false` and `stream: true`, or to `https://api.anthropic.com/v1` when a Claude model is chosen. The allowed fields are checked by `requestHasExactlyTheAllowedFields` and `hasTheFieldsOfTheMessagesAPI`. For Claude the instructions, the tools and its thoughts must stay the same from the first request of an answer to the last (`Conversation.Frame`).
 6. `project.yml` is the source of the Xcode project. Run `./generate.sh` after adding files: it fills in the values from `.env`.
 7. Commit messages are one very short phrase about the change. No co-author or session lines.
 

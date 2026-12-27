@@ -16,9 +16,10 @@ LANGUAGES = ["en", "ru"]
 DEBUG = {"Mia/App/Lab.swift", "Mia/App/Sample.swift"}
 # Words to recognize in speech or in files, and instructions for the models. They are not shown and not translated.
 VOCABULARY = {
-  "Mia/Alerts/AlertTools.swift", "Mia/Brain/Instructions.swift", "Mia/Brain/Manner.swift", "Mia/Ear/Trigger.swift",
+  "Mia/Alerts/AlertTools.swift", "Mia/Home/AppleDevice.swift", "Mia/Home/AppleHome.swift", "Mia/Home/AppleHomeTool.swift",
+  "Mia/Home/HomeAssistant.swift", "Mia/Home/LocalChooser.swift", "Mia/Brain/ClaudeClient.swift", "Mia/Brain/Instructions.swift", "Mia/Brain/Manner.swift", "Mia/Ear/Trigger.swift",
   "Mia/Ear/TriggerTraining.swift", "Mia/Lists/TodoList.swift", "Mia/Lists/TodoTools.swift", "Mia/Talk/Talk.swift",
-  "Mia/Tools/HomeAssistant.swift", "Mia/Tools/Tool.swift",
+  "Mia/Tools/Tool.swift",
 }
 VIEWS = (
   r"\b(?:Text|Button|Label|Toggle|TextField|SecureField|Picker|Section|Link|Menu|Pill|Soft\w+|AlarmButton|"

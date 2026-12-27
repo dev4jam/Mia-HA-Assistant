@@ -13,20 +13,16 @@ Decision of the owner on 27.12.2026: not now. Worth it for trips, because the Bu
 - Has: now, 240 hours, 10 days, sunrise and sunset, worldwide. Rain by the minute and warnings only in some countries. The [list of sources](https://developer.apple.com/weatherkit/data-source-attribution/) names no Australian radar or warning service, so probably neither works in Australia. A test request would settle it.
 - Work: one file in `Mia/Weather/Providers`, see `weather-providers.md`.
 
-## Apple Home instead of or beside Home Assistant
+## Apple Home
 
-Technically possible with the HomeKit framework, but the licence is in the way of an assistant whose model runs in the cloud.
+Built on 27.12.2026, see "Main decisions" in `AGENTS.md`. What was found out:
 
-- The app sees the same homes, rooms, accessories and scenes as Apple's Home app, can read, switch and get changes, Matter accessories included. Only while it is in the foreground, which suits Mia. [Source](https://developer.apple.com/documentation/homekit/hmhomemanager)
-- Needs the HomeKit capability, a text for the permission and one question to the user. A free account is enough.
-- **The obstacle:** the [licence agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), 3.3.3(I), does not let HomeKit data leave the device. Today the names of the devices go to OpenAI with every request. That would not be allowed for HomeKit, even with consent and outside the App Store. This is our reading, not legal advice.
-- The way around it: the model gets only the words of the user and returns a general wish ("light", "kitchen", "on"). The app finds the accessory, reads its state and says the result on the device.
+- The app sees the same homes, rooms, accessories and scenes as Apple's Home app, Matter included, only while it is in the foreground. [Source](https://developer.apple.com/documentation/homekit/hmhomemanager)
+- The [licence agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), 3.3.3(I), does not let HomeKit data leave the device. That is why the model gets only the words of the user. This is our reading, not legal advice.
 - Missing: robot vacuums, washing machines, energy. Control of HomePod and Apple TV playback was not found.
-- Locks and garage doors can be written. No question from the system was found, so the app has to ask by itself.
 - Home Assistant can show its devices to Apple Home (HomeKit Bridge), but a vacuum becomes a plain switch there.
 - Shortcuts and Siri are no way in: an app cannot run them silently.
-
-Recommendation: stay with Home Assistant. HomeKit makes sense later as a second source of devices for a home without a server, with matching on the device.
+- Apple's model on the phone does not list Russian among its languages. Asked which one of five lamps is meant it was wrong in 9 of 16 questions, in English too. Asked for all that fit it was never wrong, but found the only right one just once. 1.2-1.7 s for a question, about 4 s for the first.
 
 ## Full duplex: listening and speaking at the same time
 

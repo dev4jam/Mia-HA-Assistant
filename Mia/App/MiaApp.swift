@@ -23,7 +23,7 @@ struct MiaApp: App {
     return model
   }
 
-  /// Debug builds accept `-sample permissions|refused|signin|setup|talk|chat|settings|assistant|soul|voices|home|weather|tasks|reminders|timers|dials` for screenshots without an account, `-theme system` to follow the device.
+  /// Debug builds accept `-sample permissions|refused|signin|setup|talk|chat|settings|assistant|soul|voices|home|apple|weather|claude|tasks|reminders|timers|dials` for screenshots without an account, `-theme system` to follow the device.
   private static func chooseModel() -> AppModel {
     #if DEBUG
       switch UserDefaults.standard.string(forKey: "sample") {

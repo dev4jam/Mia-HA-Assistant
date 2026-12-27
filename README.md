@@ -1,6 +1,6 @@
 # Mia
 
-A personal voice assistant for iPhone: it listens for a phrase, answers aloud in Russian or English and controls the home through Home Assistant. It uses the models of your own ChatGPT plan.
+A personal voice assistant for iPhone: it listens for a phrase, answers aloud in Russian or English and controls the home through Home Assistant or Apple Home. It uses the models of your own ChatGPT plan, and Claude if you add an API key.
 
 Work in progress: everything is built, but long and noisy real use is not tested yet. See `docs/PLAN.md` and `docs/STATUS.md`.
 
@@ -56,17 +56,28 @@ Three files describe the assistant. Edit them in the app: Settings, Assistant.
 
 Until you do, the assistant calls you by no name. The starting character flirts and teases; change "Flirting and sarcasm" in `soul.md` if you do not want that. Three sliders on the same page, for sarcasm, warmth and the length of answers, change the tone without editing text.
 
-The repository holds only these starting texts. The rules for speaking aloud are part of the app (`Mia/Brain/Instructions.swift`) and come before these files. Your own versions stay on the phone and are sent to OpenAI with every request. To write them on the Mac, put them into `Personal/`, which git ignores, and run `./persona.sh push`. It replaces the files on the phone; `./persona.sh pull` brings them back.
+The repository holds only these starting texts. The rules for speaking aloud are part of the app (`Mia/Brain/Instructions.swift`) and come before these files. Your own versions stay on the phone and are sent to the maker of the chosen model with every request. To write them on the Mac, put them into `Personal/`, which git ignores, and run `./persona.sh push`. It replaces the files on the phone; `./persona.sh pull` brings them back.
 
 ## Timers, reminders, prices
 
 "Set a timer for ten minutes for the pasta", "add two minutes", "how long is left?" - several timers run at once and are shown on the screen. A tap on one cancels it. When the time is up Mia rings and says what it was for, until you say "stop" or tap. She listens for it all the time, also while the bell sounds. While she does not listen, the alarm of the phone rings instead, if you allowed alarms.
 
-Reminders have a day and a time and come as a notification, a tap on it opens Mia. The bell button shows them all; there you can add, change and delete them by hand. Prices of coins, shares and currencies need no key.
+Reminders have a day and a time and come as a notification, a tap on it opens Mia. The bell button shows them all; there you can add, change and delete them by hand. They can repeat: "remind me on the 13th of every month", "on the last day of every month", "every second Wednesday", on weekdays. Prices of coins, shares and currencies need no key.
 
 ## To-do list
 
-"Write down for tomorrow: buy bread", "what do I have today?", "the bread is bought", "move it to Friday". The list button shows the same tasks for today, tomorrow and later, to change by hand. Everything stays on this device: no account and no copy elsewhere, so deleting the app deletes the list.
+"Write down for tomorrow: buy bread", "what do I have today?", "the bread is bought", "move it to Friday". The list button shows the same tasks, to change by hand: for the future, tomorrow, today, and everything that is done, the latest first. Everything stays on this device: no account and no copy elsewhere, so deleting the app deletes the list.
+
+## Home
+
+Choose one system in Settings, Home:
+
+- **Home Assistant** needs the Model Context Protocol Server integration and an access token. The names of your devices are sent to the model with every request.
+- **Apple Home** needs only your permission. Names, rooms and states stay on the device: the model learns what you said, Mia finds the lamp and answers by herself. It works while Mia is open on the screen. Doors and locks ask for a "yes" first.
+
+## Claude
+
+Settings, Claude takes an API key from the [Claude Console](https://platform.claude.com/settings/keys). Its models then stand in the menus of the fast and the expert role. The key is billed by use; a Claude subscription does not work in other apps.
 
 ## In the background
 

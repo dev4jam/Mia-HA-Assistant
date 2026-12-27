@@ -77,6 +77,8 @@
       defaults.set(UserDefaults.standard.string(forKey: "theme") != "system", forKey: "followsDaylight")
       defaults.set(UserDefaults.standard.string(forKey: "sample") != "setup", forKey: "hasFinishedSetup")
 
+      if UserDefaults.standard.string(forKey: "sample") == "apple" { defaults.set("apple", forKey: "homeProvider") }
+
       let persona = Persona(folder: .temporaryDirectory.appending(path: "SampleAgent"))
       try? persona.save("- The cat is called Tom.", as: .memory)
 
@@ -99,12 +101,15 @@
       model.todos.add("Записаться к стоматологу", on: day(5))
       model.todos.add("Разобрать фотографии", on: nil)
 
-      if let done = model.todos.add("Полить цветы", on: day(0)) { model.todos.setDone(done, true) }
+      for text in ["Полить цветы", "Заказать корм коту"] {
+        if let done = model.todos.add(text, on: day(0)) { model.todos.setDone(done, true) }
+      }
 
       if UserDefaults.standard.string(forKey: "sample") == "reminders" {
         Task {
           await model.alerts.addReminder("Выключить духовку", at: .now.addingTimeInterval(1))
           await model.alerts.addReminder("Позвонить в банк", at: .now.addingTimeInterval(7_200))
+          await model.alerts.addReminder("Отправить счета", at: .now, every: .monthEnd)
           await model.alerts.addReminder("Полить цветы на балконе", at: .now.addingTimeInterval(100_000))
         }
       }

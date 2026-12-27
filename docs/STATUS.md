@@ -16,6 +16,9 @@ Last update: 27.12.2026.
 | 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The nearest place by location was checked on the simulator |
 | Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |
 | Prices, timers, reminders, to-do list | Built. Tasks and reminders are local (SwiftData) since the evening of 27.12.2026; the list on GitHub and Apple's Reminders are gone. Typed questions on the phone chose the right tools. Not checked: the bell aloud, the alarm of the phone, a tap on a reminder on the phone |
+| Repeated reminders | Built on the evening of 27.12.2026. Typed questions on the phone set the 13th, the last day of the month, every second Wednesday and weekdays right |
+| Claude | Built, never run with a real key: tested with a made-up server, and the answer to a wrong key was seen. The owner makes the key |
+| Apple Home | Built, never run with real accessories. The way from the question to the device was tried on the phone with a made-up home (`-lab apple`). The owner has to choose it and allow the access |
 | Background | Built, measured on the phone with Settings in front. Not checked: hours in the background, a real phone call, the locked screen |
 | Theme by daylight | Built, checked on the simulator |
 | iPad and iPhone Duo | Built, checked on the simulator only: every screen, both directions, half folded |
@@ -29,11 +32,12 @@ Last update: 27.12.2026.
 
 1. Interrupting by voice while she speaks: experiment 1 under "Full duplex" in `IDEAS.md`. The single engine it needs is there now.
 2. Smart Turn, the end of a sentence: experiment 2. Needs a download of 17 MB, ask the owner first.
-3. Claude as a second provider, if the owner wants it. It needs an API key of the Claude Console, a Claude plan cannot be used from another app.
 
 ## What is left to check by hand
 
 0. Loudness and the volume buttons, a phone call while she listens, an hour with another app open, a reminder that comes while the phone is locked.
+- Claude: key, an answer, a command at home, a question handed to an Expert of the other company, web search.
+- Apple Home: the question of the system, a lamp, a room, a scene, a lock with its "yes", a reading; the answer while another app is open.
 1. English: recognition, "Hey Mia", answers, one-word confirmations.
 2. «Эй, Мия» from across the room (5 m, normal voice), then with the TV on. Count false triggers.
 3. Opening and closing the garage by voice.

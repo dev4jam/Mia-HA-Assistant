@@ -3,7 +3,7 @@ import Observation
 
 /// The connection to Home Assistant: its tools and the names of the devices.
 @Observable
-final class HomeAssistant {
+final class HomeAssistant: HomeProvider {
   enum State: Equatable {
     case notSet
     case connecting
@@ -38,6 +38,25 @@ final class HomeAssistant {
     self.session = session
   }
 
+  // MARK: - HomeProvider
+
+  let id = "homeAssistant"
+  let title = "Home Assistant"
+
+  var prompt: String { devices.isEmpty ? "" : "Devices as names | kind | room:\n" + devices }
+
+  var hints: [String] {
+    devices.split(separator: "\n").flatMap { line in
+      line.prefix { $0 != "|" }.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+    }.filter { !$0.isEmpty }
+  }
+
+  func start() { Task { await refresh() } }
+
+  func stop() {}
+
+  func refresh() async { await refresh(force: false) }
+
   // MARK: - Interface
 
   /// Tries the address and the token, and keeps them only when they work.
@@ -61,7 +80,7 @@ final class HomeAssistant {
   }
 
   /// Connects with the saved address when there is one and the last answer is old.
-  func refresh(force: Bool = false) async {
+  func refresh(force: Bool) async {
     guard state != .connecting, let base = Self.base(from: address), let token = savedToken else { return }
 
     if !force, case .ready = state, Date.now.timeIntervalSince(lastLoad) < Self.freshness { return }

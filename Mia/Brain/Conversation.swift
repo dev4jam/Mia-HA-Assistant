@@ -8,6 +8,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
   let role: ChatTurn.Role
   var text: String
   var status: Status
+  /// The text without what must stay on the phone. `nil` when all of it may be sent.
+  var shared: String?
 
   init(id: UUID = UUID(), role: ChatTurn.Role, text: String = "", status: Status = .done) {
     self.id = id
@@ -15,17 +17,41 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     self.text = text
     self.status = status
   }
+
+  mutating func add(_ piece: String) {
+    if let shared { self.shared = shared + piece }
+
+    text += piece
+  }
+
+  /// `instead` is what a model reads in this place. With nothing there it would take the question for an open one and
+  /// do it again.
+  mutating func add(secret: String, instead: String) {
+    shared = (shared ?? text) + instead
+    text += secret
+  }
+
+  /// What a model may see.
+  var forModel: String { shared ?? text }
 }
 
 /// The current conversation and the request that is running in it.
 @Observable
 final class Conversation {
+  /// What stays the same for a model from its first request to its answer. Claude checks this.
+  private struct Frame {
+    let model: Model
+    let instructions: Instructions.Parts
+    let groups: [ToolGroup]
+  }
+
   /// What one answer has collected so far.
   private struct Run {
     var role: ModelRole
     var model = "-"
     var input: [InputItem]
     var actions: [String] = []
+    var frame: Frame?
   }
 
   // MARK: - Properties
@@ -33,13 +59,13 @@ final class Conversation {
   private(set) var messages: [ChatMessage]
   private(set) var isAnswering = false
 
-  @ObservationIgnored private let client: ResponsesClient
+  @ObservationIgnored private let client: any ModelClient
   @ObservationIgnored private let settings: AppSettings
   @ObservationIgnored private let log: RequestLog
   @ObservationIgnored private let persona: Persona
   @ObservationIgnored private let speaker: Speaking
   @ObservationIgnored private let tools: ToolRunner
-  @ObservationIgnored private let home: HomeAssistant
+  @ObservationIgnored private let home: HomeService
   @ObservationIgnored private let alerts: () -> String
   @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -51,8 +77,8 @@ final class Conversation {
   // MARK: - Initialization
 
   init(
-    client: ResponsesClient, settings: AppSettings, log: RequestLog, persona: Persona, speaker: Speaking,
-    tools: ToolRunner, home: HomeAssistant, alerts: @escaping () -> String = { "" },
+    client: any ModelClient, settings: AppSettings, log: RequestLog, persona: Persona, speaker: Speaking,
+    tools: ToolRunner, home: HomeService, alerts: @escaping () -> String = { "" },
     messages: [ChatMessage] = []
   ) {
     self.client = client
@@ -108,7 +134,7 @@ final class Conversation {
       .filter { !$0.text.isEmpty }
       .suffix(historyLimit)
       .drop { $0.role == .assistant }
-      .map { ChatTurn(role: $0.role, content: $0.text) }
+      .map { ChatTurn(role: $0.role, content: $0.forModel) }
   }
 
   // MARK: - Private
@@ -123,15 +149,22 @@ final class Conversation {
     if isSpoken { speaker.begin(settings.language) }
 
     do {
-      let say = { (piece: String) in
-        if firstText == nil { firstText = start.duration(to: clock.now) }
-
-        if isSpoken { self.speaker.add(piece) }
-
+      let put = { (change: (inout ChatMessage) -> Void) in
         self.update(answerID) {
-          $0.text += piece
+          change(&$0)
           $0.status = .writing
         }
+      }
+      let say = { (piece: String) in
+        if firstText == nil { firstText = start.duration(to: clock.now) }
+        if isSpoken { self.speaker.add(piece) }
+        put { $0.add(piece) }
+      }
+      let whisper = { (secret: String) in
+        if firstText == nil { firstText = start.duration(to: clock.now) }
+        if isSpoken { self.speaker.add(secret) }
+        let instead = Strings.Speech(self.settings.language).appleShared + " "
+        put { $0.add(secret: secret, instead: instead) }
       }
       var isComplete = false
 
@@ -139,16 +172,17 @@ final class Conversation {
         run.input.append(.message(ChatTurn(role: .user, content: answer.output)))
         run.actions += [answer.action].compactMap(\.self)
 
-        if let confirmation = answer.confirmation {
-          say(confirmation)
-          isComplete = true
-        }
+        if let secret = answer.secret { whisper(secret) }
+
+        if let confirmation = answer.confirmation { say(confirmation) }
+
+        isComplete = answer.confirmation != nil || (answer.secret != nil && Consent.isAll(of: text))
       }
 
       if !isComplete { await home.refresh() }
 
       for _ in 0..<Self.maxRounds where !isComplete {
-        isComplete = try await round(&run, models: models, onText: say) {
+        isComplete = try await round(&run, models: models, onText: say, onSecret: whisper) {
           if isSpoken { speaker.add(Strings.Speech(settings.language).filler + " ") }
         }
       }
@@ -170,33 +204,33 @@ final class Conversation {
 
   /// One answer of a model and the tools it asks for. Returns `true` when nothing is left to do.
   private func round(
-    _ run: inout Run, models: [Model], onText: (String) -> Void, onExpert: () -> Void
+    _ run: inout Run, models: [Model], onText: (String) -> Void, onSecret: (String) -> Void,
+    onExpert: () -> Void
   ) async throws -> Bool {
-    guard let model = run.role.model(chosen: settings.model(for: run.role), in: models) else {
-      throw BrainError.noModel
-    }
-
-    run.model = model.displayName
-    let groups = run.role == .expert ? tools.groups.map(Self.withoutExpert) : tools.groups
-    let request = ModelRequest(
-      model: model.slug,
-      instructions: Instructions.text(
-        persona: persona.prompt, manner: settings.manner, devices: home.devices, alerts: alerts(),
-        language: settings.language, now: .now),
-      input: run.input,
-      tools: RequestTools.json(groups.filter { !$0.tools.isEmpty }, hasWebSearch: settings.usesWebSearch),
-      effort: settings.effort(for: run.role))
-    let calls = try await client.answer(request, onText: onText)
+    let frame = try run.frame ?? frame(for: run.role, models)
+    run.frame = frame
+    run.model = frame.model.displayName
+    let reply = try await client.answer(
+      Question(
+        model: frame.model, instructions: frame.instructions, input: run.input, groups: frame.groups,
+        hasWebSearch: settings.usesWebSearch, effort: settings.effort(for: run.role)),
+      onText: onText)
+    let calls = reply.calls
 
     if run.role == .fast, calls.contains(where: { $0.name == ExpertTool.name }) {
       run.role = .expert
+      run.frame = nil
+      run.input.removeAll(where: \.isThought)
       onExpert()
 
       return false
     }
 
+    if !reply.blocks.isEmpty { run.input.append(.thought(model: frame.model.slug, blocks: reply.blocks)) }
+
     var confirmations: [String] = []
-    var needsAnswer = false
+    var secrets: [String] = []
+    var needsAnswer = reply.isPaused
 
     for call in calls {
       try Task.checkCancellation()
@@ -204,19 +238,36 @@ final class Conversation {
       run.input += [.call(call), .output(id: call.id, text: result.output)]
       run.actions += [result.action].compactMap(\.self)
 
-      if let confirmation = result.confirmation {
+      if let secret = result.secret {
+        if !secrets.contains(secret) { secrets.append(secret) }
+      } else if let confirmation = result.confirmation {
         if !confirmations.contains(confirmation) { confirmations.append(confirmation) }
       } else {
         needsAnswer = true
       }
     }
 
+    if !secrets.isEmpty { onSecret(secrets.joined(separator: " ") + (needsAnswer ? " " : "")) }
+
     if needsAnswer { return false }
 
     // Everything has worked, and the model has already said how to put it.
-    if !confirmations.isEmpty { onText(confirmations.joined(separator: " ")) }
+    if !confirmations.isEmpty { onText((secrets.isEmpty ? "" : " ") + confirmations.joined(separator: " ")) }
 
     return true
+  }
+
+  private func frame(for role: ModelRole, _ models: [Model]) throws(BrainError) -> Frame {
+    guard let model = role.model(chosen: settings.model(for: role), in: models) else { throw .noModel }
+
+    let groups = role == .expert ? tools.groups.map(Self.withoutExpert) : tools.groups
+
+    return Frame(
+      model: model,
+      instructions: Instructions.parts(
+        persona: persona.prompt, manner: settings.manner, home: home.prompt, alerts: alerts(),
+        language: settings.language, now: .now),
+      groups: groups.filter { !$0.tools.isEmpty })
   }
 
   private nonisolated static func withoutExpert(_ group: ToolGroup) -> ToolGroup {

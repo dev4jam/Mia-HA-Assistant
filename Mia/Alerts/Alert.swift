@@ -14,6 +14,8 @@ nonisolated struct Alert: Codable, Equatable, Identifiable, Sendable {
   /// What it is for, in the language of the conversation.
   var text: String
   var date: Date
+  /// Only a reminder has one.
+  var repeats: Repeat?
 
   var isTimer: Bool { if case .timer = kind { true } else { false } }
 
@@ -44,6 +46,7 @@ nonisolated enum AlertText {
           + "\(Alert.clock(alert.date.timeIntervalSince(now))) left"
       case .reminder:
         "\(alert.number) | reminder | \(alert.text) | \(time(alert.date, timeZone))"
+          + (alert.repeats.map { " | repeats \($0.rule.rawValue)" } ?? "")
       }
     }
 

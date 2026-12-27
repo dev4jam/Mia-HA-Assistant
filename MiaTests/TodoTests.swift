@@ -45,7 +45,23 @@ struct TodoTests {
     #expect(texts(list, .today) == ["post"] && texts(list, .tomorrow).isEmpty)
   }
 
-  @Test func whatIsDoneStaysForTheRestOfTheDay() throws {
+  /// The order of the owner's own plan, and nothing that is done ever goes away.
+  @Test func whatIsDoneStaysTheLatestFirst() throws {
+    #expect(TodoSection.allCases == [.later, .tomorrow, .today, .done])
+
+    let list = list()
+
+    for (index, text) in ["milk", "post", "call"].enumerated() {
+      clock.now = day(index == 0 ? 0 : 1)
+      try list.setDone(#require(list.add(text, on: nil)), true)
+    }
+
+    clock.now = day(400)
+    #expect(texts(list, .done) == ["call", "post", "milk"])
+    #expect(TodoText.list(list).contains("done, the latest first: \n- call ("))
+  }
+
+  @Test func whatIsDoneCanBeOpenedAgain() throws {
     let list = list()
     let todo = try #require(list.add("milk", on: day(0)))
     list.setDone(todo, true)
@@ -54,9 +70,6 @@ struct TodoTests {
     list.setDone(todo, false)
     #expect(texts(list, .today) == ["milk"])
 
-    list.setDone(todo, true)
-    clock.now = day(1)
-    #expect(TodoSection.allCases.allSatisfy { texts(list, $0).isEmpty })
   }
 
   @Test func survivesARestart() throws {

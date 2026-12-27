@@ -139,7 +139,7 @@ struct ToolRequestTests {
 
 struct InstructionsTests {
   @Test func tellsAboutTheHome() {
-    let with = Instructions.text(persona: "", devices: "Lamp | light", language: .russian, now: .now)
+    let with = Instructions.text(persona: "", home: "Lamp | light", language: .russian, now: .now)
     let without = Instructions.text(persona: "", language: .russian, now: .now)
 
     #expect(with.contains("Lamp | light") && !with.contains(Instructions.noHome))

@@ -48,16 +48,16 @@ struct RemindersView: View {
     }
     .sheet(isPresented: $isAdding) {
       ItemEditor(Strings.Reminders.new, prompt: Strings.Reminders.text, timing: .moment, date: suggestion) {
-        text, date in
-        Task { await model.alerts.addReminder(text, at: date ?? suggestion) }
+        text, date, rule in
+        Task { await model.alerts.addReminder(text, at: date ?? suggestion, every: rule) }
       }
     }
     .sheet(item: $opened) { alert in
       ItemEditor(
         Strings.Reminders.one, prompt: Strings.Reminders.text, timing: .moment, text: alert.text,
-        date: alert.date > .now ? alert.date : suggestion
-      ) { text, date in
-        Task { await model.alerts.change(alert.id, text: text, date: date ?? alert.date) }
+        date: alert.date > .now ? alert.date : suggestion, rule: alert.repeats?.rule
+      ) { text, date, rule in
+        Task { await model.alerts.change(alert.id, text: text, date: date ?? alert.date, every: rule) }
       } onDelete: {
         model.alerts.remove(alert.id)
       }
@@ -66,9 +66,12 @@ struct RemindersView: View {
 
   private func row(_ alert: Alert, onMark: (() -> Void)?) -> some View {
     ListRow(
-      text: alert.text, detail: Self.time.string(from: alert.date), markTitle: Strings.Reminders.tick, onMark: onMark
+      text: alert.text,
+      detail: [Self.time.string(from: alert.date), alert.repeats?.rule.title].compactMap(\.self).joined(
+        separator: " · "),
+      markTitle: Strings.Reminders.tick, onMark: onMark
     ) {
-      opened = alert
+      opened = model.alerts.editable(alert)
     }
   }
 

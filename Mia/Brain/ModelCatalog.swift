@@ -1,9 +1,14 @@
 import Foundation
 
+nonisolated enum Provider: Sendable { case openAI, claude }
+
 nonisolated struct Model: Decodable, Equatable, Identifiable, Sendable {
   let slug: String
   let displayName: String
   let visibility: String?
+  var provider = Provider.openAI
+  /// Older Claude models cannot be told how much to think.
+  var hasEffort = true
 
   var id: String { slug }
 

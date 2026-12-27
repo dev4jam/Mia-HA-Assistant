@@ -45,6 +45,10 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Mia/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: Mia/Mia.entitlements
+      properties:
+        com.apple.developer.homekit: true
     info:
       path: Mia/Info.plist
       properties:
@@ -68,6 +72,7 @@ targets:
         NSSupportsLiveActivities: true
         NSLocalNetworkUsageDescription: Mia talks to Home Assistant in your home network.
         NSLocationWhenInUseUsageDescription: Mia finds the weather forecast nearest to you. The coordinates stay on this device.
+        NSHomeKitUsageDescription: Mia controls the devices of Apple Home. Their names and states stay on this device.
         NSAlarmKitUsageDescription: Timers ring even when Mia is closed or the device is silent.
         NSBonjourServices: [_mia-check._tcp]
         NSAppTransportSecurity:

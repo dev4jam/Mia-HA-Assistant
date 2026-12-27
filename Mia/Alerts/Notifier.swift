@@ -27,15 +27,29 @@ final class Notifier {
     isAllowed = status == .authorized || status == .provisional
   }
 
+  /// One that repeats is planned some times ahead, for a time when the app is not running. The system has no rule for the
+  /// last day of a month, and it keeps 64 notifications at most.
   func schedule(_ alert: Alert) async {
     await refresh()
-    let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: alert.date)
     let content = content(of: alert)
     content.sound = .default
-    try? await center.add(
-      UNNotificationRequest(
-        identifier: alert.id.uuidString, content: content,
-        trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+    await add(content, id: alert.id.uuidString, at: alert.date)
+
+    guard let repeats = alert.repeats else { return }
+
+    var date = alert.date
+
+    for id in Self.ahead(repeats.series) {
+      guard let next = repeats.next(after: date) else { return }
+
+      date = next
+      await add(content, id: id, at: next)
+    }
+  }
+
+  func stop(_ series: UUID) {
+    center.removePendingNotificationRequests(withIdentifiers: Self.ahead(series))
+    center.removeDeliveredNotifications(withIdentifiers: Self.ahead(series))
   }
 
   func remove(_ id: UUID) {
@@ -63,6 +77,15 @@ final class Notifier {
   }
 
   // MARK: - Private
+
+  private static func ahead(_ series: UUID) -> [String] { (1...7).map { "\(series.uuidString)-\($0)" } }
+
+  private func add(_ content: UNNotificationContent, id: String, at date: Date) async {
+    let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+    try? await center.add(
+      UNNotificationRequest(
+        identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+  }
 
   private func show(_ content: UNNotificationContent, id: String) {
     guard UIApplication.shared.applicationState != .active else { return }

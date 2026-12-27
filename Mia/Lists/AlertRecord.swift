@@ -10,6 +10,10 @@ final class AlertRecord {
   var length: Double?
   var text: String
   var date: Date
+  /// Only a reminder that comes back has these three.
+  var rule: String?
+  var anchor: Date?
+  var series: UUID?
 
   init(_ alert: Alert) {
     id = alert.id
@@ -17,10 +21,26 @@ final class AlertRecord {
     length = if case .timer(let length) = alert.kind { length } else { nil }
     text = alert.text
     date = alert.date
+    update(alert)
+  }
+
+  func update(_ alert: Alert) {
+    text = alert.text
+    date = alert.date
+    number = alert.number
+    rule = alert.repeats?.rule.rawValue
+    anchor = alert.repeats?.anchor
+    series = alert.repeats?.series
   }
 
   var alert: Alert {
-    Alert(id: id, number: number, kind: length.map(Alert.Kind.timer) ?? .reminder, text: text, date: date)
+    var alert = Alert(id: id, number: number, kind: length.map(Alert.Kind.timer) ?? .reminder, text: text, date: date)
+
+    if let rule = rule.flatMap(Repeat.Rule.init), let anchor, let series {
+      alert.repeats = Repeat(rule: rule, anchor: anchor, series: series)
+    }
+
+    return alert
   }
 }
 
@@ -39,9 +59,7 @@ final class AlertBook {
 
     for alert in alerts {
       if let record = old.removeValue(forKey: alert.id) {
-        record.text = alert.text
-        record.date = alert.date
-        record.number = alert.number
+        record.update(alert)
       } else {
         context.insert(AlertRecord(alert))
       }

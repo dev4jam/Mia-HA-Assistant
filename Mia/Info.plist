@@ -33,6 +33,8 @@
 	<array>
 		<string>_mia-check._tcp</string>
 	</array>
+	<key>NSHomeKitUsageDescription</key>
+	<string>Mia controls the devices of Apple Home. Their names and states stay on this device.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Mia talks to Home Assistant in your home network.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

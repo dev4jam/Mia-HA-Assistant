@@ -19,6 +19,7 @@
       case "far": await far(model)
       case "tempo": await tempo(model)
       case "wakes": await wakes(model)
+      case "speeches": await speeches(model)
       case "bell": await bell(model)
       case "cue": await cue(model)
       case "background": await background(model)
@@ -741,13 +742,43 @@
       return (try? await reading.value) ?? ["error", ""]
     }
 
+    /// What was read for `-lab speech`, phrase by phrase, by the recognition of the phone in both languages.
+    private static func speeches(_ model: AppModel) async {
+      try? await Task.sleep(for: .seconds(4))
+
+      guard let file = try? AVAudioFile(forReading: WakeTest.Take.speech.file),
+        let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+        (try? file.read(into: buffer)) != nil, let data = buffer.floatChannelData?[0]
+      else { return write(["error": "no recording", "finished": true], to: "speeches") }
+
+      let rate = file.processingFormat.sampleRate
+      let samples = Array(UnsafeBufferPointer(start: data, count: Int(buffer.frameLength)))
+      let slot = Int(WakeTest.speechSlot * rate)
+      var rows: [[String: Any]] = []
+
+      for start in stride(from: 0, to: samples.count - slot / 2, by: slot) {
+        let piece = Array(samples[start..<min(start + slot, samples.count)])
+        var row: [String: Any] = [:]
+
+        for language in ConversationLanguage.allCases {
+          let lines = await heard(piece, rate, language, hints: Hints.all(language, home: model.home.hints))
+          row[language.rawValue] = lines.filter { $0.contains(" final") }
+        }
+
+        rows.append(row)
+        write(["rows": rows], to: "speeches")
+      }
+
+      write(["rows": rows, "finished": true], to: "speeches")
+    }
+
     /// What was said for `-lab wake`, played to the recognition in one piece like the sound of a room.
     private static func wakes(_ model: AppModel) async {
       // The names of the devices belong to what the recognizer expects in real use.
       try? await Task.sleep(for: .seconds(4))
       var result: [String: Any] = [:]
 
-      for take in WakeTest.Take.allCases {
+      for take in [WakeTest.Take.call, .plain] {
         guard let file = try? AVAudioFile(forReading: take.file),
           let buffer = AVAudioPCMBuffer(
             pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),

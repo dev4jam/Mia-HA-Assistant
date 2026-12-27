@@ -6,14 +6,16 @@
 
   /// The owner says «Эй, Мия» twenty times: first through the microphone as Mia uses it now, then as it was before.
   /// Started with `-lab wake`. The files stay in `Documents/wake`, `-lab wakes` measures them.
+  /// With `-lab speech` the lines of `Documents/speech.txt` are read once, for comparing recognizers.
   struct WakeTestView: View {
-    @State private var test = WakeTest()
+    @State private var test = WakeTest(
+      isSpeech: UserDefaults.standard.string(forKey: "lab") == "speech")
 
     var body: some View {
       VStack(spacing: 32) {
         Text(verbatim: test.title)
           .font(.system(size: 56, weight: .bold))
-          .minimumScaleFactor(0.5)
+          .minimumScaleFactor(0.4)
           .id(test.title)
 
         Text(verbatim: test.detail)
@@ -44,13 +46,16 @@
       case call
       /// The microphone at the bottom without any processing, as it was until the evening of 27.12.2026.
       case plain
+      /// Other phrases, with the processing of a call.
+      case speech
 
       var file: URL { .documentsDirectory.appending(path: "wake/\(rawValue).caf") }
     }
 
-    static let count = 10
+    private let phrases: [String]
+    private let takes: [Take]
     /// Seconds for one phrase.
-    static let slot = 4.0
+    private let slot: Double
 
     private(set) var title = "Проверка «Эй, Мия»"
     private(set) var detail = """
@@ -60,6 +65,28 @@
     private(set) var isRunning = false
     private(set) var isDone = false
     private(set) var isSpeaking = false
+
+    init(isSpeech: Bool) {
+      guard isSpeech else {
+        phrases = (0..<10).map { $0.isMultiple(of: 2) ? "Эй, Мия" : "Эй, Мия, какая сегодня погода?" }
+        takes = [.call, .plain]
+        slot = 4
+
+        return
+      }
+
+      let text = try? String(contentsOf: .documentsDirectory.appending(path: "speech.txt"), encoding: .utf8)
+      phrases = (text ?? "").split(separator: "\n").map(String.init)
+      takes = [.speech]
+      slot = Self.speechSlot
+      title = "Проверка распознавания"
+      detail = """
+        Нажми «Начать» и отойди туда, откуда обычно говоришь с Мией. Есть 8 секунд. Когда экран станет цветным, прочитай \
+        фразу обычным голосом. Всего \(phrases.count) фраз, две минуты.
+        """
+    }
+
+    static let speechSlot = 7.0
 
     func run() async {
       isRunning = true
@@ -76,8 +103,8 @@
         try? await Task.sleep(for: .seconds(1))
       }
 
-      for (number, take) in Take.allCases.enumerated() {
-        do { try await record(take, after: number * Self.count) } catch {
+      for (number, take) in takes.enumerated() {
+        do { try await record(take, after: number * phrases.count) } catch {
           return (title, detail) = ("Не получилось", "\(error)")
         }
       }
@@ -89,11 +116,11 @@
     private func record(_ take: Take, after said: Int) async throws {
       let session = AVAudioSession.sharedInstance()
       try session.setCategory(
-        .playAndRecord, mode: take == .call ? .voiceChat : .default, options: [.defaultToSpeaker, .mixWithOthers])
+        .playAndRecord, mode: take == .plain ? .default : .voiceChat, options: [.defaultToSpeaker, .mixWithOthers])
       try session.setActive(true)
       let engine = AVAudioEngine()
 
-      if take == .call { try engine.inputNode.setVoiceProcessingEnabled(true) }
+      if take != .plain { try engine.inputNode.setVoiceProcessingEnabled(true) }
 
       let format = engine.inputNode.outputFormat(forBus: 0)
       let store = Store()
@@ -116,14 +143,12 @@
       store.start()
       let start = ContinuousClock.now
 
-      for index in 0..<Self.count {
-        (title, detail) = (
-          index.isMultiple(of: 2) ? "Эй, Мия" : "Эй, Мия, какая сегодня погода?", "\(said + index + 1) из 20"
-        )
+      for (index, phrase) in phrases.enumerated() {
+        (title, detail) = (phrase, "\(said + index + 1) из \(takes.count * phrases.count)")
         isSpeaking = true
-        try await Task.sleep(until: start + .seconds((Double(index) + 0.8) * Self.slot), clock: .continuous)
+        try await Task.sleep(until: start + .seconds((Double(index) + 0.85) * slot), clock: .continuous)
         isSpeaking = false
-        try await Task.sleep(until: start + .seconds(Double(index + 1) * Self.slot), clock: .continuous)
+        try await Task.sleep(until: start + .seconds(Double(index + 1) * slot), clock: .continuous)
       }
 
       try await Task.sleep(for: .milliseconds(500))

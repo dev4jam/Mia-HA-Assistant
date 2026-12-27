@@ -9,7 +9,7 @@ struct MiaApp: App {
       #if DEBUG
         if UserDefaults.standard.string(forKey: "sample") == "dials" {
           DialSamples()
-        } else if UserDefaults.standard.string(forKey: "lab") == "wake" {
+        } else if ["wake", "speech"].contains(UserDefaults.standard.string(forKey: "lab") ?? "") {
           WakeTestView()
         } else {
           root

@@ -25,7 +25,7 @@ Last update: 28.12.2026.
 | Sound | One engine for microphone and voice, in the mode of a loudspeaker call. The owner compared seven ways by ear and chose this one. The other microphone setups and the microphone test are gone. To be tried by voice from across the room |
 | English and Russian UI | Built, the screens were looked at in Russian on the simulator |
 | Requests without the part that matters | "Create a task for today" with a pause was cut off, and the model made up a task. Since 28.12.2026 (`OpenRequest`): Mia waits 2.5 s instead of 1.1 s for the rest, asks for what is missing at once and without a model, refuses made-up texts, says the task that was written down, and changes it when it is corrected. Checked with typed questions on the phone, not yet by voice |
-| Recognition of commands | Apple's recognition on the phone writes «удали все» as «удалили все» (2 of 10 phrases of the app's own voice), and tasks were ticked off instead of deleted. Such starts are put right now (`Misheard`). Tasks are deleted and ticked off several at once or by day, and the answer names them. A better recognizer for finished phrases is being looked at: GigaAM |
+| Recognition of commands | Apple's recognition on the phone writes «удали все» as «удалили все» (2 of 10 phrases of the app's own voice), and tasks were ticked off instead of deleted. Such starts are put right now (`Misheard`). Tasks are deleted and ticked off several at once or by day, and the answer names them. GigaAM v4 (Russian and English, MIT, 253 MB as int8 ONNX) was compared on 16 phrases read by the owner, see below |
 | Dialogs for debugging | Debug builds keep the latest 100 dialogs in `Documents/dialog.json` on the phone, with what the tools were asked. Release builds do not |
 | Sound after the trigger | The owner found the first one harsh and ringing. Since 28.12.2026 two soft notes going up, nearly pure tones, chosen by the owner out of three |
 | Speed of the voice | 20 % faster than the voice speaks by itself, at the same height (`Tempo`). On the phone the recognition read 7 of 7 sentences the same before and after. Not yet judged by ear |
@@ -120,3 +120,15 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 - `-lab network` tries the addresses in `LAB_HOSTS` and shows the networks of the phone. Use it when the home does not connect.
 - `-lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.
 - Deleting the app from the phone loses its settings and may mean a new sign-in.
+
+### GigaAM v4 and the recognition of the phone, 28.12.2026
+
+16 phrases read once by the owner in one room through the processing of a call (`-lab speech`, `-lab speeches`). GigaAM ran on the Mac.
+
+| Phrases | Phone, Russian | Phone, English | GigaAM v4, one model |
+|---|---|---|---|
+| 9 Russian | 8 right, 1 wrong ending | none | 6 right, 3 with a wrong form or small word |
+| 5 English | none | 5 right | 5 right |
+| 2 mixed | meaning of 1 | none | meaning of both |
+
+GigaAM needs up to 0.07 s for a slot of 7 s and about 450 MB of memory on the Mac. Not measured on the phone.

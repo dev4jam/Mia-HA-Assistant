@@ -411,7 +411,7 @@ struct TalkBar: View {
     let layout = isVertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
 
     layout {
-      button(Strings.Talk.chat, "keyboard", .chat)
+      button(Strings.Talk.chat, "bubble.left.and.bubble.right", .chat)
 
       Spacer(minLength: Spacing.xs)
 

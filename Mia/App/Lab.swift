@@ -17,6 +17,7 @@
       case "network": await network()
       case "microphone": await microphone()
       case "far": await far(model)
+      case "tempo": await tempo(model)
       case "wakes": await wakes(model)
       case "bell": await bell(model)
       case "cue": await cue(model)
@@ -815,6 +816,60 @@
       await recognizer.finish()
 
       return (try? await reading.value) ?? ["error"]
+    }
+
+    /// Says sentences without a sound, as the voice speaks and faster, and reads both back. The files of the last one
+    /// stay in `Documents/tempo`.
+    private static func tempo(_ model: AppModel) async {
+      guard let directory = model.voices.directory(of: "full") ?? model.voices.directory(of: "mini") else { return }
+
+      let voice = PokkaVoice()
+      try? await voice.open(directory)
+      let folder = URL.documentsDirectory.appending(path: "tempo")
+      try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      var rows: [[String: Any]] = []
+
+      for text in [
+        "Свет на кухне включила.", "Включила.", "Выключила.", "Поставила.", "Телевизор я выключила.",
+        "Гараж закрыт, а стиральная машина закончила десять минут назад.",
+        "Сейчас двадцать два градуса, днём будет до тридцати одного, дождь маловероятен.",
+      ] {
+        let (audio, continuation) = AsyncStream.makeStream(of: [Float].self)
+        _ = try? await voice.speak(text, language: .russian) { continuation.yield($0) }
+        continuation.finish()
+        var plain: [Float] = []
+        var fast: [Float] = []
+        var tempo = Tempo(rate: 1.1)
+        var work = 0.0
+
+        for await piece in audio {
+          let start = ContinuousClock.now
+          plain += piece
+          fast += tempo.add(piece)
+          work += seconds(start.duration(to: .now))
+        }
+
+        fast += tempo.finish()
+        // Without a pause the recognition loses last syllables by itself.
+        let pause = [Float](repeating: 0, count: 14_400)
+        rows.append([
+          "text": text, "plain seconds": Double(plain.count) / PokkaVoice.sampleRate,
+          "fast seconds": Double(fast.count) / PokkaVoice.sampleRate, "work": work,
+          "plain": await called(pause + plain + pause, isTrained: false),
+          "fast": await called(pause + fast + pause, isTrained: false),
+        ])
+
+        for (name, samples) in [("plain", plain), ("fast", fast)] {
+          guard let buffer = SoundConverter.buffer(samples, rate: PokkaVoice.sampleRate) else { continue }
+
+          let file = folder.appending(path: "\(name).caf")
+          try? AVAudioFile(forWriting: file, settings: buffer.format.settings).write(from: buffer)
+        }
+
+        write(["rows": rows], to: "tempo")
+      }
+
+      write(["rows": rows, "finished": true], to: "tempo")
     }
 
     /// Reads the real permissions. Asks only for the local network, everything else stays as it is.

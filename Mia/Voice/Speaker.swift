@@ -120,6 +120,9 @@ final class Speaker: Speaking {
 
   // MARK: - Private
 
+  /// The owner found the voice a little slow.
+  private static let tempo = 1.1
+
   private func say(_ stream: AsyncStream<String>, language: ConversationLanguage, signal: PokkaVoice.StopSignal) async {
     for await sentence in stream {
       guard !signal.isOn else { return }
@@ -130,7 +133,7 @@ final class Speaker: Speaking {
 
       guard !signal.isOn, (try? player.start()) != nil else { return }
 
-      for await samples in system.speak(sentence, language: language) where !signal.isOn { player.play(samples) }
+      await play(system.speak(sentence, language: language), signal)
     }
 
     guard !signal.isOn else { return }
@@ -156,9 +159,22 @@ final class Speaker: Speaking {
       return try await voice.speak(sentence, language: language, stop: signal) { continuation.yield($0) }
     }
 
-    for await samples in audio where !signal.isOn { player.play(samples) }
+    await play(audio, signal)
 
     return (try? await generation.value) != nil
+  }
+
+  /// Plays one sentence a little faster than the voice speaks by itself.
+  private func play(_ audio: AsyncStream<[Float]>, _ signal: PokkaVoice.StopSignal) async {
+    var tempo = Tempo(rate: Self.tempo)
+
+    for await samples in audio where !signal.isOn { play(tempo.add(samples)) }
+
+    if !signal.isOn { play(tempo.finish()) }
+  }
+
+  private func play(_ samples: [Float]) {
+    if !samples.isEmpty { player.play(samples) }
   }
 
   private func voice() async -> PokkaVoice? {

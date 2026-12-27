@@ -11,14 +11,15 @@ Last update: 27.12.2026.
 | 1. Project, sign-in, typed chat | Done, checked on an iPhone |
 | 2. Voice Pokka and its download page | Done and measured on the phone. Nobody has listened to the 200 phrases or compared Full and Mini by ear |
 | 3. Ear | Built. Checked with generated speech only, not with the real microphone, a room or a TV |
-| 4. Home Assistant | Built. Reading was checked from the simulator. The phone was in another Wi-Fi network than Home Assistant and could not reach it. No device was switched |
+| 4. Home Assistant | Built. The phone reaches it: 23 tools, 76 devices. No device was switched |
 | 5. Voice screen, setup, English | Built, with the new look. Setup was not walked through on the phone |
-| 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone |
+| 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The nearest place by location was checked on the simulator |
+| Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |
 | 7. 24-hour run | The log is ready, the run has not started |
 
 ## What is left to check by hand
 
-1. On the phone: join the Wi-Fi network of Home Assistant, allow the microphone, finish setup, choose the place for the weather.
+1. On the phone: go through the permissions screen and setup.
 2. «Эй, Мия» from across the room, then with the TV on. Count false triggers.
 3. A light by voice, then the garage: it has to ask for a yes first.
 4. Full and Mini by ear. The character of the answers.
@@ -47,6 +48,8 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 - Function tools must be inside a namespace. Tool calls arrive in `response.output_item.done`.
 - `Voice/src/guard.rs` protects from extra speech: a phrase with up to 14 vowels is generated whole, its length is compared with what the text needs, and it is generated again up to 4 times.
 - The dial redraws once a second while waiting, to keep the phone cool. After 90 s without a word the screen goes dark until a word or a tap.
+- iOS does not tell the state of the local network permission. `LocalNetworkCheck` announces a Bonjour service of its own and looks for it, about 1.2 s on the phone. Its type is also in `NSBonjourServices`.
+- Nothing may ask for a permission before the permissions screen: a connection to the home alone makes the phone ask.
 - A SwiftUI `Group` without content never starts its `.task`. Use a stack.
 - The app icon is empty. The sign-in button is text only, no official logo file was found.
 - Copies of OpenAI's sign-in docs are in `build/openai-docs`. `build` is ignored by git and must never go into the app.
@@ -54,7 +57,7 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 ## Phone
 
 - `./device.sh` builds, installs and starts the app. The phone must be unlocked. With `MIA_HOME_URL` and `MIA_HOME_TOKEN` in `.env` it also connects the home and keeps trying until it works.
-- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `voice`, `ear`, `weather`, `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
+- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `voice`, `ear`, `weather`, `nearest`, `permissions`, `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
 - `-lab network` tries the addresses in `LAB_HOSTS` and shows the networks of the phone. Use it when the home does not connect.
 - `-lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.
 - Deleting the app from the phone loses its settings and may mean a new sign-in.

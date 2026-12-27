@@ -46,6 +46,7 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
 
 ## 4. Screens
 
+0. **Permissions** (first launch, before the sign-in): microphone, local network, location, one system question per tap on Continue. Nothing is required. A refused one shows a way to the Settings app. The screen comes back until it is left with Continue, and when a permission was never asked for.
 1. **Setup** (first launch), one step per page, each with a live check:
    1. Continue with ChatGPT.
    2. Pick the fast and the expert model.
@@ -174,6 +175,8 @@ Later: interrupting by voice, stock quotes, timers, more MCP servers.
 ## 9. Privacy
 
 Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the home devices with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Tokens never enter the repository or logs.
+
+The last coordinates are kept on the phone and used only to find the nearest place of the weather source. The bureau is asked for whole states and does not learn the place. OpenAI gets the name of the place inside the weather report, never the coordinates.
 
 The Russian Pokka voice comes from Google's FLEURS-R recordings (CC-BY-4.0), so the app's About page credits it.
 

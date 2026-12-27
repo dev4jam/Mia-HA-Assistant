@@ -11,7 +11,9 @@ struct RootView: View {
     @Bindable var model = model
 
     Group {
-      if isSignedIn {
+      if !model.permissions.isPassed {
+        PermissionsView(model: model.permissions)
+      } else if isSignedIn {
         if model.settings.hasFinishedSetup { TalkView() } else {
           SetupView()
             .sheet(isPresented: .constant(!model.settings.hasSeenPlanNotice)) {
@@ -23,13 +25,17 @@ struct RootView: View {
       }
     }
     .animation(.default, value: isSignedIn)
+    .animation(.default, value: model.permissions.isPassed)
     .alert(Strings.Settings.unconfirmed, isPresented: $model.isSignOutUnconfirmed) {
       Button(Strings.Settings.ok) {}
     } message: {
       Text(Strings.Settings.unconfirmedMessage)
     }
     #if DEBUG
-      .task { await model.connectHomeFromEnvironment() }
+      // Not before the permissions screen: a connection makes the phone ask for the local network.
+      .task(id: model.permissions.isPassed) {
+        if model.permissions.isPassed { await model.connectHomeFromEnvironment() }
+      }
       .task { await Lab.runIfAsked(model) }
     #endif
     .task(id: isSignedIn) {

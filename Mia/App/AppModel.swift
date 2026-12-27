@@ -5,6 +5,7 @@ import UIKit
 /// Creates the app's parts once and hands them to the views.
 @Observable
 final class AppModel {
+  let permissions: PermissionsModel
   let account: Account
   let settings: AppSettings
   let log: RequestLog
@@ -15,6 +16,7 @@ final class AppModel {
   let speaker: Speaker
   let home: HomeAssistant
   let weather: WeatherService
+  let location: LocationStore
   let ear: Ear
   let talk: Talk
   @ObservationIgnored private let runLog = RunLog()
@@ -29,8 +31,10 @@ final class AppModel {
     persona: Persona = Persona(),
     voiceFolder: URL = VoiceStore.defaultFolder,
     models: [Model] = [],
-    messages: [ChatMessage] = []
+    messages: [ChatMessage] = [],
+    gate: (any PermissionGate)? = nil
   ) {
+    permissions = PermissionsModel(gate: gate ?? SystemPermissionGate(defaults: defaults), defaults: defaults)
     account = Account(store: store, server: AuthServer(session: session))
     settings = AppSettings(defaults: defaults)
     log = RequestLog(defaults: defaults)
@@ -41,7 +45,9 @@ final class AppModel {
     speaker = Speaker(voices: voices, settings: settings)
     let home = HomeAssistant(store: store, defaults: defaults, session: session)
     self.home = home
-    weather = WeatherService(defaults: defaults, session: session) { home.connection }
+    let location = LocationStore(defaults: defaults)
+    self.location = location
+    weather = WeatherService(defaults: defaults, session: session, location: location.current) { home.connection }
     let conversation = Conversation(
       client: client, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
       messages: messages)
@@ -76,6 +82,7 @@ final class AppModel {
     if isOn {
       talk.start()
       runLog.start(talk)
+      location.refresh()
       Task {
         await home.refresh()
         await speaker.prepare()

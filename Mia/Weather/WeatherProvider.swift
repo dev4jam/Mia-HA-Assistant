@@ -17,6 +17,8 @@ nonisolated struct WeatherPlace: Codable, Equatable, Hashable, Identifiable, Sen
   let name: String
   /// State or country, to group the list and to tell places with the same name apart.
   let region: String
+  /// Lets the app find the nearest place by itself. Without it the user has to pick one.
+  var coordinate: Coordinate?
 }
 
 /// Weather in one form for every source. Celsius, millimetres, kilometres per hour.
@@ -52,8 +54,10 @@ nonisolated struct WeatherReport: Codable, Equatable, Sendable {
 }
 
 nonisolated enum WeatherError: Error, Equatable {
-  /// The user has not picked a place yet.
+  /// The user has not picked a place yet, and the location is not known.
   case noPlace
+  /// The source knows no place near the phone.
+  case tooFar
   case unreachable
   /// The source answered with something unexpected.
   case unreadable

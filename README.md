@@ -60,7 +60,7 @@ The repository holds only these starting texts. The rules for speaking aloud are
 
 ## Weather
 
-The Bureau of Meteorology of Australia is the default source, Home Assistant is the second one. Choose in Settings, Weather. The Bureau's free files are for personal use, not for passing on or for commercial use.
+The Bureau of Meteorology of Australia is the default source, Home Assistant is the second one. Choose in Settings, Weather. The place nearest to the phone is used, or one you pick; the coordinates stay on the phone. The Bureau's free files are for personal use, not for passing on or for commercial use.
 
 To add your own source, give `docs/weather-providers.md` to your AI assistant and name the service.
 

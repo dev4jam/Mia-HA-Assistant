@@ -27,8 +27,14 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_mia-check._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Mia talks to Home Assistant in your home network.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Mia finds the weather forecast nearest to you. The coordinates stay on this phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Mia listens for «Эй, Мия» or "Hey Mia" and recognizes speech on this phone.</string>
 	<key>UILaunchScreen</key>

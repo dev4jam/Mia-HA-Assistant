@@ -327,6 +327,78 @@ nonisolated enum Strings {
     static var failed: String { String(localized: "talk.failed", defaultValue: "Listening stopped. Trying again.") }
   }
 
+  enum Permissions {
+    static var title: String { String(localized: "permissions.title", defaultValue: "Before we start") }
+
+    static var subtitle: String {
+      String(
+        localized: "permissions.subtitle",
+        defaultValue: "Mia works best with these. You can change them later in the Settings app.")
+    }
+
+    static var microphone: String { String(localized: "permissions.microphone", defaultValue: "Microphone") }
+
+    static var microphoneReason: String {
+      String(
+        localized: "permissions.microphoneReason",
+        defaultValue: "To hear you. Speech is recognized on this phone.")
+    }
+
+    static var localNetwork: String { String(localized: "permissions.localNetwork", defaultValue: "Local network") }
+
+    static var localNetworkReason: String {
+      String(
+        localized: "permissions.localNetworkReason",
+        defaultValue: "To reach Home Assistant in your home.")
+    }
+
+    static var location: String { String(localized: "permissions.location", defaultValue: "Location") }
+
+    static var locationReason: String {
+      String(
+        localized: "permissions.locationReason",
+        defaultValue: "For the weather near you. The coordinates stay on this phone.")
+    }
+
+    static var hintLocation: String {
+      String(
+        localized: "permissions.hintLocation",
+        defaultValue: "Next, the phone asks about your location.")
+    }
+
+    static var hintMicrophone: String {
+      String(
+        localized: "permissions.hintMicrophone",
+        defaultValue: "Next, the phone asks about the microphone.")
+    }
+
+    static var hintLocalNetwork: String {
+      String(
+        localized: "permissions.hintLocalNetwork",
+        defaultValue: "Next, the phone asks about the local network.")
+    }
+
+    static var hintTurnedOff: String {
+      String(
+        localized: "permissions.hintTurnedOff",
+        defaultValue: "You can go on without it and allow it later in the Settings app.")
+    }
+
+    static var hintReady: String { String(localized: "permissions.hintReady", defaultValue: "All set.") }
+
+    static var notAsked: String { String(localized: "permissions.notAsked", defaultValue: "Not asked yet") }
+
+    static var allowed: String { String(localized: "permissions.allowed", defaultValue: "Allowed") }
+
+    static var notAllowed: String { String(localized: "permissions.notAllowed", defaultValue: "Not allowed") }
+
+    static var unclear: String { String(localized: "permissions.unclear", defaultValue: "Could not be checked") }
+
+    static var settings: String { String(localized: "permissions.settings", defaultValue: "Open the Settings app") }
+
+    static var proceed: String { String(localized: "permissions.proceed", defaultValue: "Continue") }
+  }
+
   enum Setup {
     static var title: String { String(localized: "setup.title", defaultValue: "Set up Mia") }
 
@@ -368,7 +440,15 @@ nonisolated enum Strings {
     static var pickPlace: String {
       String(
         localized: "weather.pickPlace",
-        defaultValue: "Pick a place to see the forecast.")
+        defaultValue: "Pick a place or allow the location to see the forecast.")
+    }
+
+    static var followsLocation: String { String(localized: "weather.followsLocation", defaultValue: "Use my location") }
+
+    static var tooFar: String {
+      String(
+        localized: "weather.tooFar",
+        defaultValue: "This source has no place near you. Pick another place or source.")
     }
 
     static var notConnected: String {

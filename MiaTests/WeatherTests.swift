@@ -123,6 +123,24 @@ struct BureauOfMeteorologyTests {
     #expect(places.contains(place))
   }
 
+  @Test func addsCoordinatesFromTheTable() async throws {
+    let places = try await bureau(nil) {
+      $0.hasSuffix("IDM00013.dbf") ? .init(data: BureauSample.table) : .init(body: BureauSample.forecast)
+    }.places()
+
+    #expect(places.allSatisfy { $0.coordinate == Coordinate(latitude: -42.8897, longitude: 147.3278) })
+  }
+
+  @Test func brokenTableGivesNoCoordinates() {
+    #expect(BureauPlaces.coordinates(BureauSample.table).count == 1)
+    #expect(BureauPlaces.coordinates(Data()).isEmpty)
+    #expect(BureauPlaces.coordinates(Data("nonsense that is longer than the header of a table".utf8)).isEmpty)
+
+    for size in stride(from: 0, to: BureauSample.table.count, by: 7) {
+      #expect(BureauPlaces.coordinates(BureauSample.table.prefix(size)).isEmpty)
+    }
+  }
+
   @Test func needsAPlace() async {
     await #expect(throws: WeatherError.noPlace) { try await self.bureau(nil) { _ in .init() }.report() }
     let strange = WeatherPlace(id: "x", name: "", region: "")
@@ -229,7 +247,139 @@ struct WeatherServiceTests {
   }
 }
 
+/// The place that follows the phone.
+struct WeatherLocationTests {
+  private nonisolated final class Bureau: WeatherPlaces, WeatherProvider, @unchecked Sendable {
+    var places: [WeatherPlace] = []
+    var isDown = false
+    var lists = 0
+
+    func places() async throws -> [WeatherPlace] {
+      lists += 1
+
+      if isDown { throw WeatherError.unreachable }
+
+      return places
+    }
+
+    func report() async throws -> WeatherReport { WeatherReport(place: "", days: [], hours: []) }
+  }
+
+  private final class Phone {
+    var here: Coordinate?
+
+    init(_ here: Coordinate) { self.here = here }
+  }
+
+  private let bureau = Bureau()
+  private let north = WeatherPlace(id: "n", name: "North", region: "", coordinate: .init(latitude: -20, longitude: 145))
+  private let south = WeatherPlace(id: "s", name: "South", region: "", coordinate: .init(latitude: -40, longitude: 145))
+
+  init() { bureau.places = [north, south] }
+
+  private func service(_ defaults: UserDefaults = emptyDefaults(), _ location: @escaping @MainActor () -> Coordinate?)
+    -> WeatherService
+  {
+    let bureau = bureau
+
+    return WeatherService(
+      defaults: defaults, session: .shared,
+      sources: [
+        WeatherSource(id: "a", title: "A", credit: "", makePlaces: { _ in bureau }, makeProvider: { _ in bureau })
+      ], location: { location() }, home: { nil })
+  }
+
+  @Test func findsTheNearestPlaceAndMovesWithThePhone() async throws {
+    let phone = Phone(Coordinate(latitude: -39.5, longitude: 145))
+    let service = service { phone.here }
+    _ = try await service.report()
+    #expect(service.place == south)
+
+    phone.here = Coordinate(latitude: -39.51, longitude: 145)
+    _ = try await service.report()
+    #expect(bureau.lists == 1)
+
+    phone.here = Coordinate(latitude: -20.5, longitude: 145)
+    _ = try await service.report()
+    #expect(service.place == north)
+    #expect(bureau.lists == 2)
+  }
+
+  @Test func aRestartDoesNotLoadTheListAgain() async throws {
+    let defaults = emptyDefaults()
+    let here = Coordinate(latitude: -39.5, longitude: 145)
+    _ = try await service(defaults) { here }.report()
+    let second = service(defaults) { here }
+    #expect(second.followsLocation)
+    _ = try await second.report()
+    #expect(second.place == south)
+    #expect(bureau.lists == 1)
+  }
+
+  @Test func pickingByHandStopsFollowing() async throws {
+    let defaults = emptyDefaults()
+    let here = Coordinate(latitude: -39.5, longitude: 145)
+    let service = service(defaults) { here }
+    #expect(service.followsLocation)
+
+    service.use(north)
+    _ = try await service.report()
+    #expect(service.place == north)
+    #expect(!self.service(defaults) { here }.followsLocation)
+
+    service.followsLocation = true
+    _ = try await service.report()
+    #expect(service.place == south)
+  }
+
+  @Test func saysWhenNothingIsNear() async {
+    let service = service { Coordinate(latitude: 40, longitude: 44) }
+
+    await #expect(throws: WeatherError.tooFar) { try await service.report() }
+    await #expect(throws: WeatherError.tooFar) { try await service.report() }
+    #expect(service.place == nil)
+    #expect(bureau.lists == 1)
+  }
+
+  @Test func keepsTheOldPlaceWithoutLocationOrList() async throws {
+    let phone = Phone(Coordinate(latitude: -39.5, longitude: 145))
+    let service = service { phone.here }
+    _ = try await service.report()
+
+    phone.here = nil
+    _ = try await service.report()
+    #expect(service.place == south)
+
+    phone.here = Coordinate(latitude: -20.5, longitude: 145)
+    bureau.isDown = true
+    _ = try await service.report()
+    #expect(service.place == south)
+  }
+
+  @Test func needsAPlaceWhenNothingIsKnown() async {
+    let service = service { nil }
+    await #expect(throws: WeatherError.noPlace) { try await service.report() }
+  }
+}
+
 nonisolated enum BureauSample {
+  /// A table with one row, in the layout of the real one.
+  static let table: Data = {
+    func little(_ value: Int, _ size: Int) -> [UInt8] { (0..<size).map { UInt8(value >> ($0 * 8) & 0xFF) } }
+
+    let columns = [("OFFICE", 4), ("AAC", 12), ("LON", 19), ("LAT", 19)]
+    var bytes = little(3, 4) + little(1, 4) + little(32 + columns.count * 32 + 1, 2) + little(55, 2)
+    bytes += [UInt8](repeating: 0, count: 20)
+
+    for (name, size) in columns {
+      let title = Array(name.utf8)
+      bytes += title + [UInt8](repeating: 0, count: 16 - title.count) + [UInt8(size)]
+      bytes += [UInt8](repeating: 0, count: 15)
+    }
+
+    return Data(bytes + [0x0D] + Array(" TASRTAS_PT021     1.47327800000e+02 -4.28897000000e+01".utf8))
+  }()
+
   static let forecast = """
     <?xml version="1.0" encoding="UTF-8"?>
     <product version="1.7"><forecast>

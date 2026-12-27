@@ -33,10 +33,24 @@ nonisolated struct BureauOfMeteorology: WeatherProvider, WeatherPlaces {
   // MARK: - Interface
 
   func places() async throws -> [WeatherPlace] {
+    // The list is still useful without the coordinates.
+    async let table = try? load("home/adfd/spatial/IDM00013.dbf")
+    let places = try await listed()
+    let coordinates = await table.map(BureauPlaces.coordinates) ?? [:]
+
+    return places.map { place in
+      var place = place
+      place.coordinate = coordinates[String(place.id.drop { $0 != "/" }.dropFirst())]
+
+      return place
+    }
+  }
+
+  private func listed() async throws -> [WeatherPlace] {
     try await withThrowingTaskGroup(of: [WeatherPlace].self) { group in
       for state in Self.states {
         group.addTask {
-          try BureauForecast(data: await load(state.forecast)).places.map {
+          try BureauForecast(data: await loadProduct(state.forecast)).places.map {
             WeatherPlace(id: "\(state.forecast)/\($0.id)", name: $0.name, region: state.name)
           }
         }
@@ -56,8 +70,8 @@ nonisolated struct BureauOfMeteorology: WeatherProvider, WeatherPlaces {
     }
 
     // The forecast is still useful when the measurements do not come.
-    async let measured = try? load(state.observations)
-    let forecast = try BureauForecast(data: await load(state.forecast))
+    async let measured = try? loadProduct(state.observations)
+    let forecast = try BureauForecast(data: await loadProduct(state.forecast))
 
     guard let area = forecast.places.first(where: { $0.id == parts[1] }) else { throw WeatherError.unreadable }
 
@@ -69,8 +83,10 @@ nonisolated struct BureauOfMeteorology: WeatherProvider, WeatherPlaces {
 
   // MARK: - Private
 
-  private func load(_ product: String) async throws -> Data {
-    guard let url = URL(string: "ftp://ftp.bom.gov.au/anon/gen/fwo/\(product).xml") else {
+  private func loadProduct(_ product: String) async throws -> Data { try await load("gen/fwo/\(product).xml") }
+
+  private func load(_ path: String) async throws -> Data {
+    guard let url = URL(string: "ftp://ftp.bom.gov.au/anon/\(path)") else {
       throw WeatherError.unreadable
     }
 

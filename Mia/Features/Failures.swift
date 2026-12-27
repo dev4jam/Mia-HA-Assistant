@@ -72,6 +72,7 @@ nonisolated extension WeatherError {
   var message: String {
     switch self {
     case .noPlace: Strings.Weather.pickPlace
+    case .tooFar: Strings.Weather.tooFar
     case .notConnected: Strings.Weather.notConnected
     case .unreachable, .unreadable: Strings.Weather.unavailable
     }

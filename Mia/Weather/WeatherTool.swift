@@ -14,7 +14,9 @@ nonisolated struct WeatherTool: MiaTool {
     do {
       return try await WeatherText.json(service.report())
     } catch WeatherError.noPlace {
-      return "Error: no place is chosen. Ask user to pick one in Settings, Weather."
+      return "Error: no place is chosen. Ask user to pick one in Settings, Weather, or to allow the location."
+    } catch WeatherError.tooFar {
+      return "Error: this weather source knows no place near the phone. Another source or place is in Settings, Weather."
     } catch WeatherError.notConnected {
       return "Error: this weather source needs Home Assistant, and it is not connected."
     } catch {

@@ -11,6 +11,8 @@
       case "weather": await weather(model)
       case "home": await home()
       case "network": await network()
+      case "nearest": await nearest(model)
+      case "permissions": await permissions()
       case "brain": await brain(model)
       default: return
       }
@@ -88,6 +90,34 @@
 
       freeifaddrs(list)
       write(["rows": rows, "interfaces": names], to: "network")
+    }
+
+    /// Reads the real permissions. Asks only for the local network, everything else stays as it is.
+    private static func permissions() async {
+      let defaults = UserDefaults(suiteName: "lab-permissions") ?? .standard
+      let gate = SystemPermissionGate(defaults: defaults)
+      let start = ContinuousClock().now
+      let network = await gate.request(.localNetwork)
+      write(
+        [
+          "microphone": "\(await gate.status(of: .microphone))", "location": "\(await gate.status(of: .location))",
+          "network": "\(network)", "network seconds": seconds(start.duration(to: ContinuousClock().now)),
+        ], to: "permissions")
+      defaults.removePersistentDomain(forName: "lab-permissions")
+    }
+
+    /// The way of the app itself: location, nearest place, report. Writes no coordinates.
+    private static func nearest(_ model: AppModel) async {
+      let clock = ContinuousClock()
+      let start = clock.now
+      let isKnown = await model.location.current() != nil
+      let located = clock.now
+      let report = try? await model.weather.report()
+      write(
+        [
+          "location": isKnown, "search": seconds(start.duration(to: located)), "follows": model.weather.followsLocation,
+          "report": seconds(located.duration(to: clock.now)), "text": report.map { WeatherText.json($0) } ?? "-",
+        ], to: "nearest")
     }
 
     /// Connects with the address and token from the environment, reads and changes nothing.

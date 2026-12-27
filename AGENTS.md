@@ -32,6 +32,8 @@ Update them together with the code they describe.
 |---|---|
 | `Mia/Account` | Sign-in, tokens, Keychain |
 | `Mia/Brain` | Models, requests, streaming, conversation, instructions |
+| `Mia/Permissions` | What the app asks the phone for, and the rules of the first screen |
+| `Mia/Location` | Where the phone is; remembers the last coordinates |
 | `Mia/Core` | Settings and the log of answer times |
 | `Mia/Ear` | Microphone, recognition, the trigger |
 | `Mia/Talk` | The voice conversation from trigger to answer, and the log of long runs |
@@ -49,7 +51,7 @@ Update them together with the code they describe.
 2. UI strings are written in `tools/strings.py`. Run it from the project folder: it generates `Strings.swift`, `Localizable.xcstrings` and `StringsTests.swift`. Do not edit those by hand.
    Screens use only names from `MiaTheme` and components from `MiaUI`, no raw colours.
 3. Voice models are never bundled. They are downloaded from Settings.
-4. Tokens live only in the Keychain. Never log tokens, sign-in addresses or what was said. `RequestLog` keeps timings only.
+4. Tokens live only in the Keychain. Never log tokens, sign-in addresses, coordinates or what was said. `RequestLog` keeps timings only.
 5. Requests go only to `https://api.openai.com/v1` with `store: false` and `stream: true`. The allowed fields are checked by `requestHasExactlyTheAllowedFields`.
 6. `project.yml` is the source of the Xcode project. Run `./generate.sh` after adding files: it fills in the values from `.env`.
 7. Commit messages are one very short phrase about the change. No co-author or session lines.
@@ -72,4 +74,4 @@ Never put names, e-mail addresses, device ids, home addresses, Home Assistant en
 - `./test.sh` runs every test on the simulator. Every bug gets a failing test first.
 - `cargo test --release --lib` in `Voice` tests the voice library (Rust is in `~/.cargo/bin`, set `CARGO_TARGET_DIR=../build/voice`).
 - `Voice/build.sh` rebuilds the voice library, `./device.sh` puts the app on the phone.
-- Debug builds take `-sample signin|setup|talk|dials|chat|settings|assistant|soul|voices|home|weather` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.
+- Debug builds take `-sample permissions|refused|signin|setup|talk|dials|chat|settings|assistant|soul|voices|home|weather` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.

@@ -540,6 +540,215 @@
         }
       }
     },
+    "permissions.allowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed"
+          }
+        }
+      }
+    },
+    "permissions.hintLocalNetwork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, the phone asks about the local network."
+          }
+        }
+      }
+    },
+    "permissions.hintLocation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, the phone asks about your location."
+          }
+        }
+      }
+    },
+    "permissions.hintMicrophone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, the phone asks about the microphone."
+          }
+        }
+      }
+    },
+    "permissions.hintReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All set."
+          }
+        }
+      }
+    },
+    "permissions.hintTurnedOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can go on without it and allow it later in the Settings app."
+          }
+        }
+      }
+    },
+    "permissions.localNetwork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local network"
+          }
+        }
+      }
+    },
+    "permissions.localNetworkReason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To reach Home Assistant in your home."
+          }
+        }
+      }
+    },
+    "permissions.location": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        }
+      }
+    },
+    "permissions.locationReason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the weather near you. The coordinates stay on this phone."
+          }
+        }
+      }
+    },
+    "permissions.microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microphone"
+          }
+        }
+      }
+    },
+    "permissions.microphoneReason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To hear you. Speech is recognized on this phone."
+          }
+        }
+      }
+    },
+    "permissions.notAllowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not allowed"
+          }
+        }
+      }
+    },
+    "permissions.notAsked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not asked yet"
+          }
+        }
+      }
+    },
+    "permissions.proceed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "permissions.settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the Settings app"
+          }
+        }
+      }
+    },
+    "permissions.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mia works best with these. You can change them later in the Settings app."
+          }
+        }
+      }
+    },
+    "permissions.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before we start"
+          }
+        }
+      }
+    },
+    "permissions.unclear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not be checked"
+          }
+        }
+      }
+    },
     "persona.failed": {
       "extractionState": "manual",
       "localizations": {
@@ -1519,6 +1728,17 @@
         }
       }
     },
+    "weather.followsLocation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use my location"
+          }
+        }
+      }
+    },
     "weather.noPlace": {
       "extractionState": "manual",
       "localizations": {
@@ -1558,7 +1778,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a place to see the forecast."
+            "value": "Pick a place or allow the location to see the forecast."
           }
         }
       }
@@ -1592,6 +1812,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weather"
+          }
+        }
+      }
+    },
+    "weather.tooFar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This source has no place near you. Pick another place or source."
           }
         }
       }

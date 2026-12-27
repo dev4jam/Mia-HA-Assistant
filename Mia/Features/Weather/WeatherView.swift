@@ -15,11 +15,15 @@ struct WeatherView: View {
   }
 
   var body: some View {
+    @Bindable var weather = model.weather
+
     SoftPage(Strings.Weather.title) {
       SoftSection(footer: model.weather.source.credit) {
         SoftMenu(Strings.Weather.source, selection: source, options: model.weather.sources.map { ($0.id, $0.title) })
 
         if model.weather.source.needsPlace {
+          Toggle(Strings.Weather.followsLocation, isOn: $weather.followsLocation)
+
           NavigationLink {
             WeatherPlacesView()
           } label: {
@@ -29,7 +33,7 @@ struct WeatherView: View {
       }
 
       WeatherPreview()
-        .id("\(model.weather.source.id) \(model.weather.place?.id ?? "")")
+        .id("\(model.weather.source.id) \(model.weather.followsLocation)")
     }
   }
 }

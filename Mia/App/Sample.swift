@@ -29,6 +29,33 @@
     func save(_ data: Data, as name: String) { lock.withLock { items[name] = data } }
   }
 
+  /// The last permission is not asked yet, the others are allowed. `-sample refused` shows a refusal.
+  final class SampleGate: PermissionGate {
+    private var statuses: [AppPermission: AppPermission.Status] =
+      UserDefaults.standard.string(forKey: "sample") == "refused"
+      ? [.microphone: .turnedOff, .localNetwork: .granted, .location: .granted]
+      : [.microphone: .granted, .localNetwork: .granted]
+
+    func isAsked(_ permission: AppPermission) -> Bool { statuses[permission] != nil }
+
+    func status(of permission: AppPermission) async -> AppPermission.Status { statuses[permission] ?? .notAsked }
+
+    func request(_ permission: AppPermission) async -> AppPermission.Status {
+      statuses[permission] = .granted
+
+      return .granted
+    }
+  }
+
+  /// Everything is allowed, for samples of other screens.
+  final class OpenGate: PermissionGate {
+    func isAsked(_ permission: AppPermission) -> Bool { true }
+
+    func status(of permission: AppPermission) async -> AppPermission.Status { .granted }
+
+    func request(_ permission: AppPermission) async -> AppPermission.Status { .granted }
+  }
+
   extension AppModel {
     static func sample(isSignedIn: Bool = true, messages: [ChatMessage] = AppModel.sampleMessages) -> AppModel {
       let registration = Registration(
@@ -41,6 +68,8 @@
       let store = MemoryStore(["registration": (try? JSONEncoder().encode(registration)) ?? Data()])
       let defaults = UserDefaults(suiteName: "sample") ?? .standard
       defaults.removePersistentDomain(forName: "sample")
+      let isAsking = ["permissions", "refused"].contains(UserDefaults.standard.string(forKey: "sample"))
+      defaults.set(!isAsking, forKey: PermissionsModel.passedKey)
       defaults.set(true, forKey: "hasSeenPlanNotice")
       defaults.set(UserDefaults.standard.string(forKey: "sample") != "setup", forKey: "hasFinishedSetup")
 
@@ -55,7 +84,7 @@
           Model(slug: "gpt-6-luna", displayName: "GPT-6 Luna", visibility: "list"),
           Model(slug: "gpt-6.3-astra", displayName: "GPT-6.3 Astra", visibility: "list"),
         ],
-        messages: messages)
+        messages: messages, gate: isAsking ? SampleGate() : OpenGate())
       model.weather.use(WeatherPlace(id: "IDT16710/TAS_PT021", name: "Hobart", region: "Tasmania"))
       model.log.add(
         .init(

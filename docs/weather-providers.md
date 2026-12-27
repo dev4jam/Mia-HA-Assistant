@@ -9,7 +9,7 @@ Written for a person or an AI assistant who adds a source to this app. Nothing o
 | `WeatherProvider` | Protocol: gives a `WeatherReport` for one place |
 | `WeatherPlaces` | Protocol: lists the places to choose from. Only for sources that need a choice |
 | `WeatherSource` | Name, credit and how to make the two above. `WeatherSource.all` is the list in Settings, the first one is the default |
-| `WeatherService` | Remembers the chosen source and place, keeps the last report for 15 minutes |
+| `WeatherService` | Remembers the chosen source and place, finds the place nearest to the phone, keeps the last report for 15 minutes |
 | `WeatherTool` | Gives the report to the model as text |
 
 The service, the tool and the screens know only the protocols. Nothing asks which source it is.
@@ -27,6 +27,7 @@ The service, the tool and the screens know only the protocols. Nothing asks whic
 - Units: Celsius, millimetres, kilometres per hour. Convert inside the source. Leave out what the source does not know.
 - `days` are in order of time, today first.
 - Errors: `.unreachable` when the server does not answer, `.unreadable` when the answer makes no sense, `.notConnected` when something else has to be set up first.
+- Give every `WeatherPlace` its `coordinate` when the source knows it. Then the app finds the nearest place by itself, up to 300 km away. Without coordinates the user picks one.
 - Use only `context.session` for requests. It keeps nothing on disk.
 - Send the server as little as possible: a place, never the name of the user, the home or the devices.
 - A source with an access key keeps the key in the Keychain and asks for it in Settings. Never write a key into the code.
@@ -39,5 +40,6 @@ The service, the tool and the screens know only the protocols. Nothing asks whic
 Files come from the bureau's [anonymous FTP service](https://www.bom.gov.au/catalogue/anon-ftp.shtml): one forecast and one file with measurements per state. The bureau allows personal use. Passing the data on or using it commercially needs an agreement with them.
 
 - Checked on 27.12.2026: 630 places, the list takes about 7 s, a report about 2 s on Wi-Fi.
+- The coordinates of the places are in the table `anon/home/adfd/spatial/IDM00013.dbf` (0.8 MB), by the same ids. All 630 places are in it.
 - There is no hourly forecast in these files.
 - The current conditions come from a station in the same forecast district, and the report names it.

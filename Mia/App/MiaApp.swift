@@ -16,7 +16,7 @@ struct MiaApp: App {
 
   private var root: some View { RootView().environment(model) }
 
-  /// Debug builds accept `-sample signin|setup|talk|chat|settings|assistant|soul|voices|home|weather|dials` for screenshots without an account.
+  /// Debug builds accept `-sample permissions|refused|signin|setup|talk|chat|settings|assistant|soul|voices|home|weather|dials` for screenshots without an account.
   private static func makeModel() -> AppModel {
     #if DEBUG
       switch UserDefaults.standard.string(forKey: "sample") {

@@ -21,7 +21,7 @@ Last update: 27.12.2026.
 
 1. On the phone: go through the permissions screen and setup.
 2. «Эй, Мия» from across the room, then with the TV on. Count false triggers.
-3. A light by voice, then the garage: it has to ask for a yes first.
+3. A light by voice, then the garage. Both work without a question.
 4. Full and Mini by ear. The character of the answers.
 5. Web search, which is off by default.
 6. 24 hours on the charger, then read `Documents/run-log.csv`: time, event, battery, charging, heat, memory, failures, renewals. A "start" without a "stop" before it means that the app was closed by force or crashed.

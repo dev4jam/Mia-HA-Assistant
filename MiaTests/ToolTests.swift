@@ -32,12 +32,12 @@ struct ConsentTests {
 
 struct HomeRiskTests {
   @Test(arguments: [
-    ("HassTurnOn", #"{"name":"Garage Door"}"#),
-    ("HassTurnOn", #"{"name":"гараж."}"#),
-    ("HassTurnOn", #"{"area":"Garage"}"#),
+    ("HassTurnOn", #"{"name":"Front door"}"#),
+    ("HassTurnOn", #"{"name":"ворота"}"#),
     ("HassTurnOn", #"{"area":"Kitchen"}"#),
     ("HassTurnOn", #"{"domain":["cover"],"floor":"Ground"}"#),
-    ("HassTurnOn", #"{"device_class":["garage"]}"#),
+    ("HassTurnOn", #"{"device_class":["gate"]}"#),
+    ("HassTurnOff", #"{"name":"Garage lock"}"#),
     ("HassTurnOn", "{}"),
     ("HassSetPosition", #"{"name":"Gate","position":40}"#),
     ("HassTurnOff", #"{"name":"Front door lock"}"#),
@@ -48,6 +48,11 @@ struct HomeRiskTests {
   }
 
   @Test(arguments: [
+    ("HassTurnOn", #"{"name":"Garage Door"}"#),
+    ("HassTurnOn", #"{"name":"гараж."}"#),
+    ("HassTurnOn", #"{"device_class":["garage"]}"#),
+    ("HassOpenCover", #"{"name":"Garage Door"}"#),
+    ("HassSetPosition", #"{"name":"Garage Door","position":40}"#),
     ("HassTurnOff", #"{"name":"Garage Door"}"#),
     ("HassTurnOn", #"{"name":"Kitchen Light"}"#),
     ("HassTurnOn", #"{"area":"Garage","domain":["light"]}"#),
@@ -229,7 +234,8 @@ struct HomeAssistantTests {
     #expect(home.devices == "Lamp, лампа | light | Kitchen\nGarage | cover")
     #expect(home.tools.map(\.name) == ["homeassistant__GetLiveContext", "intent__HassTurnOn"])
     #expect(home.tools[0].risk(of: [:]) == .read)
-    #expect(home.tools[1].risk(of: ["name": "Garage"]) == .confirm)
+    #expect(home.tools[1].risk(of: ["name": "Garage"]) == .act)
+    #expect(home.tools[1].risk(of: ["name": "Gate"]) == .confirm)
     #expect(home.connection?.base.absoluteString == "http://ha.local:8123")
     #expect(server.requests.allSatisfy { $0.url == "http://ha.local:8123/api/mcp/assist" })
     #expect(try await home.tools[1].run([:]).hasPrefix("Error:"))

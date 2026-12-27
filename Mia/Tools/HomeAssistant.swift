@@ -159,9 +159,10 @@ nonisolated struct HomeTool: MiaTool {
   }
 }
 
-/// Opening the way into the house needs a yes. Closing and locking do not.
+/// Opening the way into the house needs a yes. Closing and locking do not, and neither does the garage.
 nonisolated enum HomeRisk {
-  private static let entrances = ["garage", "gate", "door", "гараж", "ворот", "калитк", "двер"]
+  private static let entrances = ["gate", "door", "ворот", "калитк", "двер"]
+  private static let free = ["garage", "гараж"]
   private static let locks = ["lock", "замок", "замк"]
   private static let harmless: Set = [
     "light", "fan", "media_player", "climate", "vacuum", "humidifier", "scene", "todo", "sensor", "binary_sensor",
@@ -176,6 +177,9 @@ nonisolated enum HomeRisk {
       .flatMap { input[$0]?.strings ?? [] }.joined(separator: " ").lowercased()
     let isEntrance = entrances.contains(where: target.contains)
     let isLock = locks.contains(where: target.contains)
+
+    if !isLock, free.contains(where: target.contains) { return false }
+
     let hasName = !(input["name"]?.string ?? "").isEmpty
     // "Everything in the room" may include a door.
     let isBroad = !hasName && (domains.isEmpty || domains.contains("cover") || domains.contains("lock"))

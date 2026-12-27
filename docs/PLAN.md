@@ -123,7 +123,7 @@ protocol MiaTool: Sendable {
 | Weather sources | Bureau of Meteorology (default), Home Assistant | One Swift file and one line in the list: `weather-providers.md` |
 | OpenAI web search | News, general facts | Switch in Settings, if the plan allows it |
 
-`.confirm` tools ask aloud first: opening the garage, and switching things without naming them.
+`.confirm` tools ask aloud first: opening doors, gates and locks, and switching things without naming them. The garage opens at once, by the wish of the owner.
 
 ## 6. Parts
 

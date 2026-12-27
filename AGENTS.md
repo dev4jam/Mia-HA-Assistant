@@ -36,6 +36,7 @@ Update them together with the code they describe.
 | `Mia/Ear` | Microphone, recognition, the trigger |
 | `Mia/Talk` | The voice conversation from trigger to answer, and the log of long runs |
 | `Mia/Tools` | What the models can do: home, memory, expert; the rule about what needs a yes |
+| `Mia/Voice` | Speaking, the voices and their download |
 | `Mia/Weather` | Weather sources and the weather tool |
 | `Mia/Features` | Screens, made from `MiaUI` components |
 | `Packages/MiaTheme`, `Packages/MiaUI` | Colours, fonts, distances; components |

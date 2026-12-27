@@ -240,7 +240,10 @@ nonisolated enum Strings {
     static var unreachable: String {
       String(
         localized: "home.unreachable",
-        defaultValue: "Home Assistant does not answer. Check the address and that the phone is on the home network.")
+        defaultValue: """
+          Home Assistant did not answer. Check the address, and that the phone is in the same \
+          Wi-Fi network.
+          """)
     }
 
     static var badToken: String {

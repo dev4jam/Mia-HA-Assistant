@@ -10,6 +10,7 @@
       case "ear": await ear(model)
       case "weather": await weather(model)
       case "home": await home()
+      case "network": await network()
       case "brain": await brain(model)
       default: return
       }
@@ -46,6 +47,47 @@
       } catch {
         write(["error": "\(error)"], to: "weather")
       }
+    }
+
+    /// Which of the addresses in LAB_HOSTS (comma between them) answer, and which networks the phone is in.
+    private static func network() async {
+      let hosts = (ProcessInfo.processInfo.environment["LAB_HOSTS"] ?? "").split(separator: ",").map(String.init)
+      var rows: [[String: Any]] = []
+      let clock = ContinuousClock()
+
+      for host in hosts {
+        guard let url = URL(string: host) else { continue }
+
+        let start = clock.now
+        var result = ""
+
+        do {
+          let (_, response) = try await AppModel.makeSession().data(for: URLRequest(url: url, timeoutInterval: 8))
+          result = "\((response as? HTTPURLResponse)?.statusCode ?? 0)"
+        } catch {
+          result = "\((error as NSError).code) \((error as NSError).userInfo["_kCFStreamErrorCodeKey"] ?? "")"
+        }
+
+        rows.append(["host": host, "result": result, "seconds": seconds(start.duration(to: clock.now))])
+      }
+
+      var names: [String] = []
+      var list: UnsafeMutablePointer<ifaddrs>?
+      getifaddrs(&list)
+      var next = list
+
+      while let item = next {
+        if let address = item.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) {
+          var text = [CChar](repeating: 0, count: 64)
+          getnameinfo(address, socklen_t(address.pointee.sa_len), &text, 64, nil, 0, NI_NUMERICHOST)
+          names.append(String(cString: item.pointee.ifa_name) + " " + String(cString: text))
+        }
+
+        next = item.pointee.ifa_next
+      }
+
+      freeifaddrs(list)
+      write(["rows": rows, "interfaces": names], to: "network")
     }
 
     /// Connects with the address and token from the environment, reads and changes nothing.

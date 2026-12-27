@@ -95,11 +95,11 @@ final class AppModel {
         !address.isEmpty, !token.isEmpty
       else { return }
 
-      // The first try fails while the phone still asks for access to the local network.
-      for _ in 0..<20 {
+      // Goes on until it works: the phone may still ask for access or be in another network.
+      while home.address.isEmpty {
         await home.connect(address: address, token: token)
 
-        guard case .failed = home.state, (try? await Task.sleep(for: .seconds(3))) != nil else { return }
+        guard case .failed = home.state, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
       }
     }
   #endif

@@ -11,14 +11,14 @@ Last update: 27.12.2026.
 | 1. Project, sign-in, typed chat | Done, checked on an iPhone |
 | 2. Voice Pokka and its download page | Done and measured on the phone. Nobody has listened to the 200 phrases or compared Full and Mini by ear |
 | 3. Ear | Built. Checked with generated speech only, not with the real microphone, a room or a TV |
-| 4. Home Assistant | Built. Reading was checked from the simulator. The phone still needs access to the local network. No device was switched |
+| 4. Home Assistant | Built. Reading was checked from the simulator. The phone was in another Wi-Fi network than Home Assistant and could not reach it. No device was switched |
 | 5. Voice screen, setup, English | Built, with the new look. Setup was not walked through on the phone |
 | 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone |
 | 7. 24-hour run | The log is ready, the run has not started |
 
 ## What is left to check by hand
 
-1. On the phone: allow the local network and the microphone, finish setup, choose the place for the weather.
+1. On the phone: join the Wi-Fi network of Home Assistant, allow the microphone, finish setup, choose the place for the weather.
 2. «Эй, Мия» from across the room, then with the TV on. Count false triggers.
 3. A light by voice, then the garage: it has to ask for a yes first.
 4. Full and Mini by ear. The character of the answers.
@@ -53,7 +53,8 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 
 ## Phone
 
-- `./device.sh` builds, installs and starts the app. The phone must be unlocked. With `MIA_HOME_URL` and `MIA_HOME_TOKEN` in `.env` it also connects the home, once.
+- `./device.sh` builds, installs and starts the app. The phone must be unlocked. With `MIA_HOME_URL` and `MIA_HOME_TOKEN` in `.env` it also connects the home and keeps trying until it works.
 - `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `voice`, `ear`, `weather`, `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
-- `lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.
+- `-lab network` tries the addresses in `LAB_HOSTS` and shows the networks of the phone. Use it when the home does not connect.
+- `-lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.
 - Deleting the app from the phone loses its settings and may mean a new sign-in.

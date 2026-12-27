@@ -1,13 +1,16 @@
 #if DEBUG
   import Foundation
 
-  /// Measurements on a real phone, started with `-lab voice`. Results go to `Documents/lab-*.json`.
+  /// Measurements on a real phone, started with `-lab voice|ear|weather|home|brain`. Results go to `Documents/lab-*.json`.
   enum Lab {
     static func runIfAsked(_ model: AppModel) async {
       switch UserDefaults.standard.string(forKey: "lab") {
       case "download": await download(model)
       case "voice": await voice(model)
       case "ear": await ear(model)
+      case "weather": await weather(model)
+      case "home": await home()
+      case "brain": await brain(model)
       default: return
       }
     }
@@ -19,16 +22,70 @@
       try? data.write(to: .documentsDirectory.appending(path: "lab-\(name).json"))
     }
 
-    static func memory() -> Int {
-      var info = task_vm_info_data_t()
-      var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
-      let result = withUnsafeMutablePointer(to: &info) {
-        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-          task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
-        }
+    /// Asks the first source for its places and for a report. `-place name` picks another place.
+    private static func weather(_ model: AppModel) async {
+      let wanted = UserDefaults.standard.string(forKey: "place")
+      let service = WeatherService(defaults: UserDefaults(suiteName: "lab") ?? .standard, session: AppModel.makeSession())
+      { nil }
+
+      do {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let places = try await service.places()
+        let listed = clock.now
+
+        guard let place = places.first(where: { $0.name == wanted }) ?? places.first else { return }
+
+        service.use(place)
+        let text = WeatherText.json(try await service.report())
+        write(
+          [
+            "places": places.count, "list": seconds(start.duration(to: listed)),
+            "report": seconds(listed.duration(to: clock.now)), "text": text,
+          ], to: "weather")
+      } catch {
+        write(["error": "\(error)"], to: "weather")
+      }
+    }
+
+    /// Connects with the address and token from the environment, reads and changes nothing.
+    private static func home() async {
+      let values = ProcessInfo.processInfo.environment
+      let defaults = UserDefaults(suiteName: "lab-home") ?? .standard
+      let home = HomeAssistant(store: MemoryStore(), defaults: defaults, session: AppModel.makeSession())
+      await home.connect(address: values["LAB_HOME"] ?? "", token: values["LAB_TOKEN"] ?? "")
+      let provider = home.connection.map(HomeAssistantWeather.init)
+      let report = try? await provider?.report()
+      write(
+        [
+          "state": "\(home.state)", "devices": home.devices.split(separator: "\n").count,
+          "weather": report.map { WeatherText.json($0) } ?? "-",
+          "tools": home.tools.map { "\($0.name) \($0.risk(of: [:]))" },
+        ], to: "home")
+      defaults.removePersistentDomain(forName: "lab-home")
+    }
+
+    /// Asks the models real questions from `Documents/questions.txt`, silently.
+    private static func brain(_ model: AppModel) async {
+      if model.library.models.isEmpty { await model.library.load() }
+
+      let text = (try? String(contentsOf: .documentsDirectory.appending(path: "questions.txt"), encoding: .utf8)) ?? ""
+      var rows: [[String: Any]] = []
+
+      for question in text.split(separator: "\n").map(String.init) {
+        model.conversation.send(question, to: .fast, models: model.library.models, isSpoken: false)
+        await model.conversation.finish()
+        let entry = model.log.entries.first
+        let answer = model.conversation.messages.last
+        rows.append([
+          "question": question, "answer": answer?.text ?? "", "status": answer.map { "\($0.status)" } ?? "",
+          "model": entry?.model ?? "", "first": entry?.firstText.map(seconds) ?? -1,
+          "total": entry.map { seconds($0.total) } ?? -1, "actions": entry?.actions ?? [],
+        ])
+        write(["rows": rows], to: "brain")
       }
 
-      return result == KERN_SUCCESS ? Int(info.phys_footprint) / 1_048_576 : -1
+      write(["rows": rows, "finished": true], to: "brain")
     }
 
     private static func download(_ model: AppModel) async {
@@ -59,7 +116,7 @@
         for graphics in [true, false] {
           let clock = ContinuousClock()
           let start = clock.now
-          let before = memory()
+          let before = RunLog.memory()
           let voice = PokkaVoice()
 
           do { try await voice.open(directory, usesGraphics: graphics) } catch {
@@ -81,7 +138,7 @@
 
           report.append([
             "pack": pack.id, "asked graphics": graphics, "uses graphics": await voice.usesGraphics, "load": load,
-            "memory before": before, "memory after": memory(), "rows": rows,
+            "memory before": before, "memory after": RunLog.memory(), "rows": rows,
           ])
           write(report, to: "voice")
         }
@@ -90,14 +147,15 @@
       write(report + [["finished": true]], to: "voice")
     }
 
-    /// Speaks every line of `Documents/phrases.txt` (language, tab, text) into the recognizer, without any sound.
+    /// Speaks every line of `Documents/<list>.txt` (language, tab, text) into the recognizer, without any sound.
     private static func ear(_ model: AppModel) async {
       let pack = UserDefaults.standard.string(forKey: "pack") ?? "full"
+      let name = UserDefaults.standard.string(forKey: "list") ?? "phrases"
 
-      guard let list = try? String(contentsOf: .documentsDirectory.appending(path: "phrases.txt"), encoding: .utf8),
+      guard let list = try? String(contentsOf: .documentsDirectory.appending(path: "\(name).txt"), encoding: .utf8),
         let directory = model.voices.directory(of: pack)
       else {
-        write(["error": "no phrases or voice"], to: "ear")
+        write(["error": "no phrases or voice"], to: "ear-\(name)-\(pack)")
 
         return
       }
@@ -123,21 +181,22 @@
           let start = ContinuousClock().now
           let heard = try await transcribe(samples, language: language)
           rows.append([
-            "text": text, "heard": heard, "audio": stats.audio, "repeats": stats.repeats, "first": stats.first,
+            "text": text, "heard": heard, "command": Trigger.command(in: heard) ?? "-", "audio": stats.audio,
+            "repeats": stats.repeats, "first": stats.first,
             "recognition": seconds(start.duration(to: ContinuousClock().now)),
           ])
 
-          if index % 10 == 0 { write(["rows": rows], to: "ear") }
+          if index % 10 == 0 { write(["rows": rows], to: "ear-\(name)-\(pack)") }
         }
 
-        write(["rows": rows, "finished": true, "memory": memory()], to: "ear")
+        write(["rows": rows, "finished": true, "memory": RunLog.memory()], to: "ear-\(name)-\(pack)")
       } catch {
-        write(["rows": rows, "error": "\(error)"], to: "ear")
+        write(["rows": rows, "error": "\(error)"], to: "ear-\(name)-\(pack)")
       }
     }
 
     private static func transcribe(_ samples: [Float], language: ConversationLanguage) async throws -> String {
-      let recognizer = try await Recognizer(language: language, hints: [])
+      let recognizer = try await Recognizer(language: language, hints: Trigger.hints(for: language))
 
       guard let buffer = SoundConverter.buffer(samples, rate: PokkaVoice.sampleRate),
         let sound = SoundConverter(from: buffer.format, to: recognizer.format)?.convert(buffer)

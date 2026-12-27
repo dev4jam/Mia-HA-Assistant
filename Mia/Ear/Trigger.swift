@@ -9,8 +9,10 @@ nonisolated enum Trigger {
     }
   }
 
-  private static let calls: Set = ["эй", "ей", "хей", "хэй", "эи", "hey", "hay", "ey"]
-  private static let names: Set = ["мия", "мие", "мию", "мии", "миа", "мея", "мея", "mia", "mea", "mya"]
+  private static let calls: Set = ["эй", "ей", "э", "хей", "хэй", "эи", "hey", "hay", "ey"]
+  private static let names: Set = ["мия", "мие", "мию", "мии", "миа", "мея", "mia", "mea", "mya"]
+  /// How the two words come out when they are heard as one.
+  private static let joined: Set = ["эмия", "эммия", "емия", "эймия", "хеймия", "heymia"]
 
   /// The text after the last trigger, `nil` when there is none.
   static func command(in text: String) -> String? {
@@ -18,10 +20,9 @@ nonisolated enum Trigger {
 
     for index in words.indices.reversed() {
       let word = words[index].word
-      let isJoined = calls.contains { word.hasPrefix($0) && names.contains(String(word.dropFirst($0.count))) }
       let isPair = index > 0 && names.contains(word) && calls.contains(words[index - 1].word)
 
-      if isJoined || isPair {
+      if isPair || joined.contains(word) {
         return String(text[words[index].range.upperBound...].drop { !$0.isLetter && !$0.isNumber })
       }
     }

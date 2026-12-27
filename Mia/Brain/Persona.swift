@@ -74,6 +74,32 @@ final class Persona {
     edits[file] = Edit(text: text, date: .now)
   }
 
+  /// Adds a line to the memory. Returns `false` when nothing was saved.
+  func remember(_ fact: String) -> Bool {
+    let fact = Self.line(fact)
+
+    guard !fact.isEmpty else { return false }
+
+    let memory = text(.memory)
+
+    if memory.split(whereSeparator: \.isNewline).contains(where: { Self.line(String($0)) == fact }) { return true }
+
+    let start = Self.trimmed(memory)
+
+    return (try? save(start.isEmpty ? "- \(fact)\n" : "\(start)\n- \(fact)\n", as: .memory)) != nil
+  }
+
+  /// Removes the lines with this text. Returns `false` when there are none.
+  func forget(_ fact: String) -> Bool {
+    let fact = Self.line(fact).lowercased()
+    let lines = text(.memory).split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    let kept = lines.filter { Self.line($0).lowercased() != fact }
+
+    guard !fact.isEmpty, kept.count < lines.count else { return false }
+
+    return (try? save(kept.joined(separator: "\n"), as: .memory)) != nil
+  }
+
   /// Goes back to the text the app comes with.
   func reset(_ file: PersonaFile) throws {
     guard edits[file] != nil else { return }
@@ -85,6 +111,12 @@ final class Persona {
   // MARK: - Private
 
   nonisolated static var defaultFolder: URL { .applicationSupportDirectory.appending(path: "Agent") }
+
+  /// One fact without its list mark.
+  private static func line(_ text: String) -> String {
+    text.split(whereSeparator: \.isNewline).joined(separator: " ")
+      .replacing(/^\s*[-*•]\s+/, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+  }
 
   private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 }

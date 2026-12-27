@@ -46,6 +46,10 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Mia listens for «Эй, Мия» or "Hey Mia" and recognizes speech on this phone.
+        NSLocalNetworkUsageDescription: Mia talks to Home Assistant in your home network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
   MiaTests:
     type: bundle.unit-test
     platform: iOS

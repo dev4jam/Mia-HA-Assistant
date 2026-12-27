@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
-  enum Route: Hashable { case assistant, voices }
+  enum Route: Hashable { case assistant, voices, home, weather }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -24,6 +24,18 @@ struct SettingsView: View {
           NavigationLink(value: Route.assistant) { Label(Strings.Persona.title, systemImage: "person.crop.circle") }
 
           NavigationLink(value: Route.voices) { Label(Strings.Voices.title, systemImage: "speaker.wave.2") }
+
+          NavigationLink(value: Route.home) { Label(Strings.Home.title, systemImage: "house") }
+
+          NavigationLink(value: Route.weather) { Label(Strings.Weather.title, systemImage: "cloud.sun") }
+
+          Toggle(Strings.Talk.captions, isOn: $settings.showsCaptions)
+        }
+
+        Section {
+          Toggle(Strings.Settings.webSearch, isOn: $settings.usesWebSearch)
+        } footer: {
+          Text(Strings.Settings.webSearchFooter)
         }
 
         ForEach(ModelRole.allCases) { ModelSection(role: $0) }
@@ -54,6 +66,8 @@ struct SettingsView: View {
         switch route {
         case .assistant: AssistantView()
         case .voices: VoicesView()
+        case .home: HomeView()
+        case .weather: WeatherView()
         }
       }
       .navigationDestination(for: PersonaFile.self) { PersonaEditor(file: $0, text: model.persona.text($0)) }
@@ -75,6 +89,10 @@ struct SettingsView: View {
       if sample == "assistant" || sample == "soul" { path.append(Route.assistant) }
 
       if sample == "voices" { path.append(Route.voices) }
+
+      if sample == "home" { path.append(Route.home) }
+
+      if sample == "weather" { path.append(Route.weather) }
 
       if sample == "soul" { path.append(PersonaFile.soul) }
     #endif
@@ -168,6 +186,11 @@ struct RequestRow: View {
       }
       .font(.footnote)
       .foregroundStyle(.secondary)
+
+      if let actions = entry.actions {
+        Text(actions.joined(separator: ", "))
+          .font(.footnote)
+      }
     }
     .monospacedDigit()
   }

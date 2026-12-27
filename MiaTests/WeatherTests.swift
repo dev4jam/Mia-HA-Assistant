@@ -1,0 +1,277 @@
+import Foundation
+import Testing
+
+@testable import Mia
+
+/// What every weather source has to do. A new source gets a line in `sources`, with sample answers of its server.
+struct WeatherContractTests {
+  private nonisolated static func answer(_ request: StubProtocol.Request) -> StubProtocol.Reply {
+    if request.url.contains("IDT16710") { return .init(body: BureauSample.forecast) }
+
+    if request.url.contains("IDT60920") { return .init(body: BureauSample.observations) }
+
+    if request.url.hasSuffix("/api/states") { return .init(body: HomeWeatherSample.states) }
+
+    if request.url.contains("get_forecasts") { return .init(body: HomeWeatherSample.forecast) }
+
+    return .init(status: 404)
+  }
+
+  private nonisolated static let places = [
+    "bom": WeatherPlace(id: "IDT16710/TAS_PT021", name: "Hobart", region: "Tasmania")
+  ]
+
+  private func context(_ source: WeatherSource, _ server: StubProtocol.Server) throws -> WeatherContext {
+    let session = StubProtocol.session(for: server)
+    let base = try #require(URL(string: "http://ha.local:8123"))
+
+    return WeatherContext(
+      session: session, place: Self.places[source.id],
+      home: HomeConnection(base: base, request: HomeRequest(session: session, token: "t")))
+  }
+
+  @Test(arguments: WeatherSource.all.map(\.id))
+  func givesACompleteReport(id: String) async throws {
+    let source = WeatherSource.source(id)
+    let server = StubProtocol.Server { request, _ in Self.answer(request) }
+    let report = try await source.makeProvider(context(source, server)).report()
+
+    #expect(!report.place.isEmpty)
+    #expect(report.now?.temperature != nil)
+    #expect(report.days.count >= 2)
+    #expect(report.days.map(\.start) == report.days.map(\.start).sorted())
+    #expect(report.days.contains { $0.highest != nil && $0.lowest != nil && $0.summary != nil })
+    #expect(report.days.allSatisfy { (-60...60).contains($0.highest ?? 0) })
+  }
+
+  @Test(arguments: WeatherSource.all.map(\.id))
+  func throwsWhenTheServerIsDown(id: String) async throws {
+    let source = WeatherSource.source(id)
+    let server = StubProtocol.Server { _, _ in .init(error: URLError(.timedOut)) }
+    let provider = try source.makeProvider(context(source, server))
+
+    await #expect(throws: WeatherError.unreachable) { try await provider.report() }
+  }
+
+  @Test(arguments: WeatherSource.all.map(\.id))
+  func throwsOnNonsense(id: String) async throws {
+    let source = WeatherSource.source(id)
+    let server = StubProtocol.Server { _, _ in .init(body: "nonsense") }
+    let provider = try source.makeProvider(context(source, server))
+
+    await #expect(throws: WeatherError.unreadable) { try await provider.report() }
+  }
+
+  @Test func sourcesAreDescribed() {
+    #expect(Set(WeatherSource.all.map(\.id)).count == WeatherSource.all.count)
+    #expect(WeatherSource.all.allSatisfy { !$0.title.isEmpty && !$0.credit.isEmpty })
+    #expect(WeatherSource.source(nil).id == "bom")
+    #expect(WeatherSource.source("gone").id == "bom")
+  }
+}
+
+struct BureauOfMeteorologyTests {
+  private let place = WeatherPlace(id: "IDT16710/TAS_PT021", name: "Hobart", region: "Tasmania")
+
+  private func bureau(_ place: WeatherPlace?, _ answer: @escaping @Sendable (String) -> StubProtocol.Reply)
+    -> BureauOfMeteorology
+  {
+    let server = StubProtocol.Server { request, _ in answer(request.url) }
+
+    return BureauOfMeteorology(session: StubProtocol.session(for: server), place: place)
+  }
+
+  @Test func readsTheForecastAndTheNearestStation() async throws {
+    let report = try await bureau(place) {
+      .init(body: $0.contains("60920") ? BureauSample.observations : BureauSample.forecast)
+    }.report()
+
+    #expect(report.place == "Hobart")
+    #expect(report.now?.station == "Hobart (Ellerslie Road)")
+    #expect(report.now?.temperature == 17.2)
+    #expect(report.now?.humidity == 60)
+    #expect(report.now?.rainSinceMorning == 0.2)
+    #expect(report.days.count == 2)
+    #expect(report.days[0].lowest == nil)
+    #expect(report.days[1].highest == 22)
+    #expect(report.days[1].rainChance == 70)
+    #expect(report.days[1].rainAmount == "1 to 5 mm")
+    #expect(report.days[1].summary == "Showers.")
+  }
+
+  @Test func aForecastIsEnough() async throws {
+    let report = try await bureau(place) {
+      $0.contains("60920") ? .init(error: URLError(.timedOut)) : .init(body: BureauSample.forecast)
+    }.report()
+
+    #expect(report.now == nil)
+    #expect(report.days.count == 2)
+  }
+
+  @Test func usesAnotherStationOfTheDistrict() throws {
+    let stations = try BureauObservations(data: Data(BureauSample.observations.utf8))
+
+    #expect(stations.best(for: "Kingston", district: "TAS_PW001")?.station == "Hobart (Ellerslie Road)")
+    #expect(stations.best(for: "Hobart", district: "TAS_PW009") == nil)
+  }
+
+  @Test func listsPlacesOfAllStates() async throws {
+    let places = try await bureau(nil) { _ in .init(body: BureauSample.forecast) }.places()
+
+    #expect(places.count == 7)
+    #expect(Set(places.map(\.id)).count == 7)
+    #expect(places.contains(place))
+  }
+
+  @Test func needsAPlace() async {
+    await #expect(throws: WeatherError.noPlace) { try await self.bureau(nil) { _ in .init() }.report() }
+    let strange = WeatherPlace(id: "x", name: "", region: "")
+    await #expect(throws: WeatherError.noPlace) { try await self.bureau(strange) { _ in .init() }.report() }
+  }
+}
+
+struct WeatherServiceTests {
+  private nonisolated struct Fake: WeatherProvider {
+    let count: Counter
+
+    func report() async throws -> WeatherReport {
+      count.add()
+
+      return WeatherReport(place: "Here", days: [], hours: [])
+    }
+  }
+
+  private nonisolated final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var number = 0
+
+    var value: Int { lock.withLock { number } }
+
+    func add() { lock.withLock { number += 1 } }
+  }
+
+  private let count = Counter()
+  private let place = WeatherPlace(id: "1", name: "Here", region: "")
+
+  private var sources: [WeatherSource] {
+    let count = count
+    let place = place
+    nonisolated struct Places: WeatherPlaces {
+      let place: WeatherPlace
+      func places() async throws -> [WeatherPlace] { [place] }
+    }
+
+    return [
+      WeatherSource(
+        id: "a", title: "A", credit: "", makePlaces: { _ in Places(place: place) },
+        makeProvider: { _ in Fake(count: count) }),
+      WeatherSource(id: "b", title: "B", credit: "", makePlaces: nil, makeProvider: { _ in Fake(count: count) }),
+    ]
+  }
+
+  private func service(_ defaults: UserDefaults = emptyDefaults(), now: @escaping () -> Date = { .now })
+    -> WeatherService
+  {
+    WeatherService(
+      defaults: defaults, session: .shared, sources: sources, now: now, home: { nil })
+  }
+
+  @Test func asksForAPlaceFirst() async throws {
+    let service = service()
+
+    await #expect(throws: WeatherError.noPlace) { try await service.report() }
+    #expect(try await WeatherTool(service: service).run([:]).contains("Settings"))
+    #expect(count.value == 0)
+
+    service.use(try #require(try await service.places().first))
+    #expect(try await service.report().place == "Here")
+  }
+
+  @Test func remembersTheChoice() {
+    let defaults = emptyDefaults()
+    let first = service(defaults)
+    first.use(place)
+    first.use(sources[1])
+    #expect(first.place == nil)
+
+    let second = service(defaults)
+    #expect(second.source.id == "b")
+    second.use(sources[0])
+    #expect(second.place == place)
+  }
+
+  @Test func asksAgainOnlyAfterAWhileOrAChange() async throws {
+    var time = Date.now
+    let service = service { time }
+    service.use(place)
+    _ = try await service.report()
+    _ = try await service.report()
+    #expect(count.value == 1)
+
+    time += 901
+    _ = try await service.report()
+    #expect(count.value == 2)
+
+    service.use(sources[1])
+    _ = try await service.report()
+    #expect(count.value == 3)
+  }
+
+  @Test func writesShortTextForTheModel() throws {
+    let start = Date(timeIntervalSince1970: 1_798_322_400)  // Saturday 22:00 UTC
+    let zone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+    let report = WeatherReport(
+      place: "Here", now: .init(temperature: 20.5), days: [.init(start: start, highest: 25)], hours: [])
+
+    #expect(
+      WeatherText.json(report, timeZone: zone)
+        == #"{"days":[{"highest":25,"time":"Sunday 27 Dec"}],"now":{"temperature":20.5},"place":"Here"}"#)
+  }
+}
+
+nonisolated enum BureauSample {
+  static let forecast = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <product version="1.7"><forecast>
+    <area aac="TAS_FA001" description="Tasmania" type="region"/>
+    <area aac="TAS_PT021" description="Hobart" type="location" parent-aac="TAS_PW001">
+    <forecast-period index="0" start-time-utc="2026-12-27T05:00:00Z">
+    <element type="forecast_icon_code">3</element><text type="precis">Mostly clear.</text>
+    <text type="probability_of_precipitation">5%</text></forecast-period>
+    <forecast-period index="1" start-time-utc="2026-12-27T13:00:00Z">
+    <element type="precipitation_range">1 to 5 mm</element>
+    <element type="air_temperature_minimum" units="Celsius">12</element>
+    <element type="air_temperature_maximum" units="Celsius">22</element>
+    <text type="precis">Showers.</text>
+    <text type="probability_of_precipitation">70%</text></forecast-period>
+    </area></forecast></product>
+    """
+
+  static let observations = """
+    <?xml version="1.0"?>
+    <product version="v1.7.1"><observations>
+    <station forecast-district-id="TAS_PW001" description="Broken" stn-name="BROKEN">
+    <period index="0" time-utc="2026-12-27T07:20:00+00:00"><level type="surface"/></period></station>
+    <station forecast-district-id="TAS_PW001" description="Hobart (Ellerslie Road)" stn-name="HOBART">
+    <period index="0" time-utc="2026-12-27T07:20:00+00:00"><level index="0" type="surface">
+    <element units="Celsius" type="apparent_temp">16.0</element>
+    <element units="Celsius" type="air_temperature">17.2</element>
+    <element units="%" type="rel-humidity">60</element>
+    <element units="km/h" type="wind_spd_kmh">19</element>
+    <element units="mm" type="rainfall">0.2</element></level></period></station>
+    </observations></product>
+    """
+}
+
+nonisolated enum HomeWeatherSample {
+  static let states = """
+    [{"entity_id":"light.a","state":"on"},{"entity_id":"weather.old","state":"unavailable"},
+    {"entity_id":"weather.home","state":"sunny","attributes":{"temperature":77,"temperature_unit":"°F","humidity":50}}]
+    """
+
+  static let forecast = """
+    {"service_response":{"weather.home":{"forecast":[
+    {"datetime":"2026-12-27T01:00:00+00:00","condition":"sunny","temperature":77,"templow":59,"precipitation":0.0},
+    {"datetime":"2026-12-28T01:00:00+00:00","condition":"rainy","temperature":86,"templow":68}]}}}
+    """
+}

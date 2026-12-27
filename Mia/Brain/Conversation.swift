@@ -20,6 +20,14 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
 /// The current conversation and the request that is running in it.
 @Observable
 final class Conversation {
+  /// What one answer has collected so far.
+  private struct Run {
+    var role: ModelRole
+    var model = "-"
+    var input: [InputItem]
+    var actions: [String] = []
+  }
+
   // MARK: - Properties
 
   private(set) var messages: [ChatMessage]
@@ -30,28 +38,35 @@ final class Conversation {
   @ObservationIgnored private let log: RequestLog
   @ObservationIgnored private let persona: Persona
   @ObservationIgnored private let speaker: Speaking
+  @ObservationIgnored private let tools: ToolRunner
+  @ObservationIgnored private let home: HomeAssistant
   @ObservationIgnored private var task: Task<Void, Never>?
 
   /// Older messages are not sent, which keeps answers quick.
   private nonisolated static let historyLimit = 20
+  /// A model that keeps calling tools is stopped here.
+  private static let maxRounds = 8
 
   // MARK: - Initialization
 
   init(
     client: ResponsesClient, settings: AppSettings, log: RequestLog, persona: Persona, speaker: Speaking,
-    messages: [ChatMessage] = []
+    tools: ToolRunner, home: HomeAssistant, messages: [ChatMessage] = []
   ) {
     self.client = client
     self.settings = settings
     self.log = log
     self.persona = persona
     self.speaker = speaker
+    self.tools = tools
+    self.home = home
     self.messages = messages
   }
 
   // MARK: - Interface
 
-  func send(_ text: String, to role: ModelRole, models: [Model]) {
+  /// `isSpoken` answers aloud, whatever the setting for typed messages says.
+  func send(_ text: String, to role: ModelRole, models: [Model], isSpoken: Bool? = nil) {
     let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
     guard !text.isEmpty, !isAnswering else { return }
@@ -62,8 +77,9 @@ final class Conversation {
     messages.append(answer)
     isAnswering = true
 
+    let isSpoken = isSpoken ?? settings.speaksTypedAnswers
     task = Task {
-      await run(history, role: role, models: models, answerID: answer.id)
+      await run(history, role: role, models: models, answerID: answer.id, isSpoken: isSpoken)
       isAnswering = false
     }
   }
@@ -77,6 +93,7 @@ final class Conversation {
     guard !isAnswering else { return }
 
     messages = []
+    tools.forget()
   }
 
   /// Waits for the running answer. Used by tests.
@@ -93,36 +110,40 @@ final class Conversation {
 
   // MARK: - Private
 
-  private func run(_ history: [ChatTurn], role: ModelRole, models: [Model], answerID: UUID) async {
-    guard let model = role.model(chosen: settings.model(for: role), in: models) else {
-      update(answerID) { $0.status = .failed(.noModel) }
-
-      return
-    }
-
+  private func run(_ history: [ChatTurn], role: ModelRole, models: [Model], answerID: UUID, isSpoken: Bool) async {
     let clock = ContinuousClock()
     let start = clock.now
+    var run = Run(role: role, input: history.map(InputItem.message))
     var firstText: Duration?
     var outcome: ChatMessage.Status = .done
-    let isSpoken = settings.speaksTypedAnswers
 
     if isSpoken { speaker.begin(settings.language) }
 
     do {
-      let request = ModelRequest(
-        model: model.slug,
-        instructions: Instructions.text(persona: persona.prompt, language: settings.language, now: .now),
-        input: history, effort: settings.effort(for: role))
-      try await client.answer(request) { piece in
-        if firstText == nil { firstText = start.duration(to: clock.now) }
+      if let text = history.last?.content, let answer = await tools.answer(text) {
+        run.input.append(.message(ChatTurn(role: .user, content: answer.note)))
+        run.actions += [answer.action].compactMap(\.self)
+      }
 
-        if isSpoken { speaker.add(piece) }
+      await home.refresh()
+      var isComplete = false
 
-        update(answerID) {
-          $0.text += piece
-          $0.status = .writing
+      for _ in 0..<Self.maxRounds where !isComplete {
+        isComplete = try await round(&run, models: models) { piece in
+          if firstText == nil { firstText = start.duration(to: clock.now) }
+
+          if isSpoken { speaker.add(piece) }
+
+          update(answerID) {
+            $0.text += piece
+            $0.status = .writing
+          }
+        } onExpert: {
+          if isSpoken { speaker.add(settings.language.fillerPhrase + " ") }
         }
       }
+
+      if !isComplete { throw BrainError.interrupted }
     } catch {
       outcome = Self.status(for: error)
     }
@@ -132,8 +153,49 @@ final class Conversation {
     update(answerID) { $0.status = outcome }
     log.add(
       RequestLog.Entry(
-        date: .now, model: model.displayName, role: role, firstText: firstText,
-        total: start.duration(to: clock.now), isSuccess: outcome == .done))
+        date: .now, model: run.model, role: run.role, firstText: firstText,
+        total: start.duration(to: clock.now), isSuccess: outcome == .done,
+        actions: run.actions.isEmpty ? nil : run.actions))
+  }
+
+  /// One answer of a model and the tools it asks for. Returns `true` when nothing is left to do.
+  private func round(
+    _ run: inout Run, models: [Model], onText: (String) -> Void, onExpert: () -> Void
+  ) async throws -> Bool {
+    guard let model = run.role.model(chosen: settings.model(for: run.role), in: models) else {
+      throw BrainError.noModel
+    }
+
+    run.model = model.displayName
+    let groups = run.role == .expert ? tools.groups.map(Self.withoutExpert) : tools.groups
+    let request = ModelRequest(
+      model: model.slug,
+      instructions: Instructions.text(
+        persona: persona.prompt, devices: home.devices, language: settings.language, now: .now),
+      input: run.input,
+      tools: RequestTools.json(groups.filter { !$0.tools.isEmpty }, hasWebSearch: settings.usesWebSearch),
+      effort: settings.effort(for: run.role))
+    let calls = try await client.answer(request, onText: onText)
+
+    if run.role == .fast, calls.contains(where: { $0.name == ExpertTool.name }) {
+      run.role = .expert
+      onExpert()
+
+      return false
+    }
+
+    for call in calls {
+      try Task.checkCancellation()
+      let result = await tools.run(call)
+      run.input += [.call(call), .output(id: call.id, text: result.output)]
+      run.actions += [result.action].compactMap(\.self)
+    }
+
+    return calls.isEmpty
+  }
+
+  private nonisolated static func withoutExpert(_ group: ToolGroup) -> ToolGroup {
+    ToolGroup(name: group.name, summary: group.summary, tools: group.tools.filter { $0.name != ExpertTool.name })
   }
 
   private static func status(for error: Error) -> ChatMessage.Status {

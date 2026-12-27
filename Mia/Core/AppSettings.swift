@@ -7,10 +7,15 @@ final class AppSettings {
   var language: ConversationLanguage { didSet { defaults.set(language.rawValue, forKey: "language") } }
   var hasSeenPlanNotice: Bool { didSet { defaults.set(hasSeenPlanNotice, forKey: "hasSeenPlanNotice") } }
 
+  var hasFinishedSetup: Bool { didSet { defaults.set(hasFinishedSetup, forKey: "hasFinishedSetup") } }
+  var showsCaptions: Bool { didSet { defaults.set(showsCaptions, forKey: "showsCaptions") } }
+
   /// The voice pack in use, `nil` for Apple's voice.
   var voice: String? { didSet { defaults.set(voice, forKey: "voice") } }
   var usesMobileData: Bool { didSet { defaults.set(usesMobileData, forKey: "usesMobileData") } }
   var speaksTypedAnswers: Bool { didSet { defaults.set(speaksTypedAnswers, forKey: "speaksTypedAnswers") } }
+
+  var usesWebSearch: Bool { didSet { defaults.set(usesWebSearch, forKey: "usesWebSearch") } }
 
   private var chosenModels: [String: String] { didSet { defaults.set(chosenModels, forKey: "models") } }
   private var efforts: [String: String] { didSet { defaults.set(efforts, forKey: "efforts") } }
@@ -21,9 +26,12 @@ final class AppSettings {
     self.defaults = defaults
     language = defaults.string(forKey: "language").flatMap(ConversationLanguage.init) ?? .russian
     hasSeenPlanNotice = defaults.bool(forKey: "hasSeenPlanNotice")
+    hasFinishedSetup = defaults.bool(forKey: "hasFinishedSetup")
+    showsCaptions = defaults.object(forKey: "showsCaptions") as? Bool ?? true
     voice = defaults.string(forKey: "voice")
     usesMobileData = defaults.bool(forKey: "usesMobileData")
     speaksTypedAnswers = defaults.object(forKey: "speaksTypedAnswers") as? Bool ?? true
+    usesWebSearch = defaults.bool(forKey: "usesWebSearch")
     chosenModels = defaults.dictionary(forKey: "models") as? [String: String] ?? [:]
     efforts = defaults.dictionary(forKey: "efforts") as? [String: String] ?? [:]
   }

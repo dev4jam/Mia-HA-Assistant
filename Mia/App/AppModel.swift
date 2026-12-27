@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Creates the app's parts once and hands them to the views.
 @Observable
@@ -12,6 +13,12 @@ final class AppModel {
   let conversation: Conversation
   let voices: VoiceStore
   let speaker: Speaker
+  let home: HomeAssistant
+  let weather: WeatherService
+  let ear: Ear
+  let talk: Talk
+  @ObservationIgnored private let runLog = RunLog()
+  private let tools = ToolRunner()
   /// OpenAI did not confirm the last sign-out. Shown once on the sign-in screen.
   var isSignOutUnconfirmed = false
 
@@ -32,8 +39,21 @@ final class AppModel {
     self.persona = persona
     voices = VoiceStore(folder: voiceFolder, downloader: VoiceDownloader(session: session))
     speaker = Speaker(voices: voices, settings: settings)
-    conversation = Conversation(
-      client: client, settings: settings, log: log, persona: persona, speaker: speaker, messages: messages)
+    let home = HomeAssistant(store: store, defaults: defaults, session: session)
+    self.home = home
+    weather = WeatherService(defaults: defaults, session: session) { home.connection }
+    let conversation = Conversation(
+      client: client, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
+      messages: messages)
+    self.conversation = conversation
+    let ear = Ear()
+    self.ear = ear
+    let answerer = Answerer(conversation: conversation, speaker: speaker, library: library, settings: settings)
+    talk = Talk(
+      ear: ear, language: { [settings] in settings.language },
+      hints: { [settings] in Hints.all(settings.language, devices: home.devices) }, answer: answerer.answer,
+      interrupt: conversation.stop, onQuiet: tools.forget)
+    tools.use { [weak self] in self?.toolGroups ?? [] }
   }
 
   func signOut() async {
@@ -42,6 +62,42 @@ final class AppModel {
     conversation.clear()
     library.clear()
     isSignOutUnconfirmed = !(await account.signOut())
+  }
+
+  // MARK: - Talking
+
+  /// Words the recognition should expect.
+  var hints: [String] { Hints.all(settings.language, devices: home.devices) }
+
+  /// The phone stays awake while Mia listens.
+  func setTalking(_ isOn: Bool) {
+    UIApplication.shared.isIdleTimerDisabled = isOn
+
+    if isOn {
+      talk.start()
+      runLog.start(talk)
+      Task {
+        await home.refresh()
+        await speaker.prepare()
+      }
+    } else {
+      talk.stop()
+      runLog.stop(talk)
+    }
+  }
+
+  // MARK: - Tools
+
+  /// Everything the models can do. A new ability is one more line here.
+  private var toolGroups: [ToolGroup] {
+    [
+      ToolGroup(name: "home", summary: "Devices, sensors and lists at home.", tools: home.tools),
+      ToolGroup(
+        name: "assistant", summary: "Your own abilities: weather, memory and a stronger model.",
+        tools: [
+          ExpertTool(), WeatherTool(service: weather), RememberTool(persona: persona), ForgetTool(persona: persona),
+        ]),
+    ]
   }
 
   // MARK: - Voices

@@ -182,6 +182,199 @@ nonisolated enum Strings {
     static var failed: String { String(localized: "settings.failed", defaultValue: "Failed") }
 
     static var done: String { String(localized: "settings.done", defaultValue: "Done") }
+
+    static var webSearch: String { String(localized: "settings.webSearch", defaultValue: "Web search") }
+
+    static var webSearchFooter: String {
+      String(
+        localized: "settings.webSearchFooter",
+        defaultValue: "Lets the models search the web through OpenAI. It may not be included in your plan.")
+    }
+  }
+
+  enum Home {
+    static var title: String { String(localized: "home.title", defaultValue: "Home Assistant") }
+
+    static var address: String { String(localized: "home.address", defaultValue: "Address") }
+
+    static var token: String { String(localized: "home.token", defaultValue: "Access token") }
+
+    static var connect: String { String(localized: "home.connect", defaultValue: "Connect") }
+
+    static var connecting: String { String(localized: "home.connecting", defaultValue: "Connecting…") }
+
+    static var connected: String { String(localized: "home.connected", defaultValue: "Connected") }
+
+    static var disconnect: String { String(localized: "home.disconnect", defaultValue: "Disconnect") }
+
+    static var disconnectQuestion: String {
+      String(
+        localized: "home.disconnectQuestion",
+        defaultValue: "Disconnect from Home Assistant?")
+    }
+
+    static var footer: String {
+      String(
+        localized: "home.footer",
+        defaultValue: """
+          Use a token made for Mia: in Home Assistant open your profile, Security, Long-lived \
+          access tokens. It is kept in the Keychain of this phone. The names of your devices are sent to OpenAI with every request, their states only when Mia looks them up.
+          """)
+    }
+
+    static var needs: String {
+      String(
+        localized: "home.needs",
+        defaultValue: """
+          Home Assistant needs the Model Context Protocol Server integration, and only devices \
+          exposed to Assist are visible.
+          """)
+    }
+
+    static var badAddress: String {
+      String(
+        localized: "home.badAddress",
+        defaultValue: "This address does not look right. Example: homeassistant.local:8123")
+    }
+
+    static var unreachable: String {
+      String(
+        localized: "home.unreachable",
+        defaultValue: "Home Assistant does not answer. Check the address and that the phone is on the home network.")
+    }
+
+    static var badToken: String {
+      String(
+        localized: "home.badToken",
+        defaultValue: "Home Assistant did not accept the token.")
+    }
+
+    static var noServer: String {
+      String(
+        localized: "home.noServer",
+        defaultValue: "Add the Model Context Protocol Server integration in Home Assistant and try again.")
+    }
+
+    static var notSaved: String {
+      String(
+        localized: "home.notSaved",
+        defaultValue: "The token could not be saved on this phone.")
+    }
+
+    static func server(_ detail: String) -> String {
+      String(localized: "home.server", defaultValue: "Home Assistant answered with an error: \(detail)")
+    }
+
+    static func tools(_ detail: String) -> String {
+      String(localized: "home.tools", defaultValue: "Tools available: \(detail)")
+    }
+  }
+
+  enum Talk {
+    static var waitingRussian: String { String(localized: "talk.waitingRussian", defaultValue: "Say «Эй, Мия»") }
+
+    static var waitingEnglish: String { String(localized: "talk.waitingEnglish", defaultValue: "Say “Hey Mia”") }
+
+    static var listening: String { String(localized: "talk.listening", defaultValue: "Listening") }
+
+    static var speaking: String { String(localized: "talk.speaking", defaultValue: "Speaking") }
+
+    static var muted: String { String(localized: "talk.muted", defaultValue: "The microphone is off") }
+
+    static var off: String { String(localized: "talk.off", defaultValue: "Not listening") }
+
+    static var mute: String { String(localized: "talk.mute", defaultValue: "Turn the microphone off") }
+
+    static var unmute: String { String(localized: "talk.unmute", defaultValue: "Turn the microphone on") }
+
+    static var chat: String { String(localized: "talk.chat", defaultValue: "Type instead") }
+
+    static var captions: String { String(localized: "talk.captions", defaultValue: "Show captions") }
+
+    static var tapHint: String { String(localized: "talk.tapHint", defaultValue: "Mia. Tap to talk or to interrupt") }
+
+    static var noMicrophone: String {
+      String(
+        localized: "talk.noMicrophone",
+        defaultValue: "Allow the microphone for Mia in the Settings app.")
+    }
+
+    static var noSound: String {
+      String(
+        localized: "talk.noSound",
+        defaultValue: "The microphone gives no sound. Trying again.")
+    }
+
+    static var noLanguage: String {
+      String(
+        localized: "talk.noLanguage",
+        defaultValue: "This phone cannot recognize the chosen language.")
+    }
+
+    static var noSpeechFiles: String {
+      String(
+        localized: "talk.noSpeechFiles",
+        defaultValue: "The speech files could not be downloaded. Check the internet.")
+    }
+
+    static var failed: String { String(localized: "talk.failed", defaultValue: "Listening stopped. Trying again.") }
+  }
+
+  enum Setup {
+    static var title: String { String(localized: "setup.title", defaultValue: "Set up Mia") }
+
+    static var next: String { String(localized: "setup.next", defaultValue: "Next") }
+
+    static var finish: String { String(localized: "setup.finish", defaultValue: "Start talking") }
+
+    static var back: String { String(localized: "setup.back", defaultValue: "Back") }
+
+    static var microphone: String { String(localized: "setup.microphone", defaultValue: "Microphone") }
+
+    static var tryMicrophone: String { String(localized: "setup.tryMicrophone", defaultValue: "Try the microphone") }
+
+    static var saySomething: String { String(localized: "setup.saySomething", defaultValue: "Say something") }
+
+    static var tryVoice: String { String(localized: "setup.tryVoice", defaultValue: "Hear the voice") }
+
+    static var microphoneFooter: String {
+      String(
+        localized: "setup.microphoneFooter",
+        defaultValue: """
+          Speech is recognized on this phone. Only what you say after the trigger is sent to \
+          OpenAI, as text.
+          """)
+    }
+  }
+
+  enum Weather {
+    static var title: String { String(localized: "weather.title", defaultValue: "Weather") }
+
+    static var source: String { String(localized: "weather.source", defaultValue: "Source") }
+
+    static var place: String { String(localized: "weather.place", defaultValue: "Place") }
+
+    static var noPlace: String { String(localized: "weather.noPlace", defaultValue: "Not chosen") }
+
+    static var now: String { String(localized: "weather.now", defaultValue: "Now") }
+
+    static var pickPlace: String {
+      String(
+        localized: "weather.pickPlace",
+        defaultValue: "Pick a place to see the forecast.")
+    }
+
+    static var notConnected: String {
+      String(
+        localized: "weather.notConnected",
+        defaultValue: "Connect Home Assistant to use its weather.")
+    }
+
+    static var unavailable: String {
+      String(
+        localized: "weather.unavailable",
+        defaultValue: "The weather source does not answer. Try again later.")
+    }
   }
 
   enum Voices {

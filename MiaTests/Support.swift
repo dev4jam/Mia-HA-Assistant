@@ -177,6 +177,7 @@ func emptyFolder() -> URL { .temporaryDirectory.appending(path: "tests \(UUID().
 /// Remembers what it was asked to say.
 final class StubSpeaker: Speaking {
   private(set) var log: [String] = []
+  var isSpeaking = false
 
   func begin(_ language: ConversationLanguage) { log.append("begin \(language)") }
   func add(_ piece: String) { log.append(piece) }

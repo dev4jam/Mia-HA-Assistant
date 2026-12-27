@@ -2,7 +2,10 @@ import AVFoundation
 import Speech
 
 nonisolated enum EarError: Error, Equatable {
+  /// The user has not allowed the microphone.
   case noMicrophone
+  /// The microphone gives no sound, for example during a call.
+  case noSound
   case languageNotSupported
   /// The speech files of this language could not be downloaded.
   case noSpeechFiles

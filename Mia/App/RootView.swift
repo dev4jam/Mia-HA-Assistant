@@ -12,10 +12,12 @@ struct RootView: View {
 
     Group {
       if isSignedIn {
-        ChatView()
-          .sheet(isPresented: .constant(!model.settings.hasSeenPlanNotice)) {
-            PlanNoticeView { model.settings.hasSeenPlanNotice = true }
-          }
+        if model.settings.hasFinishedSetup { TalkView() } else {
+          SetupView()
+            .sheet(isPresented: .constant(!model.settings.hasSeenPlanNotice)) {
+              PlanNoticeView { model.settings.hasSeenPlanNotice = true }
+            }
+        }
       } else {
         SignInView()
       }

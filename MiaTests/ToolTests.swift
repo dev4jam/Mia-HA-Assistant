@@ -1,0 +1,274 @@
+import Foundation
+import Testing
+
+@testable import Mia
+
+struct JSONValueTests {
+  @Test func survivesARoundTrip() throws {
+    let text = #"{"a":[1,2.5,true,null,"x"],"b":{"c":"д"}}"#
+    let value = try #require(JSONValue(json: text))
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+
+    #expect(String(decoding: try encoder.encode(value), as: UTF8.self) == text)
+    #expect(value["a"]?.array?.count == 5)
+    #expect(value["b"]?["c"]?.string == "д")
+    #expect(value["b"]?["x"] == nil)
+    #expect(JSONValue(json: "{") == nil)
+    #expect(JSONValue.array(["a", 1, ["b"]]).strings == ["a", "b"])
+  }
+}
+
+struct ConsentTests {
+  @Test(arguments: ["Да", "да, открывай", "Ага.", "yes please", "OK", "Да, конечно!"])
+  func yes(text: String) { #expect(Consent.isGiven(in: text)) }
+
+  @Test(arguments: [
+    "", "нет", "да нет, не надо", "не открывай", "Стоп", "а какая погода", "don't open it",
+    "да я просто хотел узнать закрыт ли он",
+  ])
+  func notYes(text: String) { #expect(!Consent.isGiven(in: text)) }
+}
+
+struct HomeRiskTests {
+  @Test(arguments: [
+    ("HassTurnOn", #"{"name":"Garage Door"}"#),
+    ("HassTurnOn", #"{"name":"гараж."}"#),
+    ("HassTurnOn", #"{"area":"Garage"}"#),
+    ("HassTurnOn", #"{"area":"Kitchen"}"#),
+    ("HassTurnOn", #"{"domain":["cover"],"floor":"Ground"}"#),
+    ("HassTurnOn", #"{"device_class":["garage"]}"#),
+    ("HassTurnOn", "{}"),
+    ("HassSetPosition", #"{"name":"Gate","position":40}"#),
+    ("HassTurnOff", #"{"name":"Front door lock"}"#),
+    ("HassTurnOff", #"{"domain":["lock"],"area":"Hall"}"#),
+  ])
+  func openingNeedsAYes(tool: String, input: String) throws {
+    #expect(HomeRisk.needsYes(tool, try #require(JSONValue(json: input))))
+  }
+
+  @Test(arguments: [
+    ("HassTurnOff", #"{"name":"Garage Door"}"#),
+    ("HassTurnOn", #"{"name":"Kitchen Light"}"#),
+    ("HassTurnOn", #"{"area":"Garage","domain":["light"]}"#),
+    ("HassTurnOn", #"{"name":"Window Blinds","domain":["cover"]}"#),
+    ("HassTurnOn", #"{"name":"Front door lock"}"#),
+    ("HassTurnOff", #"{"area":"Kitchen"}"#),
+    ("HassSetPosition", #"{"name":"Garage Door","position":0}"#),
+    ("HassLightSet", #"{"area":"Garage","brightness":10}"#),
+  ])
+  func theRestDoesNot(tool: String, input: String) throws {
+    #expect(!HomeRisk.needsYes(tool, try #require(JSONValue(json: input))))
+  }
+}
+
+struct ToolRunnerTests {
+  private final class Door: MiaTool, @unchecked Sendable {
+    let name = "door"
+    let summary = ""
+    let parameters: JSONValue = [:]
+    var runs = 0
+
+    func risk(of input: JSONValue) -> ToolRisk { input["open"]?.bool == true ? .confirm : .act }
+
+    func run(_ input: JSONValue) async throws -> String {
+      runs += 1
+
+      if input["fail"] != nil { throw HomeError.unreachable }
+
+      return "ok"
+    }
+  }
+
+  private let door = Door()
+
+  private func runner(_ now: @escaping () -> Date = { .now }) -> ToolRunner {
+    let runner = ToolRunner(now: now)
+    let group = ToolGroup(name: "home", summary: "", tools: [door])
+    runner.use { [group] }
+
+    return runner
+  }
+
+  private func call(_ arguments: String) -> ToolCall {
+    ToolCall(id: "1", group: "home", name: "door", arguments: arguments)
+  }
+
+  @Test func aRiskyCallWaitsForAYes() async {
+    let runner = runner()
+    let result = await runner.run(call(#"{"open":true,"name":"Gate"}"#))
+    #expect(result.output.hasPrefix("NOT DONE"))
+    #expect(result.action == nil)
+    #expect(door.runs == 0)
+
+    let answer = await runner.answer("Да, открывай")
+    #expect(door.runs == 1)
+    #expect(answer?.action == "door: Gate")
+    #expect(answer?.note.contains("Result: ok") == true)
+
+    // One yes opens once.
+    #expect(await runner.answer("да") == nil)
+    #expect(door.runs == 1)
+  }
+
+  @Test func anythingElseCancels() async {
+    let runner = runner()
+    _ = await runner.run(call(#"{"open":true}"#))
+
+    #expect(await runner.answer("а какая погода?") == nil)
+    #expect(await runner.answer("да") == nil)
+    #expect(door.runs == 0)
+  }
+
+  @Test func aLateYesDoesNotCount() async {
+    var time = Date.now
+    let runner = runner { time }
+    _ = await runner.run(call(#"{"open":true}"#))
+    time += 61
+
+    #expect(await runner.answer("да") == nil)
+    #expect(door.runs == 0)
+  }
+
+  @Test func forgetsWhenAskedTo() async {
+    let runner = runner()
+    _ = await runner.run(call(#"{"open":true}"#))
+    runner.forget()
+
+    #expect(await runner.answer("да") == nil)
+  }
+
+  @Test func explainsMistakesToTheModel() async {
+    let runner = runner()
+
+    #expect(await runner.run(call("{")).output.hasPrefix("Error"))
+    #expect(await runner.run(call(#"{"fail":1}"#)).output.hasPrefix("Error"))
+    #expect(
+      await runner.run(ToolCall(id: "1", group: "home", name: "no", arguments: "{}")).output.hasPrefix("Error"))
+    #expect(await runner.run(call("")).output == "ok")
+  }
+}
+
+struct MemoryToolTests {
+  @Test func remembersAndForgets() async throws {
+    let persona = Persona(folder: emptyFolder())
+    let remember = RememberTool(persona: persona)
+    let forget = ForgetTool(persona: persona)
+
+    #expect(try await remember.run(["fact": "Tom is a cat"]) == "Saved.")
+    #expect(try await remember.run(["fact": "- Tom is a cat "]) == "Saved.")
+    #expect(try await remember.run(["fact": "Likes\ntea"]) == "Saved.")
+    #expect(persona.text(.memory) == "- Tom is a cat\n- Likes tea\n")
+    #expect(try await remember.run(["fact": " "]).hasPrefix("Error"))
+
+    #expect(try await forget.run(["fact": "nobody"]).hasPrefix("Error"))
+    #expect(try await forget.run(["fact": "tom is a cat"]) == "Removed.")
+    #expect(persona.text(.memory) == "- Likes tea\n")
+  }
+}
+
+struct HomeAssistantTests {
+  private nonisolated static let overview =
+    "Live Context: overview\n- names: Lamp, лампа\n  domain: light\n  state: 'on'\n  areas: Kitchen\n"
+    + "- names: Garage\n  domain: cover\n  state: closed\n"
+
+  private nonisolated static func serve(_ request: StubProtocol.Request) -> StubProtocol.Reply {
+    guard request.authorization == "Bearer good" else { return .init(status: 401) }
+
+    let body = JSONValue(json: request.body)
+
+    switch body?["method"]?.string {
+    case "initialize": return .init(body: #"{"jsonrpc":"2.0","id":1,"result":{}}"#)
+    case "tools/list":
+      return .init(
+        body: #"""
+          event: message
+          data: {"jsonrpc":"2.0","id":1,"result":{"tools":[\#
+          {"name":"homeassistant__GetLiveContext","annotations":{"readOnlyHint":true},"inputSchema":{"type":"object"}},\#
+          {"name":"intent__HassTurnOn","description":"On"},{"name":"llm__GetDateTime"}]}}
+
+          """#)
+    case "tools/call":
+      let isOverview = body?["params"]?["name"]?.string == "homeassistant__GetLiveContext"
+      let text: JSONValue = isOverview ? .object(["result": .string(overview)]) : ["result": "done"]
+      let encoded = (try? JSONEncoder().encode(text)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+      let answer: JSONValue = ["result": ["isError": .bool(!isOverview), "content": [["text": .string(encoded)]]]]
+
+      return .init(data: try? JSONEncoder().encode(answer))
+    default: return .init(status: 202)
+    }
+  }
+
+  private func home(
+    _ server: StubProtocol.Server, store: MemoryStore = MemoryStore(), defaults: UserDefaults = emptyDefaults()
+  ) -> HomeAssistant {
+    HomeAssistant(store: store, defaults: defaults, session: StubProtocol.session(for: server))
+  }
+
+  @Test(arguments: [
+    ("homeassistant.local", "http://homeassistant.local:8123"),
+    (" ha.lan:80 ", "http://ha.lan:80"),
+    ("https://home.example.com/lovelace?x=1", "https://home.example.com"),
+    ("http://ha.local", "http://ha.local"),
+  ])
+  func completesTheAddress(text: String, url: String) {
+    #expect(HomeAssistant.base(from: text)?.absoluteString == url)
+  }
+
+  @Test(arguments: ["", "  ", "ftp://x", "http://"])
+  func refusesBadAddresses(text: String) { #expect(HomeAssistant.base(from: text) == nil) }
+
+  @Test func connectsAndConnectsAgainAfterARestart() async throws {
+    let server = StubProtocol.Server { request, _ in Self.serve(request) }
+    let store = MemoryStore()
+    let defaults = emptyDefaults()
+    let home = home(server, store: store, defaults: defaults)
+    await home.connect(address: "ha.local", token: " good\n")
+
+    #expect(home.state == .ready(tools: 2))
+    #expect(home.devices == "Lamp, лампа | light | Kitchen\nGarage | cover")
+    #expect(home.tools.map(\.name) == ["homeassistant__GetLiveContext", "intent__HassTurnOn"])
+    #expect(home.tools[0].risk(of: [:]) == .read)
+    #expect(home.tools[1].risk(of: ["name": "Garage"]) == .confirm)
+    #expect(home.connection?.base.absoluteString == "http://ha.local:8123")
+    #expect(server.requests.allSatisfy { $0.url == "http://ha.local:8123/api/mcp/assist" })
+    #expect(try await home.tools[1].run([:]).hasPrefix("Error:"))
+
+    let again = self.home(server, store: store, defaults: defaults)
+    #expect(again.state == .notSet)
+    await again.refresh()
+    #expect(again.state == .ready(tools: 2))
+
+    let count = server.requests.count
+    await again.refresh()
+    #expect(server.requests.count == count)
+
+    again.disconnect()
+    #expect(again.state == .notSet && again.tools.isEmpty && again.connection == nil)
+    await again.refresh()
+    #expect(server.requests.count == count)
+  }
+
+  @Test func keepsNothingWhenTheTokenIsWrong() async {
+    let server = StubProtocol.Server { request, _ in Self.serve(request) }
+    let home = home(server)
+    await home.connect(address: "ha.local", token: "bad")
+
+    #expect(home.state == .failed(.badToken))
+    #expect(home.address.isEmpty)
+  }
+
+  @Test(arguments: [
+    (StubProtocol.Reply(status: 404), HomeError.noServer),
+    (StubProtocol.Reply(status: 500), .server("500")),
+    (StubProtocol.Reply(error: URLError(.cannotConnectToHost)), .unreachable),
+    (StubProtocol.Reply(body: "<html>"), .noServer),
+    (StubProtocol.Reply(body: #"{"error":{"message":"No"}}"#), .server("No")),
+  ])
+  func explainsFailures(reply: StubProtocol.Reply, error: HomeError) async {
+    let home = home(StubProtocol.Server { _, _ in reply })
+    await home.connect(address: "ha.local", token: "good")
+
+    #expect(home.state == .failed(error))
+  }
+}

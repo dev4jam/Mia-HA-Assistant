@@ -10,20 +10,67 @@ nonisolated struct ChatTurn: Encodable, Equatable, Sendable {
   let content: String
 }
 
+/// One entry of the conversation as the model gets it.
+nonisolated enum InputItem: Encodable, Equatable, Sendable {
+  case message(ChatTurn)
+  case call(ToolCall)
+  case output(id: String, text: String)
+
+  private enum CodingKeys: String, CodingKey { case type, output, callID = "call_id" }
+
+  func encode(to encoder: Encoder) throws {
+    switch self {
+    case .message(let turn): try turn.encode(to: encoder)
+    case .call(let call):
+      try call.encode(to: encoder)
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("function_call", forKey: .type)
+    case .output(let id, let text):
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("function_call_output", forKey: .type)
+      try container.encode(id, forKey: .callID)
+      try container.encode(text, forKey: .output)
+    }
+  }
+}
+
+/// The tools in the form this route of the API accepts: functions inside namespaces.
+nonisolated enum RequestTools {
+  static func json(_ groups: [ToolGroup], hasWebSearch: Bool) -> [JSONValue] {
+    let namespaces: [JSONValue] = groups.map { group in
+      [
+        "type": "namespace", "name": .string(group.name), "description": .string(group.summary),
+        "tools": .array(
+          group.tools.map {
+            [
+              "type": "function", "name": .string($0.name), "description": .string($0.summary),
+              "parameters": $0.parameters, "strict": false,
+            ]
+          }),
+      ]
+    }
+
+    return namespaces + (hasWebSearch ? [["type": "web_search"]] : [])
+  }
+}
+
 nonisolated struct ModelRequest: Encodable, Equatable, Sendable {
   struct Reasoning: Encodable, Equatable { let effort: Effort }
 
   let model: String
   let instructions: String
-  let input: [ChatTurn]
+  let input: [InputItem]
+  /// Left out of the request when there are none.
+  let tools: [JSONValue]?
   let reasoning: Reasoning
   let store = false
   let stream = true
 
-  init(model: String, instructions: String, input: [ChatTurn], effort: Effort) {
+  init(model: String, instructions: String, input: [InputItem], tools: [JSONValue] = [], effort: Effort) {
     self.model = model
     self.instructions = instructions
     self.input = input
+    self.tools = tools.isEmpty ? nil : tools
     reasoning = Reasoning(effort: effort)
   }
 }
@@ -42,9 +89,13 @@ struct ResponsesClient {
     return try JSONDecoder().decode(ModelCatalog.self, from: data).visible
   }
 
-  /// Streams the answer. Throws unless the server says the answer is complete.
-  func answer(_ body: ModelRequest, onText: (String) -> Void) async throws {
-    let payload = try JSONEncoder().encode(body)
+  /// Streams the answer and returns the tools the model wants to use.
+  /// Throws unless the server says the answer is complete.
+  func answer(_ body: ModelRequest, onText: (String) -> Void) async throws -> [ToolCall] {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let payload = try encoder.encode(body)
+    var calls: [ToolCall] = []
     let (bytes, _) = try await send { base in
       var request = URLRequest(url: base.appending(path: "responses"), timeoutInterval: 120)
       request.httpMethod = "POST"
@@ -59,7 +110,8 @@ struct ResponsesClient {
       for try await line in bytes.lines {
         switch try ResponseStream.event(from: line) {
         case .text(let text): onText(text)
-        case .completed: return
+        case .call(let call): calls.append(call)
+        case .completed: return calls
         case nil: continue
         }
       }

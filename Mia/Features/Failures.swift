@@ -43,6 +43,41 @@ nonisolated extension VoiceError {
   }
 }
 
+nonisolated extension HomeError {
+  var message: String {
+    switch self {
+    case .badAddress: Strings.Home.badAddress
+    case .unreachable: Strings.Home.unreachable
+    case .badToken: Strings.Home.badToken
+    case .noServer: Strings.Home.noServer
+    case .server(let detail): Strings.Home.server(detail)
+    case .notSaved: Strings.Home.notSaved
+    }
+  }
+}
+
+nonisolated extension EarError {
+  var message: String {
+    switch self {
+    case .noMicrophone: Strings.Talk.noMicrophone
+    case .noSound: Strings.Talk.noSound
+    case .languageNotSupported: Strings.Talk.noLanguage
+    case .noSpeechFiles: Strings.Talk.noSpeechFiles
+    case .failed: Strings.Talk.failed
+    }
+  }
+}
+
+nonisolated extension WeatherError {
+  var message: String {
+    switch self {
+    case .noPlace: Strings.Weather.pickPlace
+    case .notConnected: Strings.Weather.notConnected
+    case .unreachable, .unreadable: Strings.Weather.unavailable
+    }
+  }
+}
+
 nonisolated enum Links {
   static let usage = URL(string: "https://chatgpt.com/settings/usage")
 }
@@ -67,6 +102,29 @@ nonisolated extension Effort {
 }
 
 nonisolated extension ConversationLanguage {
+  /// Said while the expert model is thinking.
+  var fillerPhrase: String {
+    switch self {
+    case .russian: "Секунду, дай подумать."
+    case .english: "One second, let me think."
+    }
+  }
+
+  /// Said when there is no answer.
+  var failurePhrase: String {
+    switch self {
+    case .russian: "Не получилось. Подробности на экране."
+    case .english: "That did not work. The details are on the screen."
+    }
+  }
+
+  var triggerHint: String {
+    switch self {
+    case .russian: Strings.Talk.waitingRussian
+    case .english: Strings.Talk.waitingEnglish
+    }
+  }
+
   /// Spoken, so it is in the language of the conversation and not of the screen.
   var voiceSample: String {
     switch self {

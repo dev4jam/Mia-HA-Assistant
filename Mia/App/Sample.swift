@@ -26,6 +26,7 @@
       let defaults = UserDefaults(suiteName: "sample") ?? .standard
       defaults.removePersistentDomain(forName: "sample")
       defaults.set(true, forKey: "hasSeenPlanNotice")
+      defaults.set(UserDefaults.standard.string(forKey: "sample") != "setup", forKey: "hasFinishedSetup")
 
       let persona = Persona(folder: .temporaryDirectory.appending(path: "SampleAgent"))
       try? persona.save("- The cat is called Tom.", as: .memory)

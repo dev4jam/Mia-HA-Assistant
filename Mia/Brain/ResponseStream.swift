@@ -2,6 +2,7 @@ import Foundation
 
 nonisolated enum ResponseEvent: Equatable, Sendable {
   case text(String)
+  case call(ToolCall)
   case completed
 }
 
@@ -23,6 +24,10 @@ nonisolated enum ResponseStream {
     let message: String?
   }
 
+  private struct Item: Decodable { let item: ToolCall }
+
+  private struct ItemType: Decodable { let item: TypeOnly }
+
   private struct TypeOnly: Decodable { let type: String }
 
   /// Returns `nil` for lines and events the app has no use for.
@@ -39,6 +44,12 @@ nonisolated enum ResponseStream {
       return .completed
     case "response.output_text.delta", "response.refusal.delta":
       return (try? JSONDecoder().decode(Payload.self, from: data))?.delta.map(ResponseEvent.text)
+    case "response.output_item.done":
+      guard (try? JSONDecoder().decode(ItemType.self, from: data))?.item.type == "function_call" else { return nil }
+
+      guard let call = try? JSONDecoder().decode(Item.self, from: data).item else { throw .interrupted }
+
+      return .call(call)
     case "response.incomplete":
       throw .interrupted
     case "response.failed", "error":

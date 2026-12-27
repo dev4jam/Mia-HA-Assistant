@@ -79,7 +79,7 @@ struct ModelTests {
 
   @Test func requestHasExactlyTheAllowedFields() throws {
     let request = ModelRequest(
-      model: "m", instructions: "i", input: [ChatTurn(role: .user, content: "привет")], effort: .low)
+      model: "m", instructions: "i", input: [.message(ChatTurn(role: .user, content: "привет"))], effort: .low)
     let json = try #require(
       try JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
 
@@ -91,7 +91,61 @@ struct ModelTests {
   }
 }
 
+struct ToolRequestTests {
+  private struct Lamp: MiaTool {
+    let name = "lamp"
+    let summary = "Switches a lamp"
+    let parameters: JSONValue = ["type": "object"]
+    func risk(of input: JSONValue) -> ToolRisk { .act }
+    func run(_ input: JSONValue) async throws -> String { "" }
+  }
+
+  @Test func toolsAreSentInNamespaces() throws {
+    let tools = RequestTools.json([ToolGroup(name: "home", summary: "H", tools: [Lamp()])], hasWebSearch: true)
+
+    #expect(tools.count == 2)
+    #expect(tools[0]["type"] == "namespace")
+    #expect(tools[0]["name"] == "home")
+    #expect(tools[0]["tools"]?.array?.first?["type"] == "function")
+    #expect(tools[0]["tools"]?.array?.first?["name"] == "lamp")
+    #expect(tools[1] == ["type": "web_search"])
+  }
+
+  @Test func callsAndOutputsAreSentBack() throws {
+    let call = ToolCall(id: "c1", group: "home", name: "lamp", arguments: "{}")
+    let data = try JSONEncoder().encode([InputItem.call(call), .output(id: "c1", text: "ok")])
+
+    #expect(
+      try JSONDecoder().decode(JSONValue.self, from: data) == [
+        ["type": "function_call", "call_id": "c1", "namespace": "home", "name": "lamp", "arguments": "{}"],
+        ["type": "function_call_output", "call_id": "c1", "output": "ok"],
+      ])
+  }
+
+  @Test func readsACallFromTheStream() throws {
+    let line = #"""
+      data: {"type":"response.output_item.done","item":{"id":"fc","type":"function_call","status":"completed",\#
+      "name":"lamp","namespace":"home","arguments":"{\"a\":1}","call_id":"c1"}}
+      """#
+
+    #expect(
+      try ResponseStream.event(from: line)
+        == .call(ToolCall(id: "c1", group: "home", name: "lamp", arguments: #"{"a":1}"#)))
+    #expect(
+      try ResponseStream.event(
+        from: #"data: {"type":"response.output_item.done","item":{"type":"message","id":"m"}}"#) == nil)
+  }
+}
+
 struct InstructionsTests {
+  @Test func tellsAboutTheHome() {
+    let with = Instructions.text(persona: "", devices: "Lamp | light", language: .russian, now: .now)
+    let without = Instructions.text(persona: "", language: .russian, now: .now)
+
+    #expect(with.contains("Lamp | light") && !with.contains(Instructions.noHome))
+    #expect(without.contains(Instructions.noHome))
+  }
+
   @Test func nameTheLanguageAndTheLocalTime() throws {
     let zone = try #require(TimeZone(identifier: "Asia/Tokyo"))
     let date = Date(timeIntervalSince1970: 1_798_322_400)  // 26.12.2026 22:00 UTC
@@ -183,6 +237,59 @@ struct ConversationTests {
     #expect(app.log.entries.first?.model == "Astra")
     #expect(app.log.entries.first?.firstText != nil)
     #expect(app.log.entries.first?.isSuccess == true)
+  }
+
+  private nonisolated static func call(_ name: String, _ arguments: String = "{}") -> String {
+    let item: JSONValue = [
+      "type": "response.output_item.done",
+      "item": [
+        "type": "function_call", "name": .string(name), "namespace": "assistant", "call_id": "c1",
+        "arguments": .string(arguments),
+      ],
+    ]
+    let json = (try? JSONEncoder().encode(item)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+
+    return "data: \(json)\n\ndata: {\"type\":\"response.completed\",\"response\":{\"error\":null}}\n\n"
+  }
+
+  @Test func runsAToolAndAnswersWithItsResult() async throws {
+    let server = StubProtocol.Server { _, count in
+      .init(body: count == 1 ? Self.call("remember", #"{"fact":"Tom is a cat"}"#) : Self.stream(["Запомнила."]))
+    }
+    let app = try app(server)
+    app.conversation.send("a", to: .fast, models: Self.models)
+    await app.conversation.finish()
+
+    #expect(app.persona.text(.memory) == "- Tom is a cat\n")
+    #expect(app.conversation.messages.last?.text == "Запомнила.")
+    #expect(server.requests.count == 2)
+    #expect(server.requests[1].body.contains("function_call_output"))
+    #expect(app.log.entries.first?.actions == ["remember"])
+  }
+
+  @Test func handsOverToTheExpert() async throws {
+    let server = StubProtocol.Server { _, count in
+      .init(body: count == 1 ? Self.call("ask_expert") : Self.stream(["Глубокий ответ."]))
+    }
+    let app = try app(server)
+    app.conversation.send("a", to: .fast, models: Self.models)
+    await app.conversation.finish()
+
+    #expect(server.requests.count == 2)
+    #expect(server.requests[0].body.contains(#""name":"ask_expert""#))
+    #expect(!server.requests[1].body.contains("ask_expert"))
+    #expect(app.log.entries.first?.role == .expert)
+    #expect(app.conversation.messages.last?.text == "Глубокий ответ.")
+  }
+
+  @Test func stopsAModelThatOnlyCallsTools() async throws {
+    let server = StubProtocol.Server { _, _ in .init(body: Self.call("nothing")) }
+    let app = try app(server)
+    app.conversation.send("a", to: .fast, models: Self.models)
+    await app.conversation.finish()
+
+    #expect(server.requests.count == 8)
+    #expect(app.conversation.messages.last?.status == .failed(.interrupted))
   }
 
   @Test func sendsTheEditedPersona() async throws {

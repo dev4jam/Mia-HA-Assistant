@@ -3,6 +3,7 @@ import Observation
 
 /// Something that can say an answer aloud while it is still being written.
 protocol Speaking: AnyObject {
+  var isSpeaking: Bool { get }
   func begin(_ language: ConversationLanguage)
   func add(_ piece: String)
   /// The answer is complete. Speaking goes on until it has been said.

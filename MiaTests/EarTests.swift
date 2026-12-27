@@ -11,13 +11,14 @@ struct TriggerTests {
     ("ну вот. Эй, Мия! Какая погода?", "Какая погода?"),
     ("Hey Mia, close the garage", "close the garage"),
     ("Эймия выключи", "выключи"),
+    ("Эмия сколько времени", "сколько времени"),
     ("Эй, Мия, нет, эй, Мия, стоп", "стоп"),
   ])
   func findsTheCommand(text: String, command: String) {
     #expect(Trigger.command(in: text) == command)
   }
 
-  @Test(arguments: ["", "Мия спит", "эй, милая", "Эй, а где Мия", "мимия", "премия", "Heya, Maria"])
+  @Test(arguments: ["", "Мия спит", "эй, милая", "Эй, а где Мия", "мимия", "премия", "Академия", "Мумия вернулась", "Heya, Maria"])
   func ignoresOtherSpeech(text: String) {
     #expect(Trigger.command(in: text) == nil)
   }

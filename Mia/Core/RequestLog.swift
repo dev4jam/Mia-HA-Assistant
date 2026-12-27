@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// How long the latest requests took. Holds timings only, never what was said.
+/// How long the latest requests took and what was done. Never holds what was said.
 @Observable
 final class RequestLog {
   nonisolated struct Entry: Codable, Equatable, Identifiable, Sendable {
@@ -13,6 +13,8 @@ final class RequestLog {
     let firstText: Duration?
     let total: Duration
     let isSuccess: Bool
+    /// What was done at home or in the memory, such as "HassTurnOn: Lamp".
+    var actions: [String]?
   }
 
   static let limit = 50

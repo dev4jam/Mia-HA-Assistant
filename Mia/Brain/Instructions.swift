@@ -25,11 +25,16 @@ nonisolated enum Instructions {
     original spelling.
     - Everyone in the room hears you. Do not bring up health, money, work or personal matters first. If someone says \
     they are not user, be neutral with them and do not flirt.
-    - You have no access to the home yet. If asked to control something, say it is not connected yet.
+    - Use tools instead of guessing. Never say something is done unless a tool has confirmed it.
+    - The time and the date are at the end of this text. Answer from there, no tool knows them.
+    - Names of devices are given in several languages. Use the exact name from the list in tool calls.
     """
 
+  /// Added when Home Assistant is not connected.
+  static let noHome = "The home is not connected. If asked to control something, say so and point to Settings."
+
   static func text(
-    persona: String, language: ConversationLanguage, now: Date, timeZone: TimeZone = .current
+    persona: String, devices: String = "", language: ConversationLanguage, now: Date, timeZone: TimeZone = .current
   ) -> String {
     let style = Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().time(includingFractionalSeconds: false)
     let weekday = now.formatted(
@@ -39,6 +44,9 @@ nonisolated enum Instructions {
       \(persona.trimmingCharacters(in: .whitespacesAndNewlines))
 
       \(voiceRules)
+
+      HOME
+      \(devices.isEmpty ? noHome : "Devices as names | kind | room:\n" + devices)
 
       LANGUAGE
       Always answer in \(language.nameForModel), even if a message is in another language.

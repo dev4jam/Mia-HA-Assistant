@@ -143,7 +143,7 @@ nonisolated struct HomeTool: MiaTool {
 
   var name: String { tool.name }
   var summary: String { tool.summary }
-  var parameters: JSONValue { tool.parameters }
+  var parameters: JSONValue { tool.isReadOnly ? tool.parameters : HomeConfirmation.added(to: tool.parameters) }
 
   func risk(of input: JSONValue) -> ToolRisk {
     if tool.isReadOnly { return .read }
@@ -151,11 +151,50 @@ nonisolated struct HomeTool: MiaTool {
     return HomeRisk.needsYes(Self.shortName(tool.name), input) ? .confirm : .act
   }
 
-  func run(_ input: JSONValue) async throws -> String { try await client.call(tool.name, input) }
+  func run(_ input: JSONValue) async throws -> String {
+    try await client.call(tool.name, input.setting(HomeConfirmation.key, to: nil))
+  }
+
+  func confirmation(of input: JSONValue, result: String) -> String? { HomeConfirmation.text(input, result: result) }
 
   /// "intent__HassTurnOn" is "HassTurnOn". Older servers send the short name.
   static func shortName(_ name: String) -> String {
     name.range(of: "__", options: .backwards).map { String(name[$0.upperBound...]) } ?? name
+  }
+}
+
+/// The word said after a command. The model gives it together with the command, as one more argument that Home Assistant
+/// never sees. The app says it when the command has worked, which saves a second request to the model.
+nonisolated enum HomeConfirmation {
+  static let key = "confirmation"
+
+  private static let schema: JSONValue = [
+    "type": "string",
+    "description": """
+      The one word said aloud when this has worked, see the rule about home commands. With several commands every call \
+      gets the word of its own command, and all calls go out together. Leave it empty only when user also asked a \
+      question that you still have to answer in words.
+      """,
+  ]
+
+  static func added(to parameters: JSONValue) -> JSONValue {
+    let properties = (parameters["properties"] ?? [:]).setting(key, to: schema)
+    let required = (parameters["required"]?.array ?? []) + [.string(key)]
+
+    return parameters.setting("properties", to: properties).setting("required", to: .array(required))
+  }
+
+  /// `nil` unless Home Assistant reports a full success and the word is short.
+  static func text(_ input: JSONValue, result: String) -> String? {
+    guard let answer = JSONValue(json: result), answer["response_type"]?.string == "action_done",
+      answer["data"]?["failed"]?.array?.isEmpty ?? true
+    else { return nil }
+
+    let word = (input[key]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+
+    guard word.contains(where: \.isLetter), word.count <= 30, word.split(separator: " ").count <= 3 else { return nil }
+
+    return word + "."
   }
 }
 

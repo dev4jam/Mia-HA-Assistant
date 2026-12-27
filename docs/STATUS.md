@@ -11,7 +11,7 @@ Last update: 27.12.2026.
 | 1. Project, sign-in, typed chat | Done, checked on an iPhone |
 | 2. Voice Pokka and its download page | Done and measured on the phone. Nobody has listened to the 200 phrases or compared Full and Mini by ear |
 | 3. Ear | Built. Checked with generated speech only, not with the real microphone, a room or a TV |
-| 4. Home Assistant | Built. The phone reaches it: 23 tools, 76 devices. Commands are confirmed with one word, checked with made-up results. No device was switched |
+| 4. Home Assistant | Built. The phone reaches it: 23 tools, 76 devices. Commands are confirmed with one word, 1.8-2.9 s after the text of the command, checked with made-up results. No device was switched |
 | 5. Voice screen, setup, English | Built, with the new look. Setup was not walked through on the phone |
 | 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The nearest place by location was checked on the simulator |
 | Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |

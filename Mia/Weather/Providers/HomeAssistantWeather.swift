@@ -33,7 +33,8 @@ nonisolated struct HomeAssistantWeather: WeatherProvider {
     let isFahrenheit = details?["temperature_unit"]?.string == "°F"
     let now = WeatherReport.Now(
       temperature: details?["temperature"]?.number, feelsLike: details?["apparent_temperature"]?.number,
-      humidity: details?["humidity"]?.number, wind: details?["wind_speed"]?.number, summary: current["state"]?.string)
+      humidity: details?["humidity"]?.number, wind: details?["wind_speed"]?.number, summary: current["state"]?.string,
+      sky: current["state"]?.string.flatMap(WeatherSky.init(homeAssistant:)))
     let report = WeatherReport(place: "home", now: now, days: try await days, hours: await hours ?? [])
 
     return isFahrenheit ? report.fromFahrenheit : report
@@ -67,7 +68,8 @@ nonisolated struct HomeAssistantWeather: WeatherProvider {
     guard let start = item["datetime"]?.string.flatMap({ try? Date($0, strategy: .iso8601) }) else { return nil }
 
     return WeatherReport.Period(
-      start: start, summary: item["condition"]?.string, lowest: item["templow"]?.number,
+      start: start, summary: item["condition"]?.string,
+      sky: item["condition"]?.string.flatMap(WeatherSky.init(homeAssistant:)), lowest: item["templow"]?.number,
       highest: item["temperature"]?.number, rainChance: item["precipitation_probability"]?.number,
       rainAmount: item["precipitation"]?.number.map { "\($0) mm" }, wind: item["wind_speed"]?.number)
   }

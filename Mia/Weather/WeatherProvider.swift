@@ -30,6 +30,8 @@ nonisolated struct WeatherReport: Codable, Equatable, Sendable {
     var wind: Double?
     var rainSinceMorning: Double?
     var summary: String?
+    /// Leave it empty when the source has a state that does not fit: the app shows `summary` then.
+    var sky: WeatherSky?
     /// Where it was measured, when that is not the place itself.
     var station: String?
     var time: Date?
@@ -38,6 +40,8 @@ nonisolated struct WeatherReport: Codable, Equatable, Sendable {
   struct Period: Codable, Equatable, Sendable {
     var start: Date
     var summary: String?
+    /// Leave it empty when the source has a state that does not fit: the app shows `summary` then.
+    var sky: WeatherSky?
     var lowest: Double?
     var highest: Double?
     /// Percent.

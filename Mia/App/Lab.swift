@@ -104,6 +104,10 @@
 
       func risk(of input: JSONValue) -> ToolRisk { tool.risk(of: input) }
 
+      func confirmation(of input: JSONValue, result: String) -> String? {
+        tool.confirmation(of: input, result: result)
+      }
+
       func run(_ input: JSONValue) async throws -> String {
         if tool.risk(of: input) == .read { return try await tool.run(input) }
 

@@ -123,6 +123,8 @@ protocol MiaTool: Sendable {
 | Weather sources | Bureau of Meteorology (default), Home Assistant | One Swift file and one line in the list: `weather-providers.md` |
 | OpenAI web search | News, general facts | Switch in Settings, if the plan allows it |
 
+**One request per command.** The model gives the word to say («Открываю») together with the call, as the argument `confirmation`, which Home Assistant never sees. The app says it once Home Assistant reports a full success. The model is asked again only when something failed or the message also has a question.
+
 `.confirm` tools ask aloud first: opening doors, gates and locks, and switching things without naming them. The garage opens at once, by the wish of the owner.
 
 ## 6. Parts

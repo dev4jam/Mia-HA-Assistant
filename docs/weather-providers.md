@@ -27,6 +27,7 @@ The service, the tool and the screens know only the protocols. Nothing asks whic
 - Units: Celsius, millimetres, kilometres per hour. Convert inside the source. Leave out what the source does not know.
 - `days` are in order of time, today first.
 - Errors: `.unreachable` when the server does not answer, `.unreadable` when the answer makes no sense, `.notConnected` when something else has to be set up first.
+- Give every period, and `now` if the source has it, its `sky` (`WeatherSky`). The main screen draws it as an emoji next to the temperature. For a state that does not fit leave it empty: the words of the source are shown instead.
 - Give every `WeatherPlace` its `coordinate` when the source knows it. Then the app finds the nearest place by itself, up to 300 km away. Without coordinates the user picks one.
 - Use only `context.session` for requests. It keeps nothing on disk.
 - Send the server as little as possible: a place, never the name of the user, the home or the devices.

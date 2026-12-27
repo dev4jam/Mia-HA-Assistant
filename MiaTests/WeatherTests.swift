@@ -97,6 +97,8 @@ struct BureauOfMeteorologyTests {
     #expect(report.days[1].rainChance == 70)
     #expect(report.days[1].rainAmount == "1 to 5 mm")
     #expect(report.days[1].summary == "Showers.")
+    #expect(report.days[0].sky == .mostlyClear)
+    #expect(report.days[1].sky == nil)
   }
 
   @Test func aForecastIsEnough() async throws {
@@ -424,4 +426,48 @@ nonisolated enum HomeWeatherSample {
     {"datetime":"2026-12-27T01:00:00+00:00","condition":"sunny","temperature":77,"templow":59,"precipitation":0.0},
     {"datetime":"2026-12-28T01:00:00+00:00","condition":"rainy","temperature":86,"templow":68}]}}}
     """
+}
+
+struct WeatherSkyTests {
+  /// Everything on the bureau's own list of icons.
+  @Test func everyIconOfTheBureauHasAPicture() {
+    let codes = [1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    #expect(codes.allSatisfy { WeatherSky(bureauIcon: $0, summary: nil) != nil })
+    #expect(WeatherSky(bureauIcon: 5, summary: nil) == nil)
+  }
+
+  @Test func everyConditionOfHomeAssistantHasAPicture() {
+    let conditions = [
+      "clear-night", "cloudy", "fog", "hail", "lightning", "lightning-rainy", "partlycloudy", "pouring", "rainy",
+      "snowy", "snowy-rainy", "sunny", "windy", "windy-variant",
+    ]
+    #expect(conditions.allSatisfy { WeatherSky(homeAssistant: $0) != nil })
+    #expect(WeatherSky(homeAssistant: "exceptional") == nil)
+  }
+
+  @Test func wordsTellMostlySunnyFromPartlyCloudy() {
+    #expect(WeatherSky(bureauIcon: 3, summary: "Mostly sunny.") == .mostlyClear)
+    #expect(WeatherSky(bureauIcon: 3, summary: "Partly cloudy.") == .partlyCloudy)
+  }
+
+  @Test func thereIsNoSunAtNight() {
+    for sky in WeatherSky.allCases {
+      #expect(!["☀️", "🌤️", "⛅️", "🌦️"].contains(sky.emoji(isNight: true)))
+      #expect(sky.emoji(isNight: false).count == 1)
+    }
+  }
+
+  @Test(arguments: [(5, true), (6, false), (19, false), (20, true), (0, true)])
+  func nightIsByTheClock(hour: Int, isNight: Bool) throws {
+    let date = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 27, hour: hour)))
+    #expect(WeatherSky.isNight(date) == isNight)
+  }
+
+  @Test func whatIsMeasuredNowComesBeforeTheForecast() {
+    let day = WeatherReport.Period(start: .now, summary: "Sunny.", sky: .clear)
+    var report = WeatherReport(place: "Hobart", now: nil, days: [day], hours: [])
+    #expect(report.sky == .clear && report.summary == "Sunny.")
+    report.now = WeatherReport.Now(summary: "fog", sky: .fog)
+    #expect(report.sky == .fog && report.summary == "fog")
+  }
 }

@@ -100,7 +100,7 @@ struct TalkHeader: View {
         Text(context.date, format: .dateTime.day(.twoDigits).month(.twoDigits))
           .displayStyle()
 
-        TalkWeather()
+        TalkWeather(date: context.date)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -111,6 +111,8 @@ struct TalkHeader: View {
 struct TalkWeather: View {
   @Environment(AppModel.self) private var model
   @State private var report: WeatherReport?
+  /// Now, to tell day from night.
+  let date: Date
 
   private var temperature: Double? { report?.now?.temperature ?? report?.days.first?.highest }
 
@@ -120,15 +122,26 @@ struct TalkWeather: View {
       if let report, let temperature {
         HStack(spacing: Spacing.md) {
           VStack(alignment: .leading, spacing: 2) {
-            Text(report.place)
-              .captionStyle()
+            if report.sky == nil, let summary = report.summary {
+              Text(report.place)
+                .captionStyle()
 
-            Text(report.days.first?.summary ?? "")
-              .headlineStyle()
+              Text(summary)
+                .headlineStyle()
+            } else {
+              Text(report.place)
+                .headlineStyle()
+            }
           }
           .lineLimit(1)
 
           Spacer()
+
+          if let sky = report.sky {
+            Text(sky.emoji(isNight: WeatherSky.isNight(date)))
+              .font(Typography.title)
+              .accessibilityLabel(report.summary ?? "")
+          }
 
           Text(WeatherPreview.degrees(temperature))
             .font(Typography.title)

@@ -120,25 +120,32 @@ final class Conversation {
     if isSpoken { speaker.begin(settings.language) }
 
     do {
-      if let text = history.last?.content, let answer = await tools.answer(text) {
-        run.input.append(.message(ChatTurn(role: .user, content: answer.note)))
-        run.actions += [answer.action].compactMap(\.self)
-      }
+      let say = { (piece: String) in
+        if firstText == nil { firstText = start.duration(to: clock.now) }
 
-      await home.refresh()
+        if isSpoken { self.speaker.add(piece) }
+
+        self.update(answerID) {
+          $0.text += piece
+          $0.status = .writing
+        }
+      }
       var isComplete = false
 
+      if let text = history.last?.content, let answer = await tools.answer(text) {
+        run.input.append(.message(ChatTurn(role: .user, content: answer.output)))
+        run.actions += [answer.action].compactMap(\.self)
+
+        if let confirmation = answer.confirmation {
+          say(confirmation)
+          isComplete = true
+        }
+      }
+
+      if !isComplete { await home.refresh() }
+
       for _ in 0..<Self.maxRounds where !isComplete {
-        isComplete = try await round(&run, models: models) { piece in
-          if firstText == nil { firstText = start.duration(to: clock.now) }
-
-          if isSpoken { speaker.add(piece) }
-
-          update(answerID) {
-            $0.text += piece
-            $0.status = .writing
-          }
-        } onExpert: {
+        isComplete = try await round(&run, models: models, onText: say) {
           if isSpoken { speaker.add(settings.language.fillerPhrase + " ") }
         }
       }
@@ -184,14 +191,28 @@ final class Conversation {
       return false
     }
 
+    var confirmations: [String] = []
+    var needsAnswer = false
+
     for call in calls {
       try Task.checkCancellation()
       let result = await tools.run(call)
       run.input += [.call(call), .output(id: call.id, text: result.output)]
       run.actions += [result.action].compactMap(\.self)
+
+      if let confirmation = result.confirmation {
+        if !confirmations.contains(confirmation) { confirmations.append(confirmation) }
+      } else {
+        needsAnswer = true
+      }
     }
 
-    return calls.isEmpty
+    if needsAnswer { return false }
+
+    // Everything has worked, and the model has already said how to put it.
+    if !confirmations.isEmpty { onText(confirmations.joined(separator: " ")) }
+
+    return true
   }
 
   private nonisolated static func withoutExpert(_ group: ToolGroup) -> ToolGroup {

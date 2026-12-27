@@ -121,8 +121,12 @@ nonisolated struct BureauForecast {
   private static func day(_ node: XMLNode) -> WeatherReport.Period? {
     guard let start = node.attributes["start-time-utc"].flatMap(BureauDate.parse) else { return nil }
 
+    let summary = node.value("precis")
+    let sky = node.value("forecast_icon_code").flatMap { Int($0) }
+      .flatMap { WeatherSky(bureauIcon: $0, summary: summary) }
+
     return WeatherReport.Period(
-      start: start, summary: node.value("precis"), lowest: node.value("air_temperature_minimum").flatMap(Double.init),
+      start: start, summary: summary, sky: sky, lowest: node.value("air_temperature_minimum").flatMap(Double.init),
       highest: node.value("air_temperature_maximum").flatMap(Double.init),
       rainChance: node.value("probability_of_precipitation").flatMap { Double($0.filter(\.isNumber)) },
       rainAmount: node.value("precipitation_range"))

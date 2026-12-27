@@ -109,7 +109,7 @@ struct ToolRunnerTests {
     let answer = await runner.answer("Да, открывай")
     #expect(door.runs == 1)
     #expect(answer?.action == "door: Gate")
-    #expect(answer?.note.contains("Result: ok") == true)
+    #expect(answer?.output.contains("Result: ok") == true)
 
     // One yes opens once.
     #expect(await runner.answer("да") == nil)
@@ -276,5 +276,124 @@ struct HomeAssistantTests {
     await home.connect(address: "ha.local", token: "good")
 
     #expect(home.state == .failed(error))
+  }
+}
+
+struct HomeConfirmationTests {
+  private static let done = #"{"speech":{},"response_type":"action_done","data":{"success":[],"failed":[]}}"#
+
+  @Test func saysTheWordOfTheModel() {
+    #expect(HomeConfirmation.text(["confirmation": "Открываю"], result: Self.done) == "Открываю.")
+    #expect(HomeConfirmation.text(["confirmation": " Включила. "], result: Self.done) == "Включила.")
+  }
+
+  @Test(arguments: [
+    "Error: no such device", "", "{}",
+    #"{"response_type":"error","data":{"code":"no_valid_targets"}}"#,
+    #"{"response_type":"query_answer","data":{"success":[],"failed":[]}}"#,
+    #"{"response_type":"action_done","data":{"success":[],"failed":[{"name":"Lamp"}]}}"#,
+  ])
+  func isSilentWithoutAFullSuccess(result: String) {
+    #expect(HomeConfirmation.text(["confirmation": "Открываю"], result: result) == nil)
+  }
+
+  @Test(arguments: ["", " . ", "Я включила свет на кухне", "Оченьдлинноесловокотороеникомуненужно"])
+  func leavesOddWordsToTheModel(word: String) {
+    #expect(HomeConfirmation.text(["confirmation": .string(word)], result: Self.done) == nil)
+  }
+
+  @Test func isAddedToTheArguments() {
+    let schema: JSONValue = ["type": "object", "properties": ["name": ["type": "string"]], "required": ["name"]]
+    let added = HomeConfirmation.added(to: schema)
+    #expect(added["properties"]?["name"]?["type"]?.string == "string")
+    #expect(added["properties"]?["confirmation"]?["type"]?.string == "string")
+    #expect(added["required"] == ["name", "confirmation"])
+    #expect(HomeConfirmation.added(to: ["type": "object"])["required"] == ["confirmation"])
+  }
+
+  @Test(arguments: [("да", true), ("Да, открывай!", true), ("да, и свет включи", false), ("", false)])
+  func onlyAYesLeavesNothingForTheModel(text: String, isAll: Bool) { #expect(Consent.isAll(of: text) == isAll) }
+}
+
+/// The whole way of a command through a conversation.
+struct QuickCommandTests {
+  private struct Lamp: MiaTool {
+    let name = "lamp"
+    let summary = ""
+    let parameters: JSONValue = [:]
+
+    func risk(of input: JSONValue) -> ToolRisk { input["risky"] == nil ? .act : .confirm }
+
+    func run(_ input: JSONValue) async throws -> String {
+      input["broken"] == nil ? #"{"response_type":"action_done","data":{"failed":[]}}"# : "Error: no answer"
+    }
+
+    func confirmation(of input: JSONValue, result: String) -> String? { HomeConfirmation.text(input, result: result) }
+  }
+
+  private nonisolated static func calls(_ arguments: [String]) -> String {
+    arguments.enumerated().map { index, text in
+      let item: JSONValue = [
+        "type": "response.output_item.done",
+        "item": [
+          "type": "function_call", "name": "lamp", "namespace": "home", "call_id": .string("c\(index)"),
+          "arguments": .string(text),
+        ],
+      ]
+
+      return "data: \((try? JSONEncoder().encode(item)).map { String(decoding: $0, as: UTF8.self) } ?? "")\n\n"
+    }.joined() + #"data: {"type":"response.completed"}"# + "\n\n"
+  }
+
+  private nonisolated static let words =
+    #"data: {"type":"response.output_text.delta","delta":"Слова модели."}"# + "\n\n"
+    + #"data: {"type":"response.completed"}"# + "\n\n"
+
+  /// Sends the messages one after another. The first request gets the calls, all later ones get words.
+  private func talk(_ messages: [String], calls: [String]) async throws -> (answers: [String], requests: Int) {
+    let server = StubProtocol.Server { _, count in .init(body: count == 1 ? Self.calls(calls) : Self.words) }
+    let app = AppModel(
+      store: try MemoryStore(registration: .test()), defaults: emptyDefaults(),
+      session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder())
+    let runner = ToolRunner()
+    runner.use { [ToolGroup(name: "home", summary: "", tools: [Lamp()])] }
+    let conversation = Conversation(
+      client: ResponsesClient(session: StubProtocol.session(for: server), account: app.account),
+      settings: app.settings, log: app.log, persona: app.persona, speaker: app.speaker, tools: runner, home: app.home)
+    let models = [Model(slug: "gpt-6-luna", displayName: "Luna", visibility: "list")]
+
+    for message in messages {
+      conversation.send(message, to: .fast, models: models, isSpoken: false)
+      await conversation.finish()
+    }
+
+    #expect(conversation.messages.last?.status == .done)
+
+    return (conversation.messages.filter { $0.role == .assistant }.map(\.text), server.requests.count)
+  }
+
+  @Test func aCommandTakesOneRequest() async throws {
+    let result = try await talk(["Открой"], calls: [#"{"confirmation":"Открываю"}"#])
+    #expect(result.answers == ["Открываю."] && result.requests == 1)
+  }
+
+  @Test func twoCommandsAreSaidOnceEach() async throws {
+    let on = #"{"confirmation":"Включила"}"#
+    let result = try await talk(["Включи и закрой"], calls: [on, on, #"{"confirmation":"Закрываю"}"#])
+    #expect(result.answers == ["Включила. Закрываю."] && result.requests == 1)
+  }
+
+  @Test(arguments: [
+    [#"{"confirmation":""}"#], [#"{"confirmation":"Включила","broken":1}"#],
+    [#"{"confirmation":"Включила"}"#, #"{"confirmation":"Закрываю","broken":1}"#],
+  ])
+  func theModelAnswersWhenSomethingIsLeft(calls: [String]) async throws {
+    let result = try await talk(["Включи"], calls: calls)
+    #expect(result.answers == ["Слова модели."] && result.requests == 2)
+  }
+
+  @Test func aYesNeedsNoRequest() async throws {
+    let result = try await talk(["Открой", "Да"], calls: [#"{"confirmation":"Открываю","risky":1}"#])
+    #expect(result.answers == ["Слова модели.", "Открываю."] && result.requests == 2)
   }
 }

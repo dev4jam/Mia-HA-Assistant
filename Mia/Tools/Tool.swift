@@ -18,6 +18,22 @@ nonisolated protocol MiaTool: Sendable {
   func risk(of input: JSONValue) -> ToolRisk
   /// Returns text for the model. Errors are shown to the model too.
   func run(_ input: JSONValue) async throws -> String
+  /// What to say at once when `result` is a success. With `nil` the model reads the result and answers itself.
+  func confirmation(of input: JSONValue, result: String) -> String?
+}
+
+nonisolated extension MiaTool {
+  func confirmation(of input: JSONValue, result: String) -> String? { nil }
+}
+
+/// What came out of one call.
+nonisolated struct ToolResult: Sendable {
+  /// For the model.
+  let output: String
+  /// For the log on the phone.
+  var action: String?
+  /// Said by the app itself, so the model is not asked again.
+  var confirmation: String?
 }
 
 nonisolated struct ToolGroup: Sendable {
@@ -53,6 +69,13 @@ nonisolated enum Consent {
 
     return words.count <= 5 && words.contains(where: yes.contains) && !words.contains(where: no.contains)
   }
+
+  /// A yes and nothing else, so there is nothing left for the model.
+  static func isAll(of text: String) -> Bool {
+    let words = text.lowercased().split { !$0.isLetter }.map(String.init)
+
+    return !words.isEmpty && words.allSatisfy(yes.contains)
+  }
 }
 
 /// Runs the calls of the model and holds back the risky ones until the user says yes.
@@ -82,27 +105,31 @@ final class ToolRunner {
 
   func forget() { pending = nil }
 
-  func run(_ call: ToolCall) async -> (output: String, action: String?) {
-    guard let tool = tool(for: call) else { return ("Error: there is no such tool.", nil) }
+  func run(_ call: ToolCall) async -> ToolResult {
+    guard let tool = tool(for: call) else { return ToolResult(output: "Error: there is no such tool.") }
 
     guard let input = JSONValue(json: call.arguments.isEmpty ? "{}" : call.arguments) else {
-      return ("Error: the arguments are not valid JSON.", nil)
+      return ToolResult(output: "Error: the arguments are not valid JSON.")
     }
 
     switch tool.risk(of: input) {
     case .confirm:
       pending = Pending(call: call, date: now())
 
-      return ("NOT DONE. This needs a spoken yes. Ask user one short question and wait for the answer.", nil)
+      return ToolResult(output: "NOT DONE. This needs a spoken yes. Ask user one short question and wait for the answer.")
     case .act:
-      return (await run(tool, input), Self.describe(call, input))
+      let output = await run(tool, input)
+
+      return ToolResult(
+        output: output, action: Self.describe(call, input),
+        confirmation: tool.confirmation(of: input, result: output))
     case .read:
-      return (await run(tool, input), nil)
+      return ToolResult(output: await run(tool, input))
     }
   }
 
-  /// Runs the waiting call when `text` is a yes. Returns a note for the model.
-  func answer(_ text: String) async -> (note: String, action: String?)? {
+  /// Runs the waiting call when `text` is a yes. The output is a note for the model.
+  func answer(_ text: String) async -> ToolResult? {
     guard let pending else { return nil }
 
     self.pending = nil
@@ -118,7 +145,9 @@ final class ToolRunner {
       \(pending.call.arguments). Do not run it again. Result: \(output)]
       """
 
-    return (note, Self.describe(pending.call, input))
+    return ToolResult(
+      output: note, action: Self.describe(pending.call, input),
+      confirmation: Consent.isAll(of: text) ? tool.confirmation(of: input, result: output) : nil)
   }
 
   // MARK: - Private

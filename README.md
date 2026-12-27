@@ -55,7 +55,7 @@ Three files describe the assistant. Edit them in the app: Settings, Assistant.
 2. The line about «ты» and masculine forms - change it if it does not fit you.
 3. The names you and the assistant call each other, if you want others.
 
-Until you do, the assistant calls you by no name. The starting character flirts and teases; change "Flirting and sarcasm" in `soul.md` if you do not want that.
+Until you do, the assistant calls you by no name. The starting character flirts and teases; change "Flirting and sarcasm" in `soul.md` if you do not want that. Three sliders on the same page, for sarcasm, warmth and the length of answers, change the tone without editing text.
 
 The repository holds only these starting texts. The rules for speaking aloud are part of the app (`Mia/Brain/Instructions.swift`) and come before these files. Your own versions stay on the phone and are sent to OpenAI with every request. To write them on the Mac, put them into `Personal/`, which git ignores, and run `./persona.sh push`. It replaces the files on the phone; `./persona.sh pull` brings them back.
 

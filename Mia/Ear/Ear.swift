@@ -16,12 +16,16 @@ final class Ear: Listening {
 
   private(set) var level: Float = 0
 
-  @ObservationIgnored private let microphone = Microphone()
+  @ObservationIgnored private let setup: () -> MicrophoneSetup
   @ObservationIgnored private var lastSound = ContinuousClock.now
   @ObservationIgnored private var running: Task<Void, Never>?
 
   /// The microphone counts as lost after this time without a single piece of sound.
   private static let patience = Duration.seconds(4)
+
+  // MARK: - Initialization
+
+  init(setup: @escaping () -> MicrophoneSetup = { .speakerphone }) { self.setup = setup }
 
   // MARK: - Interface
 
@@ -53,6 +57,7 @@ final class Ear: Listening {
   {
     guard await AVAudioApplication.requestRecordPermission() else { throw EarError.noMicrophone }
 
+    let microphone = Microphone(setup())
     let sounds = try microphone.start()
     defer {
       microphone.stop()

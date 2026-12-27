@@ -6,7 +6,7 @@ Status: approved on 27.12.2026. Stages 1-6 are built. What was checked and measu
 
 A full-screen voice app on a charging iPhone. You say «Эй, Мия», it answers aloud in Russian or English with the Pokka voice `ru-f`, controls the home through Home Assistant, and passes harder questions to a stronger model. Personal use only.
 
-- Trigger: «Эй, Мия». After an answer it keeps listening for 8 seconds, so a follow-up needs no trigger.
+- Trigger: «Эй, Мия». A short soft sound says that it was heard; the command may follow at once, without waiting. After an answer it keeps listening for 8 seconds, so a follow-up needs no trigger.
 - Answers: one or two spoken sentences.
 - App UI in English. Only the words Mia says on the voice screen (hint, state, problems with hearing) are in the conversation language. Conversation language is a setting: Russian (default) or English.
 
@@ -142,6 +142,7 @@ protocol MiaTool: Sendable {
 
 - Swift 6, SwiftUI, XcodeGen.
 - One outside part: `pokka-core` (Rust, Apache-2.0), built from a pinned commit into an XCFramework. The MCP client is our own small file, `MCPClient.swift`.
+- Three sliders in Settings, Assistant set sarcasm, warmth and the length of answers. The models have no setting for this, so every step is a line with an example at the end of the instructions (`Manner`). The middle adds nothing.
 - The assistant is three plain text files, editable in Settings: `soul.md` (behaviour), `identity.md` (who she is and who the owner is) and `memory.md` (facts).
 
 ## 7. Stages

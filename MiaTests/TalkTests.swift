@@ -34,6 +34,7 @@ struct TalkTests {
     var asked: [String] = []
     var interruptions = 0
     var quiet = 0
+    var cues = 0
   }
 
   private let log = Log()
@@ -52,7 +53,8 @@ struct TalkTests {
         try? await Task.sleep(for: answerTime)
 
         return answers
-      }, interrupt: { [log] in log.interruptions += 1 }, onQuiet: { [log] in log.quiet += 1 })
+      }, interrupt: { [log] in log.interruptions += 1 }, cue: { [log] in log.cues += 1 },
+      onQuiet: { [log] in log.quiet += 1 })
   }
 
   private func wait(_ condition: () -> Bool) async {
@@ -67,6 +69,8 @@ struct TalkTests {
     await wait { log.asked.count == 2 }
 
     #expect(log.asked == ["включи свет", "И музыку"])
+    // Only the trigger is confirmed by a sound, the second phrase needed none.
+    #expect(log.cues == 1)
 
     // Nothing more is said, so the trigger is needed again.
     await wait { talk.phase == .waiting }
@@ -82,6 +86,7 @@ struct TalkTests {
     try? await Task.sleep(for: .milliseconds(200))
 
     #expect(log.asked.isEmpty)
+    #expect(log.cues == 0)
     #expect(talk.phase == .waiting)
     talk.stop()
     #expect(talk.phase == .off)

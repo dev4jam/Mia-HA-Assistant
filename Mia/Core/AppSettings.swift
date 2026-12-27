@@ -18,6 +18,13 @@ final class AppSettings {
   var usesMobileData: Bool { didSet { defaults.set(usesMobileData, forKey: "usesMobileData") } }
   var speaksTypedAnswers: Bool { didSet { defaults.set(speaksTypedAnswers, forKey: "speaksTypedAnswers") } }
 
+  /// The sliders of the character.
+  var manner: Manner {
+    didSet { defaults.set([manner.sarcasm, manner.warmth, manner.length], forKey: "manner") }
+  }
+  /// Which microphones listen. There is a choice only in debug builds.
+  var microphone: MicrophoneSetup { didSet { defaults.set(microphone.rawValue, forKey: "microphone") } }
+
   var usesWebSearch: Bool { didSet { defaults.set(usesWebSearch, forKey: "usesWebSearch") } }
 
   private var chosenModels: [String: String] { didSet { defaults.set(chosenModels, forKey: "models") } }
@@ -35,6 +42,8 @@ final class AppSettings {
     voice = defaults.string(forKey: "voice")
     usesMobileData = defaults.bool(forKey: "usesMobileData")
     speaksTypedAnswers = defaults.object(forKey: "speaksTypedAnswers") as? Bool ?? true
+    manner = Self.manner(defaults.array(forKey: "manner") as? [Int] ?? [])
+    microphone = defaults.string(forKey: "microphone").flatMap(MicrophoneSetup.init) ?? .speakerphone
     usesWebSearch = defaults.bool(forKey: "usesWebSearch")
     chosenModels = defaults.dictionary(forKey: "models") as? [String: String] ?? [:]
     efforts = defaults.dictionary(forKey: "efforts") as? [String: String] ?? [:]
@@ -47,4 +56,10 @@ final class AppSettings {
   func effort(for role: ModelRole) -> Effort { efforts[role.rawValue].flatMap(Effort.init) ?? .low }
 
   func setEffort(_ effort: Effort, for role: ModelRole) { efforts[role.rawValue] = effort.rawValue }
+
+  private static func manner(_ saved: [Int]) -> Manner {
+    guard saved.count == 3, saved.allSatisfy(Manner.levels.contains) else { return Manner() }
+
+    return Manner(sarcasm: saved[0], warmth: saved[1], length: saved[2])
+  }
 }

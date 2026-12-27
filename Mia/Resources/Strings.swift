@@ -138,6 +138,40 @@ nonisolated enum Strings {
     static var failed: String { String(localized: "persona.failed", defaultValue: "The file could not be saved") }
   }
 
+  enum Manner {
+    static var title: String { String(localized: "manner.title", defaultValue: "Manner") }
+
+    static var sarcasm: String { String(localized: "manner.sarcasm", defaultValue: "Sarcasm") }
+
+    static var warmth: String { String(localized: "manner.warmth", defaultValue: "Warmth") }
+
+    static var length: String { String(localized: "manner.length", defaultValue: "Length of answers") }
+
+    static var none: String { String(localized: "manner.none", defaultValue: "None") }
+
+    static var little: String { String(localized: "manner.little", defaultValue: "A little") }
+
+    static var normal: String { String(localized: "manner.normal", defaultValue: "Normal") }
+
+    static var much: String { String(localized: "manner.much", defaultValue: "A lot") }
+
+    static var most: String { String(localized: "manner.most", defaultValue: "Maximum") }
+
+    static var shortest: String { String(localized: "manner.shortest", defaultValue: "Very short") }
+
+    static var short: String { String(localized: "manner.short", defaultValue: "Short") }
+
+    static var longer: String { String(localized: "manner.longer", defaultValue: "Longer") }
+
+    static var long: String { String(localized: "manner.long", defaultValue: "Long") }
+
+    static var footer: String {
+      String(
+        localized: "manner.footer",
+        defaultValue: "In the middle the files above decide. A change counts from the next answer.")
+    }
+  }
+
   enum Settings {
     static var title: String { String(localized: "settings.title", defaultValue: "Settings") }
 

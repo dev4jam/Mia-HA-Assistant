@@ -7,6 +7,14 @@ struct AssistantView: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
+    @Bindable var settings = model.settings
+    let amounts = [
+      Strings.Manner.none, Strings.Manner.little, Strings.Manner.normal, Strings.Manner.much, Strings.Manner.most,
+    ]
+    let lengths = [
+      Strings.Manner.shortest, Strings.Manner.short, Strings.Manner.normal, Strings.Manner.longer, Strings.Manner.long,
+    ]
+
     SoftPage(Strings.Persona.title) {
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Spacing.xl)], spacing: Spacing.xl) {
         ForEach(PersonaFile.allCases) { file in
@@ -19,6 +27,14 @@ struct AssistantView: View {
 
       Text(Strings.Persona.footer)
         .captionStyle()
+
+      SoftSection(Strings.Manner.title, footer: Strings.Manner.footer) {
+        SoftSlider(Strings.Manner.sarcasm, step: $settings.manner.sarcasm, steps: amounts)
+
+        SoftSlider(Strings.Manner.warmth, step: $settings.manner.warmth, steps: amounts)
+
+        SoftSlider(Strings.Manner.length, step: $settings.manner.length, steps: lengths)
+      }
     }
   }
 }

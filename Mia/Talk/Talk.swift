@@ -67,18 +67,19 @@ final class Talk {
   @ObservationIgnored private let hints: () -> [String]
   @ObservationIgnored private let answer: (String) async -> Bool
   @ObservationIgnored private let interrupt: () -> Void
+  @ObservationIgnored private let cue: () -> Void
   @ObservationIgnored private let onQuiet: () -> Void
   @ObservationIgnored private let bell: Bell
   @ObservationIgnored private var task: Task<Void, Never>?
 
   // MARK: - Initialization
 
-  /// `answer` returns when the answer has been said, `false` when there is none. `onQuiet` marks the end of
-  /// a conversation.
+  /// `answer` returns when the answer has been said, `false` when there is none. `cue` is the sound for "I am
+  /// listening", it comes at once when the trigger is heard. `onQuiet` marks the end of a conversation.
   init(
     ear: Listening, pace: Pace = Pace(), language: @escaping () -> ConversationLanguage,
     hints: @escaping () -> [String] = { [] }, answer: @escaping (String) async -> Bool,
-    interrupt: @escaping () -> Void, onQuiet: @escaping () -> Void, bell: Bell = Bell()
+    interrupt: @escaping () -> Void, cue: @escaping () -> Void = {}, onQuiet: @escaping () -> Void, bell: Bell = Bell()
   ) {
     self.ear = ear
     self.pace = pace
@@ -86,6 +87,7 @@ final class Talk {
     self.hints = hints
     self.answer = answer
     self.interrupt = interrupt
+    self.cue = cue
     self.onQuiet = onQuiet
     self.bell = bell
   }
@@ -305,6 +307,7 @@ final class Talk {
           if event == .called {
             phase = .listening
             onCalled()
+            cue()
           }
 
           if case .partial(let text) = event { words = text }

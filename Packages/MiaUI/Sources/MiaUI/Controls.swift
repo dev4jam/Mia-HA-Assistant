@@ -115,6 +115,106 @@ public struct SoftMenu<Value: Hashable>: View {
   }
 }
 
+/// A choice between a few steps on a line, with the name of the chosen one beside the title.
+public struct SoftSlider: View {
+  private let title: String
+  private let steps: [String]
+  @Binding private var step: Int
+
+  private static let thumb: CGFloat = 32
+
+  public init(_ title: String, step: Binding<Int>, steps: [String]) {
+    self.title = title
+    self.steps = steps
+    _step = step
+  }
+
+  public var body: some View {
+    VStack(spacing: Spacing.md) {
+      HStack(spacing: Spacing.sm) {
+        Text(title)
+
+        Spacer(minLength: Spacing.sm)
+
+        Text(steps.indices.contains(step) ? steps[step] : "-")
+          .foregroundStyle(Color.textSecondary)
+      }
+
+      GeometryReader { area in
+        let gap = max(1, (area.size.width - Self.thumb - 8) / CGFloat(max(1, steps.count - 1)))
+
+        ZStack(alignment: .leading) {
+          ForEach(steps.indices, id: \.self) { index in
+            Circle()
+              .fill(Color.outline)
+              .frame(width: 6, height: 6)
+              .frame(width: Self.thumb)
+              .offset(x: 4 + CGFloat(index) * gap)
+          }
+
+          Circle()
+            .fill(.clear)
+            .raised(.low, in: .circle, fill: .strong)
+            .padding(4)
+            .frame(width: Self.thumb, height: Self.thumb)
+            .offset(x: 4 + CGFloat(step) * gap)
+        }
+        .frame(width: area.size.width, height: area.size.height, alignment: .leading)
+        .sunken(in: .capsule)
+        .contentShape(.capsule)
+        .onTapGesture { move(to: $0.x, gap: gap) }
+        .gesture(SidewaysPan { move(to: $0, gap: gap) })
+      }
+      .frame(height: Self.thumb + 4)
+    }
+    .animation(.snappy(duration: 0.2), value: step)
+    .sensoryFeedback(.selection, trigger: step)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(title)
+    .accessibilityValue(steps.indices.contains(step) ? steps[step] : "")
+    .accessibilityAdjustableAction { direction in
+      switch direction {
+      case .increment: step = min(steps.count - 1, step + 1)
+      case .decrement: step = max(0, step - 1)
+      @unknown default: break
+      }
+    }
+  }
+
+  private func move(to x: CGFloat, gap: CGFloat) {
+    let nearest = Int(((x - 4 - Self.thumb / 2) / gap).rounded())
+    step = min(steps.count - 1, max(0, nearest))
+  }
+}
+
+/// A drag to the side. One that goes up or down is left to the page, so it can be scrolled from here.
+private struct SidewaysPan: UIGestureRecognizerRepresentable {
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+      guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+
+      let speed = pan.velocity(in: pan.view)
+
+      return abs(speed.x) > abs(speed.y)
+    }
+  }
+
+  let onMove: (CGFloat) -> Void
+
+  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+  func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+    let pan = UIPanGestureRecognizer()
+    pan.delegate = context.coordinator
+
+    return pan
+  }
+
+  func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    if recognizer.state == .changed { onMove(context.converter.localLocation.x) }
+  }
+}
+
 /// A choice between two or three values that are all visible.
 public struct SoftSegments<Value: Hashable>: View {
   private let title: String

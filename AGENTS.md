@@ -27,7 +27,7 @@ Update them together with the code they describe.
 - **Tasks:** one Markdown file in a GitHub repository of the owner. Every change is a commit; on a conflict the file is read again.
 - **Theme:** light from sunrise to sunset, worked out on the phone from its place. A setting, on by default.
 - **Weather:** sources behind the protocol `WeatherProvider`. The Bureau of Meteorology is the default.
-- **Character:** `soul.md`, `identity.md` and `memory.md`, edited in Settings, Assistant. Unchanged files come from the app.
+- **Character:** `soul.md`, `identity.md` and `memory.md`, edited in Settings, Assistant. Unchanged files come from the app. The sliders for sarcasm, warmth and length (`Manner`) add a line to the instructions unless they are in the middle.
 - **Languages:** the app's UI is English only, except `TalkTexts`: the hint and the state on the voice screen follow the conversation language. The conversation language (Russian or English) is a setting.
 
 ## Where things are

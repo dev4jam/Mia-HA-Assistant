@@ -151,13 +151,46 @@ struct InstructionsTests {
     #expect(Instructions.text(persona: "", language: .russian, now: .now).contains("TIMERS AND REMINDERS\nNone."))
   }
 
+  @Test func theMiddleOfTheSlidersAddsNothing() {
+    #expect(Manner().prompt.isEmpty)
+    #expect(!Instructions.text(persona: "", language: .russian, now: .now).contains("MANNER"))
+  }
+
+  @Test func everyOtherStepSaysSomethingElse() {
+    var texts: Set<String> = []
+
+    for level in Manner.levels where level != Manner.middle {
+      let sarcasm = Manner(sarcasm: level).prompt
+      let warmth = Manner(warmth: level).prompt
+      let length = Manner(length: level).prompt
+      #expect(sarcasm.contains("\n- Sarcasm: ") && !sarcasm.contains("- Warmth"))
+      #expect(warmth.contains("\n- Warmth: "))
+      #expect(length.contains("\n- Length: ") && !length.contains("- Sarcasm") && !length.contains("- Warmth"))
+      texts.formUnion([sarcasm, warmth, length])
+    }
+
+    #expect(texts.count == 12)
+  }
+
+  /// The manner comes last, and the rules for speaking must not ask for another length.
+  @Test func theMannerComesLastAndAgreesWithTheRules() throws {
+    let manner = Manner(sarcasm: 4, warmth: 0, length: 4)
+    let text = Instructions.text(persona: "Soul", manner: manner, language: .russian, now: .now)
+    let now = try #require(text.range(of: "\n\nNOW\n"))
+    let last = try #require(text.range(of: "\n\nMANNER\n"))
+
+    #expect(now.upperBound < last.lowerBound)
+    #expect(text.components(separatedBy: manner.lengthRule).count == 3)
+    #expect(!text.contains(Manner().lengthRule))
+  }
+
   @Test func nameTheLanguageAndTheLocalTime() throws {
     let zone = try #require(TimeZone(identifier: "Asia/Tokyo"))
     let date = Date(timeIntervalSince1970: 1_798_322_400)  // 26.12.2026 22:00 UTC
     let text = Instructions.text(persona: " Soul \n", language: .russian, now: date, timeZone: zone)
 
     #expect(text.hasPrefix("Soul\n"))
-    #expect(text.contains(Instructions.voiceRules))
+    #expect(text.contains(Instructions.voiceRules()))
     #expect(text.contains("Always answer in Russian"))
     #expect(text.contains("Sunday, 2026-12-27"))
     #expect(text.contains("07:00:00"))
@@ -175,12 +208,16 @@ struct SettingsTests {
     #expect(settings.effort(for: .expert) == .low)
     #expect(!settings.hasSeenPlanNotice)
     #expect(settings.followsDaylight)
+    #expect(settings.manner == Manner())
+    #expect(settings.microphone == .speakerphone)
 
     settings.language = .english
     settings.setModel("m", for: .fast)
     settings.setEffort(.high, for: .expert)
     settings.hasSeenPlanNotice = true
     settings.followsDaylight = false
+    settings.manner = Manner(sarcasm: 4, warmth: 1, length: 0)
+    settings.microphone = .front
     let reopened = AppSettings(defaults: emptyDefaults(name))
 
     #expect(reopened.language == .english)
@@ -190,6 +227,16 @@ struct SettingsTests {
     #expect(reopened.effort(for: .fast) == .low)
     #expect(reopened.hasSeenPlanNotice)
     #expect(!reopened.followsDaylight)
+    #expect(reopened.manner == Manner(sarcasm: 4, warmth: 1, length: 0))
+    #expect(reopened.microphone == .front)
+  }
+
+  @Test(arguments: [[], [1, 2], [0, 5, 1], [-1, 0, 0]])
+  func aDamagedMannerIsTheMiddle(saved: [Int]) {
+    let defaults = emptyDefaults()
+    defaults.set(saved, forKey: "manner")
+
+    #expect(AppSettings(defaults: defaults).manner == Manner())
   }
 
   @Test func logKeepsTheLatestFifty() {

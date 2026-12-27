@@ -94,6 +94,20 @@ final class Speaker: Speaking {
     await finish()
   }
 
+  /// A short soft sound: Mia was called and listens. Returns at once, the user may go on speaking.
+  func cue() {
+    stop()
+
+    guard (try? player.start()) != nil else { return }
+
+    player.play(Chime.cue())
+    task = Task {
+      await player.finish()
+
+      if !Task.isCancelled { player.stop() }
+    }
+  }
+
   /// Loads the chosen voice ahead of the first answer.
   func prepare() async { _ = await voice() }
 

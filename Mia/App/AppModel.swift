@@ -59,13 +59,13 @@ final class AppModel {
       client: client, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
       alerts: alerts.text, messages: messages)
     self.conversation = conversation
-    let ear = Ear()
+    let ear = Ear { [settings] in settings.microphone }
     self.ear = ear
     let answerer = Answerer(conversation: conversation, speaker: speaker, library: library, settings: settings)
     talk = Talk(
       ear: ear, language: { [settings] in settings.language },
       hints: { [settings] in Hints.all(settings.language, devices: home.devices) }, answer: answerer.answer,
-      interrupt: conversation.stop, onQuiet: tools.forget,
+      interrupt: conversation.stop, cue: speaker.cue, onQuiet: tools.forget,
       bell: Talk.Bell(
         text: { [settings] in alerts.due.isEmpty ? nil : settings.language.talkTexts.due(alerts.due) },
         time: { alerts.due.map(\.ringingTime).max() ?? 0 },

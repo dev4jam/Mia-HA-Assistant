@@ -12,6 +12,7 @@ mkdir -p build/shots build/log
     -derivedDataPath $D/dd > build/log/screens-build.txt 2>&1 || { grep "error:" build/log/screens-build.txt; exit 1; }
   touch $D/built
 }
+xcrun simctl bootstatus "$2" -b > /dev/null
 xcrun simctl install "$2" build/Build/Products/Debug-iphonesimulator/Mia.app
 xcrun simctl privacy "$2" grant microphone "$MIA_BUNDLE_ID"
 export TEST_RUNNER_OUT="$PWD/build/shots" TEST_RUNNER_TAG="$1" TEST_RUNNER_BUNDLE="$MIA_BUNDLE_ID"

@@ -33,7 +33,7 @@ final class Microphone {
   private let setup: MicrophoneSetup
   private var engine: AVAudioEngine?
 
-  init(_ setup: MicrophoneSetup = .bottom) { self.setup = setup }
+  init(_ setup: MicrophoneSetup) { self.setup = setup }
 
   func start() throws(EarError) -> AsyncStream<Sound> {
     stop()
@@ -46,7 +46,12 @@ final class Microphone {
       try session.setActive(true)
       try choose(session)
 
-      if setup == .speakerphone { try engine.inputNode.setVoiceProcessingEnabled(true) }
+      if setup == .speakerphone {
+        try engine.inputNode.setVoiceProcessingEnabled(true)
+        // As in a call everything else would be turned down, also the bell and the voice of Mia.
+        engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(
+          enableAdvancedDucking: false, duckingLevel: .min)
+      }
     } catch {
       throw .noSound
     }

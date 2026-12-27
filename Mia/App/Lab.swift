@@ -23,6 +23,8 @@
         model.speaker.player.volume = 1
         await mics()
       case "bell": await bell(model)
+      case "cue": await cue(model)
+      case "manner": await manner(model)
       case "nearest": await nearest(model)
       case "permissions": await permissions()
       case "abilities": await abilities(model)
@@ -375,6 +377,92 @@
     }
 
     /// A real timer, very quiet. After some bells the phone says "stop" to itself.
+    /// Whether the microphone goes on while the sound for "I am listening" plays. Nothing is heard of it.
+    private static func cue(_ model: AppModel) async {
+      model.setTalking(false)
+      model.speaker.player.volume = 0
+      var rows: [[String: Any]] = []
+
+      for setup in MicrophoneSetup.allCases {
+        let microphone = Microphone(setup)
+
+        guard let sounds = try? microphone.start() else { continue }
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        var last = start
+        var longest = 0.0
+        var count = 0
+        var cues = 0
+
+        for await sound in sounds {
+          let now = clock.now
+
+          if count > 5 { longest = max(longest, seconds(now - last)) }
+
+          last = now
+          count += sound.samples.isEmpty ? 0 : 1
+
+          if cues < 3, now - start > .seconds(Double(cues + 1)) {
+            cues += 1
+            model.speaker.cue()
+          }
+
+          if now - start > .seconds(5) { break }
+        }
+
+        microphone.stop()
+        rows.append(["setup": setup.rawValue, "pieces": count, "longest gap": longest, "cues": cues])
+        write(["rows": rows], to: "cue")
+      }
+
+      model.speaker.player.volume = 1
+      write(["rows": rows, "finished": true], to: "cue")
+      model.setTalking(true)
+    }
+
+    /// The same questions with other positions of the sliders. Uses the plan, changes nothing at home or in Settings.
+    private static func manner(_ model: AppModel) async {
+      if model.library.models.isEmpty { await model.library.load() }
+
+      await model.home.refresh()
+      let settings = AppSettings(defaults: UserDefaults(suiteName: "lab-manner") ?? .standard)
+      let log = RequestLog(defaults: UserDefaults(suiteName: "lab-manner") ?? .standard)
+      let runner = ToolRunner()
+      let home = model.home.tools.map { DryTool(tool: $0, isFailing: false) }
+      runner.use { [ToolGroup(name: "home", summary: "Devices, sensors and lists at home.", tools: home)] }
+      let manners = [
+        Manner(), Manner(sarcasm: 0), Manner(sarcasm: 4), Manner(warmth: 0), Manner(warmth: 4), Manner(length: 0),
+        Manner(length: 4), Manner(sarcasm: 4, warmth: 4, length: 4),
+      ]
+      var rows: [[String: Any]] = []
+
+      for manner in manners {
+        settings.manner = manner
+
+        let asked = ["Почему небо голубое?", "Я опять проспал будильник.", "Включи свет на кухне"].map { question in
+          let conversation = Conversation(
+            client: ResponsesClient(session: AppModel.makeSession(), account: model.account), settings: settings,
+            log: log, persona: model.persona, speaker: model.speaker, tools: runner, home: model.home)
+          conversation.send(question, to: .fast, models: model.library.models, isSpoken: false)
+
+          return (question, conversation)
+        }
+
+        for (question, conversation) in asked {
+          await conversation.finish()
+          rows.append([
+            "manner": "\(manner.sarcasm)\(manner.warmth)\(manner.length)", "question": question,
+            "answer": conversation.messages.last?.text ?? "",
+          ])
+          write(["rows": rows], to: "manner")
+        }
+      }
+
+      write(["rows": rows, "finished": true], to: "manner")
+      UserDefaults(suiteName: "lab-manner")?.removePersistentDomain(forName: "lab-manner")
+    }
+
     private static func bell(_ model: AppModel) async {
       try? await Task.sleep(for: .seconds(2))
       model.speaker.player.volume = 0.12

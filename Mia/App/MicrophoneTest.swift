@@ -10,7 +10,15 @@
     @State private var task: Task<Void, Never>?
 
     var body: some View {
+      @Bindable var settings = model.settings
+
       SoftPage("Microphone test") {
+        SoftSection {
+          SoftMenu(
+            "Mia listens with", selection: $settings.microphone,
+            options: MicrophoneSetup.allCases.map { ($0, $0.rawValue.capitalized) })
+        }
+
         SoftSection(
           footer: "Takes two minutes. Start, walk to where you usually talk and say “Эй, Мия, включи свет” after "
             + "every bell, in your normal voice. The recordings stay on this device."

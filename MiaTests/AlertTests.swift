@@ -196,13 +196,17 @@ struct AlertTextTests {
   @Test(arguments: ["", "tomorrow", "2026-02-31", "2026-13-01", "2026-12-28T25:00", "18:30"])
   func refusesOddTimes(text: String) { #expect(AlertText.date(text, timeZone: zone) == nil) }
 
-  @Test func theChimeIsSoundWithoutOverload() {
-    let samples = Chime.samples()
-
-    #expect(samples.count > 20_000)
+  @Test(arguments: [Chime.samples(), Chime.cue()])
+  func theChimesAreSoundWithoutOverload(samples: [Float]) {
     #expect(samples.allSatisfy { abs($0) < 0.95 })
     #expect(samples.contains { abs($0) > 0.2 })
     #expect(abs(samples[0]) < 0.01 && abs(samples[samples.count - 1]) < 0.02)
+  }
+
+  /// It comes while the user may already be speaking.
+  @Test func theCueIsShort() {
+    #expect(Double(Chime.cue().count) / PokkaVoice.sampleRate < 0.5)
+    #expect(Chime.samples().count > 2 * Chime.cue().count)
   }
 }
 

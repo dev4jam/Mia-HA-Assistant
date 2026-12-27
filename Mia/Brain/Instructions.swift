@@ -17,9 +17,10 @@ nonisolated enum ConversationLanguage: String, CaseIterable, Codable, Identifiab
 /// Builds the instructions from the persona files and the current settings.
 nonisolated enum Instructions {
   /// What the app itself needs, whatever the persona files say.
-  static let voiceRules = """
+  static func voiceRules(_ manner: Manner = Manner()) -> String {
+    """
     THIS APP COMES FIRST
-    - Everything you write is read aloud. Use one to three short sentences. Go longer only when asked for detail.
+    - Everything you write is read aloud. \(manner.lengthRule)
     - Plain spoken text: no lists, numbering, markdown, emoji, links or abbreviations. Say options as "first", "second".
     - Write numbers, times and units as words, the way they are said aloud. Keep device and brand names in their \
     original spelling.
@@ -36,12 +37,13 @@ nonisolated enum Instructions {
     there. Say the time left roughly: "about four minutes".
     - Names of devices are given in several languages. Use the exact name from the list in tool calls.
     """
+  }
 
   /// Added when Home Assistant is not connected.
   static let noHome = "The home is not connected. If asked to control something, say so and point to Settings."
 
   static func text(
-    persona: String, devices: String = "", alerts: String = "", language: ConversationLanguage, now: Date,
+    persona: String, manner: Manner = Manner(), devices: String = "", alerts: String = "", language: ConversationLanguage, now: Date,
     timeZone: TimeZone = .current
   ) -> String {
     let style = Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().time(includingFractionalSeconds: false)
@@ -51,7 +53,7 @@ nonisolated enum Instructions {
     return """
       \(persona.trimmingCharacters(in: .whitespacesAndNewlines))
 
-      \(voiceRules)
+      \(voiceRules(manner))
 
       HOME
       \(devices.isEmpty ? noHome : "Devices as names | kind | room:\n" + devices)
@@ -63,7 +65,7 @@ nonisolated enum Instructions {
       \(alerts.isEmpty ? "None." : "Number | kind | what for | time:\n" + alerts)
 
       NOW
-      \(weekday), \(now.formatted(style)), \(timeZone.identifier).
+      \(weekday), \(now.formatted(style)), \(timeZone.identifier).\(manner.prompt)
       """
   }
 }

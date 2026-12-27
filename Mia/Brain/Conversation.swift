@@ -181,8 +181,8 @@ final class Conversation {
     let request = ModelRequest(
       model: model.slug,
       instructions: Instructions.text(
-        persona: persona.prompt, devices: home.devices, alerts: alerts(), language: settings.language,
-        now: .now),
+        persona: persona.prompt, manner: settings.manner, devices: home.devices, alerts: alerts(),
+        language: settings.language, now: .now),
       input: run.input,
       tools: RequestTools.json(groups.filter { !$0.tools.isEmpty }, hasWebSearch: settings.usesWebSearch),
       effort: settings.effort(for: run.role))

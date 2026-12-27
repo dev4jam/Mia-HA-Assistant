@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
-  enum Route: Hashable { case assistant }
+  enum Route: Hashable { case assistant, voices }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -22,6 +22,8 @@ struct SettingsView: View {
 
         Section {
           NavigationLink(value: Route.assistant) { Label(Strings.Persona.title, systemImage: "person.crop.circle") }
+
+          NavigationLink(value: Route.voices) { Label(Strings.Voices.title, systemImage: "speaker.wave.2") }
         }
 
         ForEach(ModelRole.allCases) { ModelSection(role: $0) }
@@ -51,6 +53,7 @@ struct SettingsView: View {
       .navigationDestination(for: Route.self) { route in
         switch route {
         case .assistant: AssistantView()
+        case .voices: VoicesView()
         }
       }
       .navigationDestination(for: PersonaFile.self) { PersonaEditor(file: $0, text: model.persona.text($0)) }
@@ -70,6 +73,8 @@ struct SettingsView: View {
       let sample = UserDefaults.standard.string(forKey: "sample")
 
       if sample == "assistant" || sample == "soul" { path.append(Route.assistant) }
+
+      if sample == "voices" { path.append(Route.voices) }
 
       if sample == "soul" { path.append(PersonaFile.soul) }
     #endif

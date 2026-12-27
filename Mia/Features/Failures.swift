@@ -32,6 +32,17 @@ nonisolated extension BrainError {
   }
 }
 
+nonisolated extension VoiceError {
+  var message: String {
+    switch self {
+    case .network: Strings.Voices.network
+    case .needsWiFi: Strings.Voices.needsWiFi
+    case .noSpace: Strings.Voices.noSpace
+    case .damaged, .cannotLoad: Strings.Voices.damaged
+    }
+  }
+}
+
 nonisolated enum Links {
   static let usage = URL(string: "https://chatgpt.com/settings/usage")
 }
@@ -56,6 +67,14 @@ nonisolated extension Effort {
 }
 
 nonisolated extension ConversationLanguage {
+  /// Spoken, so it is in the language of the conversation and not of the screen.
+  var voiceSample: String {
+    switch self {
+    case .russian: "Привет, я Мия. Свет на кухне включила, а гараж уже закрыт."
+    case .english: "Hi, I'm Mia. The kitchen light is on, and the garage is already closed."
+    }
+  }
+
   var title: String {
     switch self {
     case .russian: Strings.Language.russian

@@ -21,6 +21,12 @@ targets:
     platform: iOS
     sources:
       - path: Mia
+    dependencies:
+      - framework: build/MiaVoice.xcframework
+        embed: false
+      - sdk: Metal.framework
+      - sdk: Accelerate.framework
+      - sdk: QuartzCore.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ${MIA_BUNDLE_ID}

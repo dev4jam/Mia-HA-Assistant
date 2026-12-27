@@ -19,7 +19,10 @@ struct StringsTests {
     "settings.models", "settings.noRequests", "settings.ok", "settings.reload", "settings.requests",
     "settings.signOut", "settings.signOutQuestion", "settings.title", "settings.total", "settings.unconfirmed",
     "settings.unconfirmedMessage", "signIn.browserDone", "signIn.button", "signIn.message", "signIn.title",
-    "signIn.working",
+    "signIn.working", "voices.credits", "voices.damaged", "voices.delete", "voices.deleteQuestion",
+    "voices.download", "voices.full", "voices.hint", "voices.languages", "voices.mini", "voices.mobileData",
+    "voices.needsWiFi", "voices.network", "voices.noSpace", "voices.pause", "voices.resume", "voices.retry",
+    "voices.speakTyped", "voices.system", "voices.systemDetail", "voices.title",
   ]
 
   @Test func catalogHasExactlyTheseKeys() throws {

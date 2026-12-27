@@ -26,6 +26,9 @@ struct RootView: View {
     } message: {
       Text(Strings.Settings.unconfirmedMessage)
     }
+    #if DEBUG
+      .task { await Lab.runIfAsked(model) }
+    #endif
     .task(id: isSignedIn) {
       if isSignedIn, model.library.models.isEmpty { await model.library.load() }
     }

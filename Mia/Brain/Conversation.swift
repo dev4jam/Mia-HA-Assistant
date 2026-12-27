@@ -29,6 +29,7 @@ final class Conversation {
   @ObservationIgnored private let settings: AppSettings
   @ObservationIgnored private let log: RequestLog
   @ObservationIgnored private let persona: Persona
+  @ObservationIgnored private let speaker: Speaking
   @ObservationIgnored private var task: Task<Void, Never>?
 
   /// Older messages are not sent, which keeps answers quick.
@@ -37,13 +38,14 @@ final class Conversation {
   // MARK: - Initialization
 
   init(
-    client: ResponsesClient, settings: AppSettings, log: RequestLog, persona: Persona,
+    client: ResponsesClient, settings: AppSettings, log: RequestLog, persona: Persona, speaker: Speaking,
     messages: [ChatMessage] = []
   ) {
     self.client = client
     self.settings = settings
     self.log = log
     self.persona = persona
+    self.speaker = speaker
     self.messages = messages
   }
 
@@ -66,7 +68,10 @@ final class Conversation {
     }
   }
 
-  func stop() { task?.cancel() }
+  func stop() {
+    task?.cancel()
+    speaker.stop()
+  }
 
   func clear() {
     guard !isAnswering else { return }
@@ -99,6 +104,9 @@ final class Conversation {
     let start = clock.now
     var firstText: Duration?
     var outcome: ChatMessage.Status = .done
+    let isSpoken = settings.speaksTypedAnswers
+
+    if isSpoken { speaker.begin(settings.language) }
 
     do {
       let request = ModelRequest(
@@ -108,6 +116,8 @@ final class Conversation {
       try await client.answer(request) { piece in
         if firstText == nil { firstText = start.duration(to: clock.now) }
 
+        if isSpoken { speaker.add(piece) }
+
         update(answerID) {
           $0.text += piece
           $0.status = .writing
@@ -116,6 +126,8 @@ final class Conversation {
     } catch {
       outcome = Self.status(for: error)
     }
+
+    if isSpoken { speaker.end() }
 
     update(answerID) { $0.status = outcome }
     log.add(

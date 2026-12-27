@@ -33,6 +33,7 @@
       let model = AppModel(
         store: store, defaults: defaults,
         persona: persona,
+        voiceFolder: .temporaryDirectory.appending(path: "SampleVoices"),
         models: [
           Model(slug: "gpt-6-luna", displayName: "GPT-6 Luna", visibility: "list"),
           Model(slug: "gpt-6.3-astra", displayName: "GPT-6.3 Astra", visibility: "list"),

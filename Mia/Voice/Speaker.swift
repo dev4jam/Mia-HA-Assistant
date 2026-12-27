@@ -1,0 +1,211 @@
+import AVFoundation
+import Observation
+
+/// Something that can say an answer aloud while it is still being written.
+protocol Speaking: AnyObject {
+  func begin(_ language: ConversationLanguage)
+  func add(_ piece: String)
+  /// The answer is complete. Speaking goes on until it has been said.
+  func end()
+  func stop()
+  /// Waits until nothing is being said.
+  func finish() async
+}
+
+/// Says answers with the downloaded voice, or with Apple's until there is one.
+@Observable
+final class Speaker: Speaking {
+  // MARK: - Properties
+
+  private(set) var isSpeaking = false
+  let player = AudioPlayer()
+
+  @ObservationIgnored private let voices: VoiceStore
+  @ObservationIgnored private let settings: AppSettings
+  @ObservationIgnored private let system = SystemVoice()
+  @ObservationIgnored private var loaded: (id: String, voice: PokkaVoice)?
+  @ObservationIgnored private var splitter = SentenceSplitter()
+  @ObservationIgnored private var sentences: AsyncStream<String>.Continuation?
+  @ObservationIgnored private var task: Task<Void, Never>?
+  @ObservationIgnored private var signal = PokkaVoice.StopSignal()
+
+  // MARK: - Initialization
+
+  init(voices: VoiceStore, settings: AppSettings) {
+    self.voices = voices
+    self.settings = settings
+  }
+
+  // MARK: - Interface
+
+  func begin(_ language: ConversationLanguage) {
+    stop()
+    let (stream, continuation) = AsyncStream.makeStream(of: String.self)
+    let signal = PokkaVoice.StopSignal()
+    sentences = continuation
+    splitter = SentenceSplitter()
+    self.signal = signal
+    task = Task { await say(stream, language: language, signal: signal) }
+  }
+
+  func add(_ piece: String) {
+    for sentence in splitter.add(piece) { sentences?.yield(sentence) }
+  }
+
+  func end() {
+    if let rest = splitter.finish() { sentences?.yield(rest) }
+
+    sentences?.finish()
+    sentences = nil
+  }
+
+  func stop() {
+    signal.raise()
+    sentences?.finish()
+    sentences = nil
+    task?.cancel()
+    task = nil
+    player.stop()
+    system.stop()
+    isSpeaking = false
+  }
+
+  func finish() async { await task?.value }
+
+  func say(_ text: String, language: ConversationLanguage) {
+    begin(language)
+    add(text)
+    end()
+  }
+
+  /// Loads the chosen voice ahead of the first answer.
+  func prepare() async { _ = await voice() }
+
+  /// Forgets a loaded voice, so its files can be deleted and its memory freed.
+  func unload() {
+    stop()
+    loaded = nil
+  }
+
+  // MARK: - Private
+
+  private func say(_ stream: AsyncStream<String>, language: ConversationLanguage, signal: PokkaVoice.StopSignal) async {
+    for await sentence in stream {
+      guard !signal.isOn else { return }
+
+      isSpeaking = true
+
+      if let voice = await voice(), !signal.isOn, await say(sentence, language, with: voice, signal) { continue }
+
+      guard !signal.isOn else { return }
+
+      await system.say(sentence, language: language)
+    }
+
+    guard !signal.isOn else { return }
+
+    await player.finish()
+
+    if !signal.isOn {
+      player.stop()
+      isSpeaking = false
+    }
+  }
+
+  /// Returns `false` when this voice could not say it.
+  private func say(
+    _ sentence: String, _ language: ConversationLanguage, with voice: PokkaVoice, _ signal: PokkaVoice.StopSignal
+  ) async -> Bool {
+    do { try player.start() } catch { return false }
+
+    let (audio, continuation) = AsyncStream.makeStream(of: [Float].self)
+    let generation = Task {
+      defer { continuation.finish() }
+
+      return try await voice.speak(sentence, language: language, stop: signal) { continuation.yield($0) }
+    }
+
+    for await samples in audio where !signal.isOn { player.play(samples) }
+
+    return (try? await generation.value) != nil
+  }
+
+  private func voice() async -> PokkaVoice? {
+    guard let id = settings.voice, let directory = voices.directory(of: id) else {
+      loaded = nil
+
+      return nil
+    }
+
+    if let loaded, loaded.id == id { return loaded.voice }
+
+    loaded = nil
+    let voice = PokkaVoice()
+
+    do { try await voice.open(directory) } catch { return nil }
+
+    loaded = (id, voice)
+
+    return voice
+  }
+}
+
+/// Apple's built-in voice. It needs no download.
+final class SystemVoice {
+  /// Passes on the end of a phrase, whether it was said or cut off.
+  private nonisolated final class Delegate: NSObject, AVSpeechSynthesizerDelegate {
+    let onEnd: @Sendable (ObjectIdentifier) -> Void
+
+    init(onEnd: @escaping @Sendable (ObjectIdentifier) -> Void) { self.onEnd = onEnd }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+      onEnd(ObjectIdentifier(utterance))
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+      onEnd(ObjectIdentifier(utterance))
+    }
+  }
+
+  private let synthesizer = AVSpeechSynthesizer()
+  private var delegate: Delegate?
+  private var waiter: CheckedContinuation<Void, Never>?
+  private var current: AVSpeechUtterance?
+
+  func say(_ text: String, language: ConversationLanguage) async {
+    if delegate == nil {
+      let delegate = Delegate { [weak self] id in
+        Task { @MainActor in self?.done(id) }
+      }
+      self.delegate = delegate
+      synthesizer.delegate = delegate
+    }
+
+    let utterance = AVSpeechUtterance(string: text)
+    utterance.voice = AVSpeechSynthesisVoice(language: language.locale.identifier(.bcp47))
+    await withCheckedContinuation { continuation in
+      resume()
+      waiter = continuation
+      current = utterance
+      synthesizer.speak(utterance)
+    }
+  }
+
+  func stop() {
+    synthesizer.stopSpeaking(at: .immediate)
+    resume()
+  }
+
+  // MARK: - Private
+
+  /// A late report about an older phrase is ignored.
+  private func done(_ id: ObjectIdentifier) {
+    if let current, id == ObjectIdentifier(current) { resume() }
+  }
+
+  private func resume() {
+    waiter?.resume()
+    waiter = nil
+    current = nil
+  }
+}

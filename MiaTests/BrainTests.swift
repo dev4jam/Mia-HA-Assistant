@@ -159,9 +159,12 @@ struct ConversationTests {
   }
 
   private func app(_ server: StubProtocol.Server) throws -> AppModel {
-    AppModel(
+    let model = AppModel(
       store: try MemoryStore(registration: .test()), defaults: emptyDefaults(),
-      session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()))
+      session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder())
+    model.settings.speaksTypedAnswers = false
+
+    return model
   }
 
   @Test func streamsAnAnswerAndLogsItsTime() async throws {

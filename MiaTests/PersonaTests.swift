@@ -46,7 +46,7 @@ struct PersonaTests {
     try persona.save(persona.text(.soul), as: .soul)
 
     #expect(persona.editDate(.soul) == nil)
-    #expect(!FileManager.default.fileExists(atPath: folder.path()))
+    #expect(!FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)))
   }
 
   @Test func resetGoesBackToTheApp() throws {

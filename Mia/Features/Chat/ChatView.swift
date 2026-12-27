@@ -33,7 +33,7 @@ struct ChatView: View {
 
   private static var opensSettings: Bool {
     #if DEBUG
-      ["settings", "assistant", "soul"].contains(UserDefaults.standard.string(forKey: "sample"))
+      ["settings", "assistant", "soul", "voices"].contains(UserDefaults.standard.string(forKey: "sample"))
     #else
       false
     #endif

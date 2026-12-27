@@ -11,12 +11,12 @@ struct MiaApp: App {
     }
   }
 
-  /// Debug builds accept `-sample signin|chat|settings|assistant|soul` for screenshots without an account.
+  /// Debug builds accept `-sample signin|chat|settings|assistant|soul|voices` for screenshots without an account.
   private static func makeModel() -> AppModel {
     #if DEBUG
       switch UserDefaults.standard.string(forKey: "sample") {
       case "signin": return .sample(isSignedIn: false)
-      case "chat", "settings", "assistant", "soul": return .sample()
+      case "chat", "settings", "assistant", "soul", "voices": return .sample()
       default: break
       }
     #endif

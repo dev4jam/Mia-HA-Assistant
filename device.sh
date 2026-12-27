@@ -11,4 +11,4 @@ xcodebuild -project Mia.xcodeproj -scheme Mia -destination "platform=iOS,id=$MIA
   { grep "error:" build/device.log | sort -u; exit 1; }
 xcrun devicectl device install app --device "$MIA_DEVICE_ID" build/device/Build/Products/Debug-iphoneos/Mia.app |
   grep -iE "installed|error"
-xcrun devicectl device process launch --terminate-existing --device "$MIA_DEVICE_ID" "$MIA_BUNDLE_ID" "$@" | tail -1
+xcrun devicectl device process launch --terminate-existing --device "$MIA_DEVICE_ID" "$MIA_BUNDLE_ID" -- "$@" | tail -1

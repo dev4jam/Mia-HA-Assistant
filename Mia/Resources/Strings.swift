@@ -184,6 +184,79 @@ nonisolated enum Strings {
     static var done: String { String(localized: "settings.done", defaultValue: "Done") }
   }
 
+  enum Voices {
+    static var title: String { String(localized: "voices.title", defaultValue: "Voice") }
+
+    static var system: String { String(localized: "voices.system", defaultValue: "Apple voice") }
+
+    static var systemDetail: String { String(localized: "voices.systemDetail", defaultValue: "Built in, no download") }
+
+    static var full: String { String(localized: "voices.full", defaultValue: "Pokka") }
+
+    static var mini: String { String(localized: "voices.mini", defaultValue: "Pokka Mini") }
+
+    static var languages: String { String(localized: "voices.languages", defaultValue: "Russian, English") }
+
+    static var download: String { String(localized: "voices.download", defaultValue: "Download") }
+
+    static var resume: String { String(localized: "voices.resume", defaultValue: "Continue download") }
+
+    static var pause: String { String(localized: "voices.pause", defaultValue: "Pause") }
+
+    static var retry: String { String(localized: "voices.retry", defaultValue: "Try again") }
+
+    static var delete: String { String(localized: "voices.delete", defaultValue: "Delete") }
+
+    static var deleteQuestion: String {
+      String(
+        localized: "voices.deleteQuestion",
+        defaultValue: "Delete this voice from the phone?")
+    }
+
+    static var hint: String { String(localized: "voices.hint", defaultValue: "Uses this voice and plays a sample") }
+
+    static var mobileData: String { String(localized: "voices.mobileData", defaultValue: "Download over mobile data") }
+
+    static var speakTyped: String {
+      String(
+        localized: "voices.speakTyped",
+        defaultValue: "Speak answers to typed messages")
+    }
+
+    static var credits: String {
+      String(
+        localized: "voices.credits",
+        defaultValue: """
+          Pokka 1.0 by bgub, Apache-2.0. The Russian voice is based on Google FLEURS-R \
+          recordings, CC BY 4.0.
+          """)
+    }
+
+    static var network: String {
+      String(
+        localized: "voices.network",
+        defaultValue: "The download stopped. Check the internet and try again.")
+    }
+
+    static var needsWiFi: String {
+      String(
+        localized: "voices.needsWiFi",
+        defaultValue: "Connect to Wi-Fi or allow mobile data below.")
+    }
+
+    static var noSpace: String {
+      String(
+        localized: "voices.noSpace",
+        defaultValue: "There is not enough space on the phone.")
+    }
+
+    static var damaged: String {
+      String(
+        localized: "voices.damaged",
+        defaultValue: "The file did not arrive correctly. Try again.")
+    }
+  }
+
   enum Failure {
     static var declined: String {
       String(

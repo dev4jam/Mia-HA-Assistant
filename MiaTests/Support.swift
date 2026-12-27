@@ -8,6 +8,7 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
   struct Reply: Sendable {
     var status = 200
     var body = ""
+    var data: Data?
     var error: URLError?
   }
 
@@ -15,6 +16,8 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
     let url: String
     let authorization: String?
     let body: String
+    var range: String?
+    var usesMobileData = true
   }
 
   final class Server: @unchecked Sendable {
@@ -63,7 +66,8 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
     let reply = server.reply(
       to: Request(
         url: url.absoluteString, authorization: request.value(forHTTPHeaderField: "Authorization"),
-        body: String(decoding: Self.body(of: request), as: UTF8.self)))
+        body: String(decoding: Self.body(of: request), as: UTF8.self),
+        range: request.value(forHTTPHeaderField: "Range"), usesMobileData: request.allowsExpensiveNetworkAccess))
 
     if let error = reply.error {
       client?.urlProtocol(self, didFailWithError: error)
@@ -75,7 +79,7 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
     else { return }
 
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-    client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
+    client?.urlProtocol(self, didLoad: reply.data ?? Data(reply.body.utf8))
     client?.urlProtocolDidFinishLoading(self)
   }
 
@@ -167,5 +171,16 @@ func emptyDefaults(_ name: String = UUID().uuidString) -> UserDefaults {
   UserDefaults(suiteName: "tests-\(name)") ?? .standard
 }
 
-/// A folder that does not exist yet.
-func emptyFolder() -> URL { .temporaryDirectory.appending(path: "tests-\(UUID().uuidString)") }
+/// A folder that does not exist yet. Its name has a space, like "Application Support" on the phone.
+func emptyFolder() -> URL { .temporaryDirectory.appending(path: "tests \(UUID().uuidString)") }
+
+/// Remembers what it was asked to say.
+final class StubSpeaker: Speaking {
+  private(set) var log: [String] = []
+
+  func begin(_ language: ConversationLanguage) { log.append("begin \(language)") }
+  func add(_ piece: String) { log.append(piece) }
+  func end() { log.append("end") }
+  func stop() { log.append("stop") }
+  func finish() async {}
+}

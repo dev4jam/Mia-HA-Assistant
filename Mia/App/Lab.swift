@@ -80,7 +80,7 @@
         if let address = item.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) {
           var text = [CChar](repeating: 0, count: 64)
           getnameinfo(address, socklen_t(address.pointee.sa_len), &text, 64, nil, 0, NI_NUMERICHOST)
-          names.append(String(cString: item.pointee.ifa_name) + " " + String(cString: text))
+          names.append(String(cString: item.pointee.ifa_name) + " " + String(decoding: text.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self))
         }
 
         next = item.pointee.ifa_next

@@ -407,23 +407,6 @@ nonisolated enum Strings {
     static var finish: String { String(localized: "setup.finish", defaultValue: "Start talking") }
 
     static var back: String { String(localized: "setup.back", defaultValue: "Back") }
-
-    static var microphone: String { String(localized: "setup.microphone", defaultValue: "Microphone") }
-
-    static var tryMicrophone: String { String(localized: "setup.tryMicrophone", defaultValue: "Try the microphone") }
-
-    static var saySomething: String { String(localized: "setup.saySomething", defaultValue: "Say something") }
-
-    static var tryVoice: String { String(localized: "setup.tryVoice", defaultValue: "Hear the voice") }
-
-    static var microphoneFooter: String {
-      String(
-        localized: "setup.microphoneFooter",
-        defaultValue: """
-          Speech is recognized on this phone. Only what you say after the trigger is sent to \
-          OpenAI, as text.
-          """)
-    }
   }
 
   enum Weather {

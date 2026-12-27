@@ -50,6 +50,7 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 - The dial redraws once a second while waiting, to keep the phone cool. After 90 s without a word the screen goes dark until a word or a tap.
 - iOS does not tell the state of the local network permission. `LocalNetworkCheck` announces a Bonjour service of its own and looks for it, about 1.2 s on the phone. Its type is also in `NSBonjourServices`.
 - Nothing may ask for a permission before the permissions screen: a connection to the home alone makes the phone ask.
+- The speech files of a language load when Mia listens for the first time. On a phone that never had them the screen already says "Ready" meanwhile.
 - A SwiftUI `Group` without content never starts its `.task`. Use a stack.
 - The app icon is empty. The sign-in button is text only, no official logo file was found.
 - Copies of OpenAI's sign-in docs are in `build/openai-docs`. `build` is ignored by git and must never go into the app.

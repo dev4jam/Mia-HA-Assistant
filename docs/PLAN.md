@@ -48,12 +48,10 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
 
 0. **Permissions** (first launch, before the sign-in): microphone, local network, location, one system question per tap on Continue. Nothing is required. A refused one shows a way to the Settings app. The screen comes back until it is left with Continue, and when a permission was never asked for.
 1. **Setup** (first launch), one step per page, each with a live check:
-   1. Continue with ChatGPT.
-   2. Pick the fast and the expert model.
+   1. Conversation language, the fast and the expert model.
+   2. Voice: download and sample.
    3. Home Assistant: address and access token, then "Connected, N tools".
-   4. Conversation language.
-   5. Microphone, speech and local network permissions; speech model and voice download for the chosen language.
-   6. Voice test: Mia says a phrase.
+   4. Weather: source and place. Then straight to the voice screen, there is no separate sound check.
 2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), red marks follow the voice (listening), a red line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden. Tap to interrupt. Below: typed chat, microphone, settings. The screen goes dark after 90 s of waiting.
 
    The look is soft light and shadow on one grey surface, light or dark as the phone is set. Colours, fonts and components are two local packages: `Packages/README.md`.
@@ -100,7 +98,7 @@ Times and prices are read stiffly («восемнадцать часов сор�
 ### Voice models are downloaded, never bundled
 
 - The app ships without any voice model. Settings has a Voices page: each voice shows its languages, size and licence, with Download, Play sample, Use and Delete.
-- Setup downloads the chosen voice before the voice test. Downloads go over Wi-Fi by default, resume after a break, and are checked by SHA-256 against a list in the app.
+- Downloads go over Wi-Fi by default, resume after a break, and are checked by SHA-256 against a list in the app.
 - Files live in Application Support and are excluded from iCloud backup. Deleting a voice removes all its files. The page shows the space used.
 - Until a voice is downloaded, Mia speaks with the Apple system voice.
 

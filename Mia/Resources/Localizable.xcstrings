@@ -1178,28 +1178,6 @@
         }
       }
     },
-    "setup.microphone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microphone"
-          }
-        }
-      }
-    },
-    "setup.microphoneFooter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speech is recognized on this phone. Only what you say after the trigger is sent to OpenAI, as text."
-          }
-        }
-      }
-    },
     "setup.next": {
       "extractionState": "manual",
       "localizations": {
@@ -1211,17 +1189,6 @@
         }
       }
     },
-    "setup.saySomething": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Say something"
-          }
-        }
-      }
-    },
     "setup.title": {
       "extractionState": "manual",
       "localizations": {
@@ -1229,28 +1196,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set up Mia"
-          }
-        }
-      }
-    },
-    "setup.tryMicrophone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try the microphone"
-          }
-        }
-      }
-    },
-    "setup.tryVoice": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hear the voice"
           }
         }
       }

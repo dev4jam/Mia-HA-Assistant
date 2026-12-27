@@ -323,6 +323,21 @@ struct ConversationTests {
     #expect(app.log.entries.first?.actions == ["remember"])
   }
 
+  /// As Siri and Alexa do: what is missing is asked at once, without a model.
+  @Test func asksForTheMissingTaskItself() async throws {
+    let server = StubProtocol.Server { _, _ in .init(body: Self.stream(["Записала."])) }
+    let app = try app(server)
+    app.settings.language = .russian
+    app.conversation.send("Создай задачу на сегодня.", to: .fast, models: Self.models)
+    await app.conversation.finish()
+    #expect(app.conversation.messages.last?.text == "Какую задачу записать?")
+    #expect(app.conversation.messages.last?.status == .done && server.requests.isEmpty)
+
+    app.conversation.send("Создай задачу", to: .fast, models: Self.models)
+    await app.conversation.finish()
+    #expect(app.conversation.messages.last?.text == "Записала." && server.requests.count == 1)
+  }
+
   @Test func handsOverToTheExpert() async throws {
     let server = StubProtocol.Server { _, count in
       .init(body: count == 1 ? Self.call("ask_expert") : Self.stream(["Глубокий ответ."]))

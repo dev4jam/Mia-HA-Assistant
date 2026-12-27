@@ -4,8 +4,20 @@ nonisolated enum TodoText {
   static let confirmation = SpokenConfirmation.schema(
     """
     What to say when this has worked: two to six words in the language of the conversation: «Записала на сегодня», \
-    «Отметила». Leave it empty only when user also asked a question.
+    «Отметила». The app itself adds which task it was. Leave it empty only when user also asked a question.
     """)
+  /// With the task as it stands in the list, so that a word heard wrongly is noticed at once.
+  static func said(_ words: String, with text: JSONValue?) -> String {
+    let task = (text?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+
+    return task.isEmpty || words.lowercased().contains(task.lowercased()) ? words : "\(words.dropLast()): \(task)."
+  }
+
+  /// For a tool that was called without what it needs.
+  static func missing(_ what: String) -> String {
+    "Error: Nothing was added: user has not said \(what) yet. Do not make it up, ask for it in one short question."
+  }
+
   static let words: JSONValue = [
     "type": "string", "description": "The task in the words of the list, or enough of them to tell it from the others",
   ]
@@ -72,13 +84,13 @@ nonisolated struct AddTodoTool: MiaTool {
   let name = "add_task"
   let summary = """
     Adds a task to the to-do list of user, for a day or for later. Use it when user says what has to be done or bought: \
-    "today I need to", "write down". Several tasks are several calls, all together. A task that is in the list already is moved or changed \
-    with change_task. To be reminded at a time is set_reminder.
+    "today I need to", "write down". When user has not said what the task is, do not call it, ask. Several tasks are several calls, all together. A task that is in the list already is moved or changed \
+    with change_task, and so is one that user corrects right after it was added («не купить, а продать»). To be reminded at a time is set_reminder.
     """
   let parameters: JSONValue = [
     "type": "object",
     "properties": [
-      "text": ["type": "string", "description": "Short, as in a list: «Купить молоко»"],
+      "text": ["type": "string", "description": "What user said has to be done, short, as in a list: «Купить молоко»"],
       "day": [
         "type": "string", "description": "As 2026-01-31. Empty when user names no day and means some time later.",
       ],
@@ -94,6 +106,8 @@ nonisolated struct AddTodoTool: MiaTool {
   @MainActor private func add(_ input: JSONValue) -> String {
     let text = input["text"]?.string ?? ""
 
+    guard !OpenRequest.isPlaceholder(text) else { return TodoText.missing("what the task is") }
+
     guard let day = TodoText.day(input["day"]) else { return "Error: the day is not clear." }
 
     // The model may add what it was asked to move. The same task twice is never wanted.
@@ -108,6 +122,7 @@ nonisolated struct AddTodoTool: MiaTool {
 
   func confirmation(of input: JSONValue, result: String) -> String? {
     AlertTools.text(input, result, day: TodoText.day(input["day"]) ?? nil, now: now())
+      .map { TodoText.said($0, with: input["text"]) }
   }
 }
 
@@ -155,9 +170,10 @@ nonisolated struct ChangeTodoTool: MiaTool {
 
   func confirmation(of input: JSONValue, result: String) -> String? {
     // An empty day means that it stays, so there is nothing to compare with.
-    guard let day = AlertText.date(input["day"]?.string ?? "") else { return AlertTools.text(input, result) }
+    let day = AlertText.date(input["day"]?.string ?? "")
+    let words = day.map { AlertTools.text(input, result, day: $0, now: now()) } ?? AlertTools.text(input, result)
 
-    return AlertTools.text(input, result, day: day, now: now())
+    return words.map { TodoText.said($0, with: input["new_text"]) }
   }
 }
 

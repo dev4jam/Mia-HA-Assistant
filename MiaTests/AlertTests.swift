@@ -477,6 +477,12 @@ struct AlertToolTests {
     #expect(store.alerts.count == 1)
   }
 
+  @Test func neverMakesUpAReminder() async throws {
+    let result = try await SetReminderTool(store: store).run(["text": "Напоминание", "time": "2099-12-05T10:00"])
+
+    #expect(result.contains("Nothing was added") && store.alerts.isEmpty)
+  }
+
   @Test func remindsAgainAndAgain() async throws {
     let tool = SetReminderTool(store: store)
     let result = try await tool.run(["text": "Счета", "time": "2099-12-05T10:00", "repeat": "last_day_of_month"])

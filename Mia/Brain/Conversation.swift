@@ -184,6 +184,11 @@ final class Conversation {
         isComplete = answer.confirmation != nil || (answer.secret != nil && Consent.isAll(of: text))
       }
 
+      if !isComplete, let question = missing(in: history) {
+        say(question)
+        isComplete = true
+      }
+
       if !isComplete { await waitForHome() }
 
       for _ in 0..<Self.maxRounds where !isComplete {
@@ -205,6 +210,15 @@ final class Conversation {
         date: .now, model: run.model, role: run.role, firstText: firstText,
         total: start.duration(to: clock.now), isSuccess: outcome == .done,
         actions: run.actions.isEmpty ? nil : run.actions, steps: Steps.current?.list))
+  }
+
+  /// Asks at once for what a request lacks. After a question of Mia the words may be the answer to it.
+  private func missing(in history: [ChatTurn]) -> String? {
+    guard let text = history.last?.content, let kind = OpenRequest.kind(of: text),
+      history.dropLast().last?.content.hasSuffix("?") != true
+    else { return nil }
+
+    return Strings.Speech(settings.language).question(kind)
   }
 
   /// One answer of a model and the tools it asks for. Returns `true` when nothing is left to do.

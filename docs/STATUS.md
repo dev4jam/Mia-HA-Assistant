@@ -24,6 +24,7 @@ Last update: 28.12.2026.
 | iPad and iPhone Duo | Built, checked on the simulator only: every screen, both directions, half folded |
 | Sound | One engine for microphone and voice, in the mode of a loudspeaker call. The owner compared seven ways by ear and chose this one. The other microphone setups and the microphone test are gone. To be tried by voice from across the room |
 | English and Russian UI | Built, the screens were looked at in Russian on the simulator |
+| Requests without the part that matters | "Create a task for today" with a pause was cut off, and the model made up a task. Since 28.12.2026 (`OpenRequest`): Mia waits 2.5 s instead of 1.1 s for the rest, asks for what is missing at once and without a model, refuses made-up texts, says the task that was written down, and changes it when it is corrected. Checked with typed questions on the phone, not yet by voice |
 | Sound after the trigger | The owner found the first one harsh and ringing. Since 28.12.2026 two soft notes going up, nearly pure tones, chosen by the owner out of three |
 | Speed of the voice | 20 % faster than the voice speaks by itself, at the same height (`Tempo`). On the phone the recognition read 7 of 7 sentences the same before and after. Not yet judged by ear |
 | Sliders for the manner | Built: sarcasm, warmth, length of answers. The answers were compared with `-lab manner` |

@@ -18,7 +18,7 @@ DEBUG = {"Mia/App/Lab.swift", "Mia/App/Sample.swift", "Mia/App/WakeTest.swift"}
 VOCABULARY = {
   "Mia/Alerts/AlertTools.swift", "Mia/Home/AppleDevice.swift", "Mia/Home/AppleHome.swift", "Mia/Home/AppleHomeTool.swift",
   "Mia/Home/HomeAssistant.swift", "Mia/Home/LocalChooser.swift", "Mia/Brain/ClaudeClient.swift", "Mia/Brain/Instructions.swift", "Mia/Brain/Manner.swift", "Mia/Ear/Trigger.swift",
-  "Mia/Ear/TriggerTraining.swift", "Mia/Lists/TodoList.swift", "Mia/Lists/TodoTools.swift", "Mia/Talk/Talk.swift",
+  "Mia/Ear/TriggerTraining.swift", "Mia/Lists/TodoList.swift", "Mia/Lists/TodoTools.swift", "Mia/Talk/OpenRequest.swift", "Mia/Talk/Talk.swift",
   "Mia/Tools/Tool.swift",
 }
 VIEWS = (

@@ -1082,6 +1082,15 @@ nonisolated enum Strings {
     var failed: String { text("speech.failed", defaultValue: "I stopped hearing you. Trying again.") }
 
     /// Said while the expert model is thinking.
+    /// For a request without the part that matters.
+    func question(_ kind: OpenRequest.Kind) -> String {
+      switch kind {
+      case .task: text("speech.askTask", defaultValue: "What should I write down?")
+      case .reminder: text("speech.askReminder", defaultValue: "What should I remind you about?")
+      case .timer: text("speech.askTimer", defaultValue: "For how long?")
+      }
+    }
+
     var filler: String { text("speech.filler", defaultValue: "One second, let me think.") }
 
     /// Said when there is no answer.

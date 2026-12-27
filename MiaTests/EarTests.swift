@@ -144,6 +144,41 @@ struct PhraseTrackerTests {
     #expect(tracker.tick(now: 3) == nil)
   }
 
+  /// "Create a task for today" was taken for the whole request while the owner was thinking of the words.
+  @Test(arguments: [
+    "Создай задачу на сегодня.", "Запиши", "Поставь мне новую задачу на завтра", "Напомни мне завтра в 9 утра",
+    "Напомни в пятницу", "Включи свет на", "Купить молоко и", "Create a task for today", "Remind me tomorrow at 10",
+    "Turn on the",
+  ])
+  func waitsLongerForTheRestOfARequest(text: String) {
+    var tracker = PhraseTracker(mode: .listening, now: 0)
+    _ = tracker.hear(final(text), now: 1)
+
+    #expect(tracker.tick(now: 3) == nil)
+    #expect(tracker.tick(now: 3.6) == .phrase(text))
+  }
+
+  @Test(arguments: [
+    "Создай задачу на сегодня, полить цветы", "Какие задачи на сегодня?", "На завтра", "Сегодня", "Да", "Включи свет",
+    "Напомни завтра позвонить", "Поставь таймер на десять минут", "Create a task to call the bank", "Which tasks today",
+  ])
+  func aWholeRequestEndsAsBefore(text: String) {
+    var tracker = PhraseTracker(mode: .listening, now: 0)
+    _ = tracker.hear(final(text), now: 1)
+
+    #expect(tracker.tick(now: 2.2) == .phrase(text))
+  }
+
+  @Test func theRestAfterAPauseBelongsToTheRequest() {
+    var tracker = PhraseTracker(mode: .listening, now: 0)
+    _ = tracker.hear(final("Создай задачу на сегодня."), now: 1)
+    #expect(tracker.tick(now: 2.8) == nil)
+    _ = tracker.hear(final("Полить цветы."), now: 3)
+
+    #expect(tracker.tick(now: 3.9) == nil)
+    #expect(tracker.tick(now: 4.2) == .phrase("Создай задачу на сегодня. Полить цветы."))
+  }
+
   /// A follow-up may start with the trigger too.
   @Test func dropsTheTriggerFromAFollowUp() {
     var tracker = PhraseTracker(mode: .listening, now: 0)

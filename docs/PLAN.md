@@ -144,6 +144,7 @@ protocol MiaTool: Sendable {
 
 - Swift 6, SwiftUI, XcodeGen.
 - One outside part: `pokka-core` (Rust, Apache-2.0), built from a pinned commit into an XCFramework. The MCP client is our own small file, `MCPClient.swift`.
+- What Siri and Alexa do with their intents is used where a model is weak: a [required value](https://developer.apple.com/documentation/appintents/adding-parameters-to-an-app-intent) that is missing is [asked for](https://developer.amazon.com/en-US/docs/alexa/custom-skills/define-the-dialog-to-collect-and-confirm-required-information.html) and never made up, tools check the values themselves, and the answer names what was written down. There is no fixed list of phrases for everything: the model still chooses the tool.
 - Three sliders in Settings, Assistant set sarcasm, warmth and the length of answers. The models have no setting for this, so every step is a line with an example at the end of the instructions (`Manner`). The middle adds nothing.
 - The assistant is three plain text files, editable in Settings: `soul.md` (behaviour), `identity.md` (who she is and who the owner is) and `memory.md` (facts).
 

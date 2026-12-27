@@ -122,7 +122,7 @@ struct TodoTests {
     let tool = AddTodoTool(list: list)
     let result = try await tool.run(input)
 
-    #expect(tool.confirmation(of: input, result: result) == "Записала.")
+    #expect(tool.confirmation(of: input, result: result) == "Записала: Купить молоко.")
     #expect(try await AddTodoTool(list: list).run(["text": "Позвонить", "day": "2099-12-28"]) == "Added.")
     #expect(try await AddTodoTool(list: list).run(["text": "x", "day": "soon"]).hasPrefix("Error"))
     #expect(try await AddTodoTool(list: list).run(["text": " ", "day": ""]).hasPrefix("Error"))
@@ -130,6 +130,25 @@ struct TodoTests {
     let text = try await ReadTodosTool(list: list).run([:])
     #expect(text.contains("today: nothing"))
     #expect(text.contains("later: \n- Позвонить (Monday 28 December)\n- Купить молоко"))
+  }
+
+  /// Asked for a task without hearing which one, the model wrote down one of its own.
+  @Test(arguments: ["", "Уточнить задачу", "Новая задача", "Задача на сегодня", "Без названия", "New task", "task"])
+  func neverMakesUpATask(text: String) async throws {
+    let list = TodoList(container)
+    let input: JSONValue = ["text": .string(text), "day": "2099-12-28", "confirmation": "Записала"]
+    let tool = AddTodoTool(list: list)
+    let result = try await tool.run(input)
+
+    #expect(result.hasPrefix("Error") && result.contains("Nothing was added"))
+    #expect(list.todos.isEmpty && tool.confirmation(of: input, result: result) == nil)
+  }
+
+  @Test(arguments: ["Уточнить задачу у Анны", "Новая лампа", "Задача по физике"])
+  func keepsTasksWithSuchWords(text: String) async throws {
+    let list = TodoList(container)
+    #expect(try await AddTodoTool(list: list).run(["text": .string(text), "day": ""]) == "Added.")
+    #expect(list.todos.map(\.text) == [text])
   }
 
   /// The model once added a task that it was asked to move.
@@ -152,7 +171,7 @@ struct TodoTests {
   }
 
   @Test(arguments: [
-    ("Записала на завтра", nil), ("Записала на сегодня", "Записала на сегодня."), ("Записала", "Записала."),
+    ("Записала на завтра", nil), ("Записала на сегодня", "Записала на сегодня: x."), ("Записала", "Записала: x."),
   ])
   func neverConfirmsAnotherDay(words: String, said: String?) {
     let day = Date.now.formatted(.iso8601.year().month().day().dateSeparator(.dash))
@@ -161,6 +180,15 @@ struct TodoTests {
     let tool = AddTodoTool(list: TodoList(container)) { AlertText.date(utc) ?? .now }
 
     #expect(tool.confirmation(of: input, result: "Added.") == said)
+  }
+
+  @Test func saysTheCorrectedTask() {
+    let tool = ChangeTodoTool(list: TodoList(container))
+    let input: JSONValue = ["task": "вызвать", "new_text": "Выгулять собаку", "day": "", "confirmation": "Исправила"]
+    #expect(tool.confirmation(of: input, result: "Changed.") == "Исправила: Выгулять собаку.")
+
+    let moved: JSONValue = ["task": "собака", "new_text": "", "day": "later", "confirmation": "Перенесла"]
+    #expect(tool.confirmation(of: moved, result: "Changed.") == "Перенесла.")
   }
 
   @Test func changesCompletesAndDeletes() async throws {

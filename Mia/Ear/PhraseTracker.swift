@@ -21,6 +21,8 @@ nonisolated struct PhraseTracker: Sendable {
   struct Timing: Equatable, Sendable {
     /// Silence that ends a phrase.
     var pause = 1.1
+    /// The same when the phrase cannot be all: "create a task for today".
+    var openPause = 2.5
     /// How long Mia waits for the first word.
     var patience = 8.0
   }
@@ -89,7 +91,9 @@ nonisolated struct PhraseTracker: Sendable {
     guard mode == .listening else { return nil }
 
     if SpokenText.hasWords(lastText) {
-      return now - lastChange >= timing.pause ? .phrase(lastText) : nil
+      let pause = OpenRequest.isOpen(lastText) ? max(timing.pause, timing.openPause) : timing.pause
+
+      return now - lastChange >= pause ? .phrase(lastText) : nil
     }
 
     return now - lastChange >= timing.patience ? .silence : nil

@@ -1,7 +1,7 @@
 import AVFAudio
 import AlarmKit
-import EventKit
 import Foundation
+import UserNotifications
 
 /// Knows where each permission stands and can show its system question.
 protocol PermissionGate: AnyObject {
@@ -14,8 +14,10 @@ protocol PermissionGate: AnyObject {
 
 final class SystemPermissionGate: PermissionGate {
   private let defaults: UserDefaults
-  /// iOS does not tell whether the local network was asked for, so the app remembers it.
+  /// iOS does not tell whether the local network was asked for, and about notifications not at once. So the app
+  /// remembers it.
   private static let networkKey = "hasAskedForLocalNetwork"
+  private static let notificationsKey = "hasAskedForNotifications"
 
   init(defaults: UserDefaults) { self.defaults = defaults }
 
@@ -25,7 +27,7 @@ final class SystemPermissionGate: PermissionGate {
     case .localNetwork: defaults.bool(forKey: Self.networkKey)
     case .location: LocationQuestion.status != .notAsked
     case .alarms: AlarmManager.shared.authorizationState != .notDetermined
-    case .reminders: EKEventStore.authorizationStatus(for: .reminder) != .notDetermined
+    case .notifications: defaults.bool(forKey: Self.notificationsKey)
     }
   }
 
@@ -37,8 +39,10 @@ final class SystemPermissionGate: PermissionGate {
     case .localNetwork: return await LocalNetworkCheck.run()
     case .location: return LocationQuestion.status
     case .alarms: return AlarmManager.shared.authorizationState == .authorized ? .granted : .turnedOff
-    case .reminders:
-      return EKEventStore.authorizationStatus(for: .reminder) == .fullAccess ? .granted : .turnedOff
+    case .notifications:
+      let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+
+      return status == .authorized ? .granted : status == .notDetermined ? .notAsked : .turnedOff
     }
   }
 
@@ -48,7 +52,9 @@ final class SystemPermissionGate: PermissionGate {
     case .localNetwork: defaults.set(true, forKey: Self.networkKey)
     case .location: await LocationQuestion().ask()
     case .alarms: _ = try? await AlarmManager.shared.requestAuthorization()
-    case .reminders: _ = try? await EKEventStore().requestFullAccessToReminders()
+    case .notifications:
+      _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+      defaults.set(true, forKey: Self.notificationsKey)
     }
 
     return await status(of: permission)

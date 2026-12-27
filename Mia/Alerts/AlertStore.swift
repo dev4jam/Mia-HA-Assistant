@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 
 /// Keeps timers and reminders over restarts and tells when one is due.
 @Observable
@@ -10,18 +11,21 @@ final class AlertStore {
   private(set) var alerts: [Alert] = []
   /// Ringing right now.
   private(set) var due: [Alert] = []
+  /// Reminders whose time has come. They stay until the user ticks them off.
+  private(set) var past: [Alert] = []
 
-  @ObservationIgnored private let defaults: UserDefaults
-  @ObservationIgnored private let alarms: any SystemAlarms
-  @ObservationIgnored private let reminders: any ReminderBook
+  /// Reminders still to come.
+  var reminders: [Alert] { alerts.filter { !$0.isTimer } }
+
+  @ObservationIgnored private let book: AlertBook
+  @ObservationIgnored private let phone: any PhoneAlerts
   @ObservationIgnored private let now: () -> Date
   @ObservationIgnored private var isAudible: () -> Bool = { false }
   @ObservationIgnored private var onDue: () -> Void = {}
   @ObservationIgnored private var waiting: Task<Void, Never>?
   @ObservationIgnored private var ended: [(alert: Alert, date: Date)] = []
 
-  private static let key = "alerts"
-  /// The alarm of the phone is taken back this long before the time, when the app is going to ring itself.
+  /// The call of the phone is taken back this long before the time, when the app is going to ring itself.
   private static let headStart: TimeInterval = 1
   /// Something that ended while the app was closed is not said later than this.
   private static let lateness: TimeInterval = 60
@@ -31,20 +35,20 @@ final class AlertStore {
   // MARK: - Initialization
 
   init(
-    defaults: UserDefaults, alarms: any SystemAlarms = PhoneAlarms(), reminders: any ReminderBook = AppleReminders(),
-    now: @escaping () -> Date = { .now }
+    _ container: ModelContainer, phone: any PhoneAlerts, now: @escaping () -> Date = { .now }
   ) {
-    self.defaults = defaults
-    self.alarms = alarms
-    self.reminders = reminders
+    book = AlertBook(container)
+    self.phone = phone
     self.now = now
-    alerts = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([Alert].self, from: $0) } ?? []
-    alerts.removeAll { now().timeIntervalSince($0.date) > Self.lateness }
+    let saved = book.load().sorted { $0.date < $1.date }
+    let isOver = { (alert: Alert) in now().timeIntervalSince(alert.date) > Self.lateness }
+    alerts = saved.filter { !isOver($0) }
+    past = saved.filter { isOver($0) && !$0.isTimer }
   }
 
   // MARK: - Interface
 
-  /// `isAudible` tells whether the app can ring itself right now. Otherwise the alarm of the phone does it.
+  /// `isAudible` tells whether the app can ring itself right now. Otherwise the phone does it.
   func start(isAudible: @escaping () -> Bool, onDue: @escaping () -> Void) {
     self.isAudible = isAudible
     self.onDue = onDue
@@ -56,39 +60,53 @@ final class AlertStore {
     let alert = Alert(
       id: UUID(), number: freeNumber, kind: .timer(length: length), text: text, date: end(in: length))
     insert(alert)
-    await alarms.set(alert)
+    await phone.set(alert)
 
     return alert
   }
 
-  /// The entry in Apple's Reminders reaches all devices of the user. Without the permission the alarm of the phone
-  /// stands in for it.
+  /// The same one twice is never wanted.
   @discardableResult
   func addReminder(_ text: String, at date: Date) async -> Alert {
-    var alert = Alert(id: UUID(), number: freeNumber, kind: .reminder, text: text, date: date)
-    // Held before the wait, so that two at once do not get the same number.
+    if let known = reminders.first(where: { $0.text == text && $0.date == date }) { return known }
+
+    let alert = Alert(id: UUID(), number: freeNumber, kind: .reminder, text: text, date: date)
     insert(alert)
-    alert.entry = await reminders.add(text, at: date)
-
-    guard let index = alerts.firstIndex(where: { $0.id == alert.id }) else { return alert }
-
-    alerts[index].entry = alert.entry
-    save()
-
-    if alert.entry == nil { await alarms.set(alert) }
+    await phone.set(alert)
 
     return alert
+  }
+
+  /// A new text or time, also for one whose time has come: then it waits again.
+  func change(_ id: UUID, text: String, date: Date) async {
+    guard (alerts + past).contains(where: { $0.id == id && !$0.isTimer }) else { return }
+
+    phone.remove(id)
+    alerts.removeAll { $0.id == id }
+    past.removeAll { $0.id == id }
+    let alert = Alert(id: id, number: freeNumber, kind: .reminder, text: text, date: date)
+    insert(alert)
+    await phone.set(alert)
+  }
+
+  /// Takes a reminder off the list, before or after its time.
+  func remove(_ id: UUID) {
+    phone.remove(id)
+    alerts.removeAll { $0.id == id }
+    past.removeAll { $0.id == id }
+    save()
+    schedule()
   }
 
   /// Gives a running timer another remaining time.
   func change(_ number: Int, left: TimeInterval) async -> Alert? {
     guard let index = alerts.firstIndex(where: { $0.number == number && $0.isTimer }) else { return nil }
 
-    alarms.remove(alerts[index].id)
+    phone.remove(alerts[index].id)
     var alert = alerts.remove(at: index)
     alert.date = end(in: left)
     insert(alert)
-    await alarms.set(alert)
+    await phone.set(alert)
 
     return alert
   }
@@ -96,11 +114,7 @@ final class AlertStore {
   func cancel(_ numbers: [Int]) -> [Alert] {
     let cancelled = alerts.filter { numbers.contains($0.number) }
 
-    for alert in cancelled {
-      alarms.remove(alert.id)
-
-      if let entry = alert.entry { reminders.remove(entry) }
-    }
+    for alert in cancelled { phone.remove(alert.id) }
 
     alerts.removeAll { numbers.contains($0.number) }
     save()
@@ -138,7 +152,7 @@ final class AlertStore {
     schedule()
   }
 
-  private func save() { defaults.set(try? JSONEncoder().encode(alerts), forKey: Self.key) }
+  private func save() { book.save(alerts + past) }
 
   /// Sleeps until the next one. The sleep ends late when the app was in the background, so the time is read again.
   private func schedule() {
@@ -149,19 +163,14 @@ final class AlertStore {
     waiting = Task { [weak self] in
       guard let self, await sleep(until: next.date.addingTimeInterval(-Self.headStart)) else { return }
 
-      let rings = isAudible() || !isLeftToThePhone(next.id)
+      let rings = isAudible() || !phone.isAllowed(for: next)
 
-      if rings { alarms.remove(next.id) }
+      if rings { phone.remove(next.id) }
 
       guard await sleep(until: next.date) else { return }
 
       ring(rings)
     }
-  }
-
-  /// Whether something outside the app calls: the alarm of the phone or Apple's Reminders.
-  private func isLeftToThePhone(_ id: UUID) -> Bool {
-    alarms.isAllowed || alerts.contains { $0.id == id && $0.entry != nil }
   }
 
   private func sleep(until date: Date) async -> Bool {
@@ -178,13 +187,17 @@ final class AlertStore {
     let time = now()
     let over = alerts.filter { $0.date <= time }
     alerts.removeAll { $0.date <= time }
+    past += over.filter { !$0.isTimer }
     save()
 
     let fresh = isLoud ? over.filter { time.timeIntervalSince($0.date) <= Self.lateness } : []
     ended += over.filter { alert in !fresh.contains { $0.id == alert.id } }.map { ($0, time) }
 
     if !fresh.isEmpty {
-      for alert in fresh { alarms.remove(alert.id) }
+      for alert in fresh {
+        phone.remove(alert.id)
+        phone.show(alert)
+      }
 
       due += fresh
       onDue()

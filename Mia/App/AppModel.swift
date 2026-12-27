@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 import UIKit
 
 /// Creates the app's parts once and hands them to the views.
@@ -19,9 +20,14 @@ final class AppModel {
   let location: LocationStore
   let quotes: QuoteService
   let alerts: AlertStore
-  let tasks: TaskList
+  let todos: TodoList
   let ear: Ear
   let talk: Talk
+  /// A notification about a reminder was tapped.
+  var wantsReminders = false
+  @ObservationIgnored let sound: SoundEngine
+  @ObservationIgnored private let notifier: Notifier
+  @ObservationIgnored private let presence: Presence
   @ObservationIgnored private let runLog = RunLog()
   private let tools = ToolRunner()
   /// OpenAI did not confirm the last sign-out. Shown once on the sign-in screen.
@@ -35,6 +41,7 @@ final class AppModel {
     voiceFolder: URL = VoiceStore.defaultFolder,
     models: [Model] = [],
     messages: [ChatMessage] = [],
+    container: ModelContainer = Database.open(),
     gate: (any PermissionGate)? = nil
   ) {
     permissions = PermissionsModel(gate: gate ?? SystemPermissionGate(defaults: defaults), defaults: defaults)
@@ -45,21 +52,25 @@ final class AppModel {
     library = ModelLibrary(client: client, models: models)
     self.persona = persona
     voices = VoiceStore(folder: voiceFolder, downloader: VoiceDownloader(session: session))
-    speaker = Speaker(voices: voices, settings: settings)
+    let sound = SoundEngine()
+    self.sound = sound
+    speaker = Speaker(voices: voices, settings: settings, sound: sound)
+    notifier = Notifier()
+    presence = Presence(notifier)
     let home = HomeAssistant(store: store, defaults: defaults, session: session)
     self.home = home
     let location = LocationStore(defaults: defaults)
     self.location = location
     weather = WeatherService(defaults: defaults, session: session, location: location.current) { home.connection }
     quotes = QuoteService(session: session)
-    let alerts = AlertStore(defaults: defaults)
+    let alerts = AlertStore(container, phone: SystemAlerts(notifier))
     self.alerts = alerts
-    tasks = TaskList(store: store, defaults: defaults, session: session)
+    todos = TodoList(container)
     let conversation = Conversation(
       client: client, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
       alerts: alerts.text, messages: messages)
     self.conversation = conversation
-    let ear = Ear { [settings] in settings.microphone }
+    let ear = Ear(sound)
     self.ear = ear
     let answerer = Answerer(conversation: conversation, speaker: speaker, library: library, settings: settings)
     talk = Talk(
@@ -82,6 +93,17 @@ final class AppModel {
       }
     }
     tools.use { [weak self] in self?.toolGroups ?? [] }
+    sound.onReturn = talk.retry
+  }
+
+  /// What reaches out of the app: notifications and the Live Activity. Called once, before the first screen.
+  func launch() {
+    notifier.onTap = { [weak self] kind in
+      // A bell that still rings is ended on the main screen.
+      if kind == .reminder, self?.talk.phase != .ringing { self?.wantsReminders = true }
+    }
+    notifier.start()
+    presence.start { [weak self] in self?.picture ?? Presence.Picture() }
   }
 
   func signOut() async {
@@ -97,6 +119,14 @@ final class AppModel {
   /// Words the recognition should expect.
   var hints: [String] { Hints.all(settings.language, devices: home.devices) }
 
+  /// The app is in front again.
+  func appear() {
+    sound.share()
+    talk.retry()
+    presence.appear()
+    Task { await notifier.refresh() }
+  }
+
   /// The phone stays awake while Mia listens.
   func setTalking(_ isOn: Bool) {
     UIApplication.shared.isIdleTimerDisabled = isOn
@@ -107,11 +137,11 @@ final class AppModel {
       location.refresh()
       Task {
         await home.refresh()
-        await tasks.refresh()
         await speaker.prepare()
       }
     } else {
       talk.stop()
+      sound.close()
       runLog.stop(talk)
     }
   }
@@ -134,19 +164,6 @@ final class AppModel {
     }
   #endif
 
-  #if DEBUG
-    /// The same for the to-do list.
-    func connectTasksFromEnvironment() async {
-      let values = ProcessInfo.processInfo.environment
-
-      guard !tasks.isSet, let repository = values["MIA_TASKS_REPO"], let path = values["MIA_TASKS_PATH"],
-        let token = values["MIA_TASKS_TOKEN"], !token.isEmpty
-      else { return }
-
-      await tasks.connect(repository: repository, path: path, token: token)
-    }
-  #endif
-
   // MARK: - Tools
 
   static let assistantSummary = """
@@ -160,20 +177,13 @@ final class AppModel {
       ToolGroup(
         name: "assistant", summary: Self.assistantSummary,
         tools: [
-          ExpertTool(), WeatherTool(service: weather), QuoteTool(service: quotes), SetTimerTool(store: alerts),
+          ExpertTool(), WeatherTool(service: weather), QuoteTool(service: quotes), ReadAlertsTool(store: alerts),
+          SetTimerTool(store: alerts),
           ChangeTimerTool(store: alerts), SetReminderTool(store: alerts), CancelAlertTool(store: alerts),
-          RememberTool(persona: persona), ForgetTool(persona: persona),
-        ] + taskTools),
-    ]
-  }
-
-  /// Only when the list is connected, so that Mia does not promise what she cannot do.
-  private var taskTools: [any MiaTool] {
-    guard tasks.isSet else { return [] }
-
-    return [
-      ReadTasksTool(list: tasks), AddTaskTool(list: tasks, categories: tasks.categories),
-      CompleteTaskTool(list: tasks),
+          ReadTodosTool(list: todos), AddTodoTool(list: todos), ChangeTodoTool(list: todos),
+          CompleteTodoTool(list: todos), DeleteTodoTool(list: todos), RememberTool(persona: persona),
+          ForgetTool(persona: persona),
+        ]),
     ]
   }
 

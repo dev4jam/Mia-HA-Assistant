@@ -16,7 +16,7 @@ final class Ear: Listening {
 
   private(set) var level: Float = 0
 
-  @ObservationIgnored private let setup: () -> MicrophoneSetup
+  @ObservationIgnored private let sound: SoundEngine
   @ObservationIgnored private var lastSound = ContinuousClock.now
   @ObservationIgnored private var running: Task<Void, Never>?
 
@@ -25,7 +25,7 @@ final class Ear: Listening {
 
   // MARK: - Initialization
 
-  init(setup: @escaping () -> MicrophoneSetup = { .speakerphone }) { self.setup = setup }
+  init(_ sound: SoundEngine) { self.sound = sound }
 
   // MARK: - Interface
 
@@ -52,15 +52,18 @@ final class Ear: Listening {
 
   // MARK: - Private
 
-  private func run(_ language: ConversationLanguage, _ hints: [String], onHeard: @escaping @MainActor @Sendable (Heard) -> Void)
+  private func run(
+    _ language: ConversationLanguage, _ hints: [String], onHeard: @escaping @MainActor @Sendable (Heard) -> Void
+  )
     async throws
   {
     guard await AVAudioApplication.requestRecordPermission() else { throw EarError.noMicrophone }
 
-    let microphone = Microphone(setup())
-    let sounds = try microphone.start()
+    // Mia may have been switched off while the phone was asking.
+    try Task.checkCancellation()
+    let sounds = try sound.listen()
     defer {
-      microphone.stop()
+      sound.endListening()
       level = 0
     }
     let recognizer = try await Recognizer(language: language, hints: hints)
@@ -83,6 +86,8 @@ final class Ear: Listening {
       }
     } catch {
       await recognizer.cancel()
+
+      if error as? EarError == .noSound { sound.close() }
 
       throw error
     }

@@ -15,17 +15,25 @@ Last update: 27.12.2026.
 | 5. Voice screen, setup, English | Built, with the new look. Setup was walked through on the phone |
 | 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The nearest place by location was checked on the simulator |
 | Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |
-| Prices, timers, reminders, tasks | Built. Prices, timers and the choice of the right tool were checked on the phone with typed questions. Not checked: the bell aloud, the alarm of the phone, Apple's Reminders, a real list on GitHub |
+| Prices, timers, reminders, to-do list | Built. Tasks and reminders are local (SwiftData) since the evening of 27.12.2026; the list on GitHub and Apple's Reminders are gone. Typed questions on the phone chose the right tools. Not checked: the bell aloud, the alarm of the phone, a tap on a reminder on the phone |
+| Background | Built, measured on the phone with Settings in front. Not checked: hours in the background, a real phone call, the locked screen |
 | Theme by daylight | Built, checked on the simulator |
 | iPad and iPhone Duo | Built, checked on the simulator only: every screen, both directions, half folded |
-| Several microphones | Four setups work on the phone. Mia listens with the processing of a call (`speakerphone`) since 27.12.2026, to be tried by voice from across the room. Settings, Microphone test switches to another one |
+| Sound | One engine for microphone and voice, in the mode of a loudspeaker call. The owner compared seven ways by ear and chose this one. The other microphone setups and the microphone test are gone. To be tried by voice from across the room |
 | English and Russian UI | Built, the screens were looked at in Russian on the simulator |
-| Sound after the trigger | Built. The recording runs on while it plays, measured without sound with all four setups. Not yet judged by ear |
+| Sound after the trigger | Built. The recording runs on while it plays, measured without sound. Not yet judged by ear |
 | Sliders for the manner | Built: sarcasm, warmth, length of answers. The answers were compared with `-lab manner` |
 | 7. 24-hour run | The log is ready, the run has not started |
 
+## Next
+
+1. Interrupting by voice while she speaks: experiment 1 under "Full duplex" in `IDEAS.md`. The single engine it needs is there now.
+2. Smart Turn, the end of a sentence: experiment 2. Needs a download of 17 MB, ask the owner first.
+3. Claude as a second provider, if the owner wants it. It needs an API key of the Claude Console, a Claude plan cannot be used from another app.
+
 ## What is left to check by hand
 
+0. Loudness and the volume buttons, a phone call while she listens, an hour with another app open, a reminder that comes while the phone is locked.
 1. English: recognition, "Hey Mia", answers, one-word confirmations.
 2. «Эй, Мия» from across the room (5 m, normal voice), then with the TV on. Count false triggers.
 3. Opening and closing the garage by voice.
@@ -37,14 +45,17 @@ Last update: 27.12.2026.
 
 | What | Result |
 |---|---|
-| Voice Full | loads in 2.0 s, 583 MB of memory, first sound after 0.10 s in long and 0.20-0.24 s in short phrases |
-| Voice Mini | loads in 0.18 s, 298 MB, first sound after 0.03-0.07 s |
+| Voice Full, processor | 0.30 s of work for a second of speech, first sound after about 0.37 s, 603 MB. Used always |
+| Voice Full, graphics chip | 0.21 s, about 0.26 s, 754 MB. Not allowed in the background |
+| Voice Mini | processor 0.09 s, first sound after 0.12 s; graphics chip 0.05 s and 0.06 s |
 | Download of Full | 95 s |
 | 200 short phrases, Full | 181 results read, 5 repeats, no extra speech |
 | 200 short phrases, Mini | 101 results read, no repeats |
 | Fast model | first words 1.1-1.3 s, whole answer 1.4-1.8 s |
 | Fast model with a tool | first words 2.8-4.0 s |
 | Handover to the expert | 3.6 s and 4.6 s, two tries |
+| Loudness of the same quiet tone, heard by the microphone | two engines 0.0063 (before), one engine 0.025: about four times as loud |
+| In the background | microphone, network, the voice, the trigger, an answer in 2.4 s, a timer, notifications and a new start of the microphone all work; 160 MB waiting, up to 340 MB speaking |
 | Bureau of Meteorology | 630 places in 7.1 s, a report in 1.9 s |
 
 Quiet speech, generated voice with echo and noise, six commands per level:
@@ -72,8 +83,11 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 - The recognizer is trained for the trigger on the phone (`TriggerTraining`, about 1 s per language), and its other readings are searched too.
 - Two recognizers at once stop each other.
 - While a bell rings Mia listens in one unbroken session. Before, she listened only between two bells and missed "stop". Measured on the phone with a generated voice while the bell was running: silent 1.6 s after the test began to say "Стоп", which includes making the word.
-- Microphones of the iPhone 16 Pro Max (`MicrophoneSetup`): bottom, 1 channel; front with cardioid pattern, 1 channel; front stereo, 2 channels; voice processing as in a call, first channel used. Apple does not say which microphones voice processing uses.
-- **Microphone test** in Settings (debug builds) records the owner 4 times with each setup into `Documents/mics`. `-lab mics` then measures loudness, noise and whether the trigger is found. The recordings are private and never go into the repository.
+- **Loudness.** While the processing of a call runs, the phone turns down every other engine, also in the same app. That is why Mia was hardly heard. One engine for both is not turned down. The phone keeps separate volumes for calls and for media, the buttons change the one of the running mode.
+- Voice processing stops the engine right after its start. It has to be started again on `AVAudioEngineConfigurationChange`.
+- A recording that mixes with other apps cannot be started in the background. There it starts without mixing, and mixing is added when the app is in front again.
+- A `ModelContext` does not keep its container alive. Without the container in hand the app crashes at the first change.
+- The model writes the words to say together with the call, and sometimes they name another day than the call does. `AlertTools.text` then drops them, and the model answers from the result.
 - iPhone Duo: the outer screen has 84 points of safe area on one side only, with the camera in its corner. The fold is a `.division` region that is active only while the phone is half open.
 - `preferredColorScheme` cannot go back to the theme of the phone in an open sheet, so the theme is set on the window.
 - The app icon is empty. The sign-in button is text only, no official logo file was found.
@@ -82,7 +96,7 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 ## Phone
 
 - `./device.sh` builds, installs and starts the app. The phone must be unlocked. With `MIA_HOME_URL` and `MIA_HOME_TOKEN` in `.env` it also connects the home and keeps trying until it works.
-- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `mics`, `cue` (the microphone while the sound after the trigger plays), `manner` (the same questions with other positions of the sliders), `bell` (a quiet timer that the phone stops by itself), `voice`, `ear`, `weather`, `nearest`, `permissions`, `far` (the trigger in quiet speech), `abilities` (questions from `Documents/abilities.txt`: prices are real, nothing else is changed), `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
+- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `background` (open another app a few seconds after the start), `cue` (the microphone while the sound after the trigger plays), `manner` (the same questions with other positions of the sliders), `bell` (a quiet timer that the phone stops by itself), `voice`, `ear`, `weather`, `nearest`, `permissions`, `far` (the trigger in quiet speech), `abilities` (questions from `Documents/abilities.txt`: prices are real, the lists are made up for the test), `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
 - `tools/screens/run.sh` takes screenshots on a simulator in every pose, also of a half folded iPhone Duo, and presses the buttons on its outer screen. Simulators have no usable sound, so the voice screen says that the microphone is silent.
 - `-lab network` tries the addresses in `LAB_HOSTS` and shows the networks of the phone. Use it when the home does not connect.
 - `-lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.

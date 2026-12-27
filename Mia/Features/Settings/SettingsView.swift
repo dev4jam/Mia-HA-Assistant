@@ -3,7 +3,7 @@ import MiaUI
 import SwiftUI
 
 struct SettingsView: View {
-  enum Route: Hashable { case assistant, voices, home, weather, tasks, microphoneTest }
+  enum Route: Hashable { case assistant, voices, home, weather }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -29,8 +29,6 @@ struct SettingsView: View {
             SoftLinkLabel(Strings.Weather.title, symbol: "cloud.sun", value: model.weather.place?.name)
           }
 
-          NavigationLink(value: Route.tasks) { SoftLinkLabel(Strings.Tasks.title, symbol: "checklist") }
-
           Toggle(Strings.Talk.captions, isOn: $settings.showsCaptions)
         }
 
@@ -40,11 +38,14 @@ struct SettingsView: View {
 
         ForEach(ModelRole.allCases) { ModelSection(role: $0) }
 
-        SoftSection(footer: model.library.error?.message) {
-          Button(Strings.Settings.reload) {
-            Task { await model.library.load() }
+        // They load by themselves at the start. Only a failure needs a hand.
+        if let error = model.library.error {
+          SoftSection(footer: error.message) {
+            Button(Strings.Settings.reload) {
+              Task { await model.library.load() }
+            }
+            .disabled(model.library.isLoading)
           }
-          .disabled(model.library.isLoading)
         }
 
         SoftSection(footer: Strings.Settings.webSearchFooter) {
@@ -52,12 +53,6 @@ struct SettingsView: View {
         }
 
         AccountSection()
-
-        #if DEBUG
-          SoftSection {
-            NavigationLink(value: Route.microphoneTest) { SoftLinkLabel(MicrophoneTestView.title, symbol: "waveform") }
-          }
-        #endif
 
         SoftSection(Strings.Settings.requests) {
           if model.log.entries.isEmpty {
@@ -74,13 +69,6 @@ struct SettingsView: View {
         case .voices: VoicesView()
         case .home: HomeView()
         case .weather: WeatherView()
-        case .tasks: TasksView()
-        case .microphoneTest:
-          #if DEBUG
-            MicrophoneTestView()
-          #else
-            EmptyView()
-          #endif
         }
       }
       .navigationDestination(for: PersonaFile.self) { PersonaEditor(file: $0, text: model.persona.text($0)) }
@@ -106,8 +94,6 @@ struct SettingsView: View {
       if sample == "home" { path.append(Route.home) }
 
       if sample == "weather" { path.append(Route.weather) }
-
-      if sample == "tasks" { path.append(Route.tasks) }
 
       if sample == "soul" { path.append(PersonaFile.soul) }
     #endif

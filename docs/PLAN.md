@@ -46,17 +46,18 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
 
 ## 4. Screens
 
-0. **Permissions** (first launch, before the sign-in): microphone, local network, location, alarms, reminders, one system question per tap on Continue. Nothing is required. A refused one shows a way to the Settings app. The screen comes back until it is left with Continue, and when a permission was never asked for.
+0. **Permissions** (first launch, before the sign-in): microphone, local network, location, alarms, notifications, one system question per tap on Continue. Nothing is required. A refused one shows a way to the Settings app. The screen comes back until it is left with Continue, and when a permission was never asked for.
 1. **Setup** (first launch), one step per page, each with a live check:
    1. Conversation language, the fast and the expert model.
    2. Voice: download and sample.
    3. Home Assistant: address and access token, then "Connected, N tools".
    4. Weather: source and place. Then straight to the voice screen, there is no separate sound check.
-2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), blue marks follow the voice (listening), a blue line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden. Tap to interrupt. Below: typed chat, microphone, settings. The screen goes dark after 90 s of waiting.
+2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), blue marks follow the voice (listening), a blue line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden. Tap to interrupt. Below: typed chat, to-do list, microphone, reminders, settings. The two lists can be read and changed by hand. She does not listen while the chat, a list or the settings are open on the screen. The screen goes dark after 90 s of waiting.
 
    The look is soft light and shadow on one grey surface, light from sunrise to sunset and dark at night, or as the phone is set when that is switched off. The place of the weather is kept free, so nothing moves when the report fades in. Running timers are shown under the words, above the buttons; that place is always kept free too, so the dial never moves. All timers end on a whole second and change together with the dot. While a bell rings, the same place says how to stop it.
 
    One layout serves every screen: iPhone, both screens of an iPhone Duo, also half folded, and iPad in any window, upright or on its side. `TalkPlan` decides by the room alone: one column; the dial beside the words; or, when it is low, with the buttons standing at the side. On the outer screen of a Duo the buttons use the strip beside the camera, and nothing lies on the fold. Colours, fonts and components are two local packages: `Packages/README.md`.
+   **In the background** she goes on listening, with other apps open or the screen locked, until she is muted or the app is closed. A Live Activity shows the state and the next timer; answers and lasting problems also come as notifications. A phone call takes the microphone, afterwards she starts again.
 3. **Settings**: conversation language, account and usage link, models and effort, tools on/off, MCP servers, Mia's character, memory, trigger phrase, log of recent requests with timings.
 
 "Like Claude Duet or ChatGPT voice" is taken as layout and feel. Screenshots of liked screens would make this exact.
@@ -159,7 +160,7 @@ Each stage ends with a build on the iPhone. Riskiest parts first.
 | 6 | Weather, memory, character | «Какая завтра погода?» works; a remembered fact survives a restart |
 | 7 | 24-hour run | No crash, no lost microphone, heat and battery logged |
 
-Later: interrupting by voice, more MCP servers.
+Later: interrupting by voice (next, see `IDEAS.md`), more MCP servers.
 
 ## 8. Risks
 
@@ -177,7 +178,7 @@ Later: interrupting by voice, more MCP servers.
 
 ## 9. Privacy
 
-With the to-do list connected, its open tasks go to OpenAI when they are asked about, and the names of its categories with every request. So do the texts of running timers and coming reminders. Binance and Yahoo see which price is asked for.
+The to-do list, timers and reminders are stored only on the phone. Tasks go to OpenAI when they are asked about or changed by voice, the texts of running timers and coming reminders with every request. Answers may be shown as notifications while the app is not open, also on the locked screen if the phone allows it. Binance and Yahoo see which price is asked for.
 
 Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the home devices with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Tokens never enter the repository or logs.
 

@@ -24,8 +24,10 @@ Update them together with the code they describe.
 - **Voice:** Pokka 1.0, built-in voice `ru-f` for both languages, runs on the phone. No voice cloning.
 - **Home:** Home Assistant through its MCP server, with our own small client.
 - **Prices:** without a key, sources behind the protocol `QuoteSource`: Binance for coins, then Yahoo Finance, which is unofficial and may stop working.
-- **Timers and reminders:** `AlertStore` keeps them. Mia rings herself while she listens, otherwise the alarm of the phone (AlarmKit) does. Reminders also go to Apple's Reminders.
-- **Tasks:** one Markdown file in a GitHub repository of the owner. Every change is a commit; on a conflict the file is read again.
+- **Timers and reminders:** `AlertStore` keeps them in SwiftData. Mia rings herself while she listens. Otherwise a timer is an alarm of the phone (AlarmKit) and a reminder a notification; a tap on it opens the app.
+- **To-do list:** `TodoList`, SwiftData, only on this device. No account, no sync.
+- **Sound:** one engine for the microphone and for everything Mia plays (`SoundEngine`), in the mode of a call. A second engine would be turned down by the phone, see `docs/STATUS.md`.
+- **Background:** the open microphone keeps the app alive (`UIBackgroundModes: audio`). `Presence` then shows a Live Activity with the state and sends the answers as notifications. The voice always runs on the processor, the graphics chip is not allowed there.
 - **Theme:** light from sunrise to sunset, worked out on the phone from its place. A setting, on by default.
 - **Weather:** sources behind the protocol `WeatherProvider`. The Bureau of Meteorology is the default.
 - **Character:** `soul.md`, `identity.md` and `memory.md`, edited in Settings, Assistant. Unchanged files come from the app. The sliders for sarcasm, warmth and length (`Manner`) add a line to the instructions unless they are in the middle.
@@ -35,9 +37,11 @@ Update them together with the code they describe.
 
 | Folder | Role |
 |---|---|
-| `Mia/Alerts` | Timers and reminders: store, tools, alarms of the phone, the bell |
+| `Mia/Alerts` | Timers and reminders: store, tools, alarms and notifications of the phone, the bell |
 | `Mia/Quotes` | Prices of coins, shares and currencies |
-| `Mia/Tasks` | The to-do list on GitHub: file format, access, tools |
+| `Mia/Lists` | The database, the to-do list and its tools, the stored timers and reminders |
+| `Mia/Sound` | The sound engine and the player |
+| `MiaActivity`, `Shared` | The Live Activity, and what the app and it have in common |
 | `Mia/Account` | Sign-in, tokens, Keychain |
 | `Mia/Brain` | Models, requests, streaming, conversation, instructions |
 | `Mia/Permissions` | What the app asks the phone for, and the rules of the first screen |

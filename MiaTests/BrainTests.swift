@@ -209,7 +209,6 @@ struct SettingsTests {
     #expect(!settings.hasSeenPlanNotice)
     #expect(settings.followsDaylight)
     #expect(settings.manner == Manner())
-    #expect(settings.microphone == .speakerphone)
 
     settings.language = .english
     settings.setModel("m", for: .fast)
@@ -217,7 +216,6 @@ struct SettingsTests {
     settings.hasSeenPlanNotice = true
     settings.followsDaylight = false
     settings.manner = Manner(sarcasm: 4, warmth: 1, length: 0)
-    settings.microphone = .front
     let reopened = AppSettings(defaults: emptyDefaults(name))
 
     #expect(reopened.language == .english)
@@ -228,7 +226,6 @@ struct SettingsTests {
     #expect(reopened.hasSeenPlanNotice)
     #expect(!reopened.followsDaylight)
     #expect(reopened.manner == Manner(sarcasm: 4, warmth: 1, length: 0))
-    #expect(reopened.microphone == .front)
   }
 
   @Test(arguments: [[], [1, 2], [0, 5, 1], [-1, 0, 0]])
@@ -270,7 +267,8 @@ struct ConversationTests {
   private func app(_ server: StubProtocol.Server) throws -> AppModel {
     let model = AppModel(
       store: try MemoryStore(registration: .test()), defaults: emptyDefaults(),
-      session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder())
+      session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(),
+      container: Database.open(isStored: false))
     model.settings.speaksTypedAnswers = false
 
     return model

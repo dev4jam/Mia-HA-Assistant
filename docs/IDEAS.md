@@ -45,6 +45,6 @@ An app on an iPhone 16 Pro Max was reported to get about 3.3 GB, or 6 GB with th
 
 **Full duplex from the parts there are.** Order of the experiments:
 
-1. Keep the microphone open while Mia speaks, with the processing of a call taking her own voice out, so that "stop" or a new question interrupts her by voice. Nothing to download. Measure: how often she hears herself at three volumes, how fast she stops, how well «Эй, Мия» is heard from far away. Risk: the processing makes distant speech worse.
+1. Keep the microphone open while Mia speaks, with the processing of a call taking her own voice out, so that "stop" or a new question interrupts her by voice. Nothing to download. **Next to do**: microphone and voice share one engine since 27.12.2026, which this needs. Measure: how often she hears herself at three volumes, how fast she stops, how well «Эй, Мия» is heard from far away. Risk: the processing makes distant speech worse.
 2. [Smart Turn v3.2](https://huggingface.co/aufklarer/Smart-Turn-v3.2-CoreML), 17 MB*, BSD-2*: hears whether a sentence is finished, instead of waiting 1.1 s of silence. Russian: 93% right, but in 9.5% of the cases it cuts in too early. Compare with the plain pause.
 3. [Nemotron 3.5 streaming](https://huggingface.co/aufklarer/Nemotron-3.5-ASR-Streaming-0.6B-CoreML-INT8), 640 MB*, as other ears. Runs on an iPhone in a demo. Only if Apple's recognition stays the weak point; no comparison in Russian was found, and it would run all day.

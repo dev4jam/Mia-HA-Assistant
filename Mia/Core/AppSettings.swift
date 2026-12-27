@@ -22,8 +22,6 @@ final class AppSettings {
   var manner: Manner {
     didSet { defaults.set([manner.sarcasm, manner.warmth, manner.length], forKey: "manner") }
   }
-  /// Which microphones listen. There is a choice only in debug builds.
-  var microphone: MicrophoneSetup { didSet { defaults.set(microphone.rawValue, forKey: "microphone") } }
 
   var usesWebSearch: Bool { didSet { defaults.set(usesWebSearch, forKey: "usesWebSearch") } }
 
@@ -43,7 +41,6 @@ final class AppSettings {
     usesMobileData = defaults.bool(forKey: "usesMobileData")
     speaksTypedAnswers = defaults.object(forKey: "speaksTypedAnswers") as? Bool ?? true
     manner = Self.manner(defaults.array(forKey: "manner") as? [Int] ?? [])
-    microphone = defaults.string(forKey: "microphone").flatMap(MicrophoneSetup.init) ?? .speakerphone
     usesWebSearch = defaults.bool(forKey: "usesWebSearch")
     chosenModels = defaults.dictionary(forKey: "models") as? [String: String] ?? [:]
     efforts = defaults.dictionary(forKey: "efforts") as? [String: String] ?? [:]

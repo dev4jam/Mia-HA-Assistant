@@ -354,7 +354,8 @@ struct QuickCommandTests {
     let server = StubProtocol.Server { _, count in .init(body: count == 1 ? Self.calls(calls) : Self.words) }
     let app = AppModel(
       store: try MemoryStore(registration: .test()), defaults: emptyDefaults(),
-      session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder())
+      session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(),
+      container: Database.open(isStored: false))
     let runner = ToolRunner()
     runner.use { [ToolGroup(name: "home", summary: "", tools: [Lamp()])] }
     let conversation = Conversation(

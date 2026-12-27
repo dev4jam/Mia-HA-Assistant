@@ -26,7 +26,9 @@ targets:
     platform: iOS
     sources:
       - path: Mia
+      - path: Shared
     dependencies:
+      - target: MiaActivity
       - package: MiaTheme
       - package: MiaUI
       - framework: build/MiaVoice.xcframework
@@ -61,14 +63,41 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Mia listens for «Эй, Мия» or "Hey Mia" and recognizes speech on this device.
+        NSMicrophoneUsageDescription: 'Mia listens for «Эй, Мия» or "Hey Mia", also while another app is open. Speech is recognized on this device.'
+        UIBackgroundModes: [audio]
+        NSSupportsLiveActivities: true
         NSLocalNetworkUsageDescription: Mia talks to Home Assistant in your home network.
         NSLocationWhenInUseUsageDescription: Mia finds the weather forecast nearest to you. The coordinates stay on this device.
         NSAlarmKitUsageDescription: Timers ring even when Mia is closed or the device is silent.
-        NSRemindersFullAccessUsageDescription: Mia puts what you ask to be reminded of into your list of reminders.
         NSBonjourServices: [_mia-check._tcp]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+  # The Live Activity: what the lock screen and the Dynamic Island show while Mia listens behind another app.
+  MiaActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: MiaActivity
+      - path: Shared
+    dependencies:
+      - package: MiaTheme
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${MIA_BUNDLE_ID}.activity
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: MiaActivity/Info.plist
+    info:
+      path: MiaActivity/Info.plist
+      properties:
+        CFBundleDisplayName: Mia
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   MiaTests:
     type: bundle.unit-test
     platform: iOS

@@ -51,7 +51,7 @@ struct PermissionsTests {
 
     for _ in 0..<3 { await model.proceed() }
 
-    #expect(gate.requests == [.microphone, .localNetwork, .location, .alarms, .reminders])
+    #expect(gate.requests == [.microphone, .localNetwork, .location, .alarms, .notifications])
     #expect(model.hint == .ready)
     #expect(!model.isPassed)
 
@@ -105,7 +105,8 @@ struct PermissionsTests {
 
   @Test func changeInSettingsIsSeen() async {
     gate.statuses = [
-      .microphone: .turnedOff, .localNetwork: .granted, .location: .granted, .alarms: .granted, .reminders: .granted,
+      .microphone: .turnedOff, .localNetwork: .granted, .location: .granted, .alarms: .granted,
+      .notifications: .granted,
     ]
     let model = await makeModel()
     #expect(model.hint == .turnedOff)

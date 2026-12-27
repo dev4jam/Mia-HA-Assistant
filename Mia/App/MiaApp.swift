@@ -16,8 +16,15 @@ struct MiaApp: App {
 
   private var root: some View { RootView().modifier(DaylightTheme()).environment(model) }
 
-  /// Debug builds accept `-sample permissions|refused|signin|setup|talk|chat|settings|assistant|soul|voices|home|weather|tasks|timers|dials` for screenshots without an account, `-theme system` to follow the device.
   private static func makeModel() -> AppModel {
+    let model = chooseModel()
+    model.launch()
+
+    return model
+  }
+
+  /// Debug builds accept `-sample permissions|refused|signin|setup|talk|chat|settings|assistant|soul|voices|home|weather|tasks|reminders|timers|dials` for screenshots without an account, `-theme system` to follow the device.
+  private static func chooseModel() -> AppModel {
     #if DEBUG
       switch UserDefaults.standard.string(forKey: "sample") {
       case "signin": return .sample(isSignedIn: false)

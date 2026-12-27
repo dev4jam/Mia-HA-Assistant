@@ -19,11 +19,11 @@ nonisolated struct Room: Sendable, CustomTestStringConvertible {
   var parts: TalkPlan.Parts {
     let header: CGFloat = plan.hasCompactHeader ? 70 : 170
     let bar =
-      plan.isBarVertical ? CGSize(width: 68, height: 250) : CGSize(width: min(320, plan.columnWidth), height: 88)
+      plan.isBarVertical ? CGSize(width: 68, height: 264) : CGSize(width: min(360, plan.columnWidth), height: 88)
 
     return plan.parts(
       header: header * plan.factor,
-      bar: plan.isBarVertical ? bar : CGSize(width: min(320 * plan.factor, plan.columnWidth), height: 88 * plan.factor))
+      bar: plan.isBarVertical ? bar : CGSize(width: min(360 * plan.factor, plan.columnWidth), height: 88 * plan.factor))
   }
 
   /// Sizes measured on the simulator.

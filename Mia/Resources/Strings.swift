@@ -203,7 +203,7 @@ nonisolated enum Strings {
 
     static var models: String { String(localized: "settings.models", defaultValue: "Models") }
 
-    static var reload: String { String(localized: "settings.reload", defaultValue: "Reload models") }
+    static var reload: String { String(localized: "settings.reload", defaultValue: "Load the models again") }
 
     static var requests: String { String(localized: "settings.requests", defaultValue: "Recent requests") }
 
@@ -385,12 +385,12 @@ nonisolated enum Strings {
         defaultValue: "So that timers ring when Mia is closed.")
     }
 
-    static var reminders: String { String(localized: "permissions.reminders", defaultValue: "Reminders") }
+    static var notifications: String { String(localized: "permissions.notifications", defaultValue: "Notifications") }
 
-    static var remindersReason: String {
+    static var notificationsReason: String {
       String(
-        localized: "permissions.remindersReason",
-        defaultValue: "To remind you on all your devices.")
+        localized: "permissions.notificationsReason",
+        defaultValue: "For reminders, and for answers while another app is open.")
     }
 
     static var hintAlarms: String {
@@ -399,10 +399,8 @@ nonisolated enum Strings {
         defaultValue: "Next, the device asks about alarms.")
     }
 
-    static var hintReminders: String {
-      String(
-        localized: "permissions.hintReminders",
-        defaultValue: "Next, the device asks about reminders.")
+    static var hintNotifications: String {
+      String(localized: "permissions.hintNotifications", defaultValue: "The device will now ask about notifications.")
     }
 
     static var hintMicrophone: String {
@@ -449,69 +447,184 @@ nonisolated enum Strings {
   }
 
   enum Tasks {
-    static var title: String { String(localized: "tasks.title", defaultValue: "Tasks") }
-
-    static var repository: String { String(localized: "tasks.repository", defaultValue: "Repository") }
-
-    static var repositoryExample: String { String(localized: "tasks.repositoryExample", defaultValue: "owner/notes") }
-
-    static var path: String { String(localized: "tasks.path", defaultValue: "File") }
-
-    static var pathExample: String { String(localized: "tasks.pathExample", defaultValue: "tasks.md") }
-
-    static var token: String { String(localized: "tasks.token", defaultValue: "GitHub token") }
-
-    static var footer: String {
+    static var title: String {
       String(
-        localized: "tasks.footer",
-        defaultValue: """
-          A to-do list in Markdown in a GitHub repository, with headings for today, tomorrow \
-          and later. Use a fine-grained token for this repository only, with read and write access to its contents. It is kept in the Keychain of this device.
-          """)
+        localized: "tasks.title",
+        defaultValue: "Tasks")
     }
 
-    static var needs: String {
+    static var today: String {
       String(
-        localized: "tasks.needs",
-        defaultValue: "Every change is a commit. Open tasks are sent to OpenAI when you ask about them.")
+        localized: "tasks.today",
+        defaultValue: "Today")
     }
 
-    static var badAddress: String {
+    static var tomorrow: String {
       String(
-        localized: "tasks.badAddress",
-        defaultValue: "Enter owner/name, the path of the file and a token.")
+        localized: "tasks.tomorrow",
+        defaultValue: "Tomorrow")
     }
 
-    static var badToken: String {
+    static var later: String {
       String(
-        localized: "tasks.badToken",
-        defaultValue: "GitHub did not accept the token, or it may not write to this repository.")
+        localized: "tasks.later",
+        defaultValue: "Later")
     }
 
-    static var notFound: String {
+    static var done: String {
       String(
-        localized: "tasks.notFound",
-        defaultValue: "There is no such file, or the token may not see the repository.")
+        localized: "tasks.done",
+        defaultValue: "Done today")
     }
 
-    static var noToday: String {
+    static var empty: String {
       String(
-        localized: "tasks.noToday",
-        defaultValue: "The file has no heading for today.")
+        localized: "tasks.empty",
+        defaultValue: "No tasks yet")
     }
 
-    static var unreachable: String {
+    static var emptyMessage: String {
       String(
-        localized: "tasks.unreachable",
-        defaultValue: "GitHub did not answer. Check the internet.")
+        localized: "tasks.emptyMessage",
+        defaultValue: "Say “Hey Mia, buy milk tomorrow” or tap plus.")
     }
 
-    static func open(_ detail: String) -> String {
-      String(localized: "tasks.open", defaultValue: "Connected. Open tasks for today: \(detail)")
+    static var new: String {
+      String(
+        localized: "tasks.new",
+        defaultValue: "New task")
     }
 
-    static func server(_ detail: String) -> String {
-      String(localized: "tasks.server", defaultValue: "GitHub answered with an error: \(detail)")
+    static var edit: String {
+      String(
+        localized: "tasks.edit",
+        defaultValue: "Task")
+    }
+
+    static var text: String {
+      String(
+        localized: "tasks.text",
+        defaultValue: "What has to be done")
+    }
+
+    static var hasDay: String {
+      String(
+        localized: "tasks.hasDay",
+        defaultValue: "On a day")
+    }
+
+    static var day: String {
+      String(
+        localized: "tasks.day",
+        defaultValue: "Day")
+    }
+
+    static var markDone: String {
+      String(
+        localized: "tasks.markDone",
+        defaultValue: "Mark as done")
+    }
+
+    static var markOpen: String {
+      String(
+        localized: "tasks.markOpen",
+        defaultValue: "Mark as open")
+    }
+  }
+
+  enum Reminders {
+    static var title: String {
+      String(
+        localized: "reminders.title",
+        defaultValue: "Reminders")
+    }
+
+    static var one: String {
+      String(
+        localized: "reminders.one",
+        defaultValue: "Reminder")
+    }
+
+    static var timer: String {
+      String(
+        localized: "reminders.timer",
+        defaultValue: "Time is up")
+    }
+
+    static var coming: String {
+      String(
+        localized: "reminders.coming",
+        defaultValue: "Coming up")
+    }
+
+    static var past: String {
+      String(
+        localized: "reminders.past",
+        defaultValue: "Not ticked off")
+    }
+
+    static var empty: String {
+      String(
+        localized: "reminders.empty",
+        defaultValue: "No reminders yet")
+    }
+
+    static var emptyMessage: String {
+      String(
+        localized: "reminders.emptyMessage",
+        defaultValue: "Say “Hey Mia, remind me at six to call the bank” or tap plus.")
+    }
+
+    static var new: String {
+      String(
+        localized: "reminders.new",
+        defaultValue: "New reminder")
+    }
+
+    static var text: String {
+      String(
+        localized: "reminders.text",
+        defaultValue: "What to remind you of")
+    }
+
+    static var time: String {
+      String(
+        localized: "reminders.time",
+        defaultValue: "When")
+    }
+
+    static var tick: String {
+      String(
+        localized: "reminders.tick",
+        defaultValue: "Tick off")
+    }
+  }
+
+  enum Lists {
+    static var save: String {
+      String(
+        localized: "lists.save",
+        defaultValue: "Save")
+    }
+
+    static var delete: String {
+      String(
+        localized: "lists.delete",
+        defaultValue: "Delete")
+    }
+  }
+
+  enum Activity {
+    static var asleep: String {
+      String(
+        localized: "activity.asleep",
+        defaultValue: "Mia is not listening. Tap to wake her.")
+    }
+
+    static var returnHint: String {
+      String(
+        localized: "activity.returnHint",
+        defaultValue: "Tap to open Mia")
     }
   }
 

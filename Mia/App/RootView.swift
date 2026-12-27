@@ -36,10 +36,7 @@ struct RootView: View {
     #if DEBUG
       // Not before the permissions screen: a connection makes the phone ask for the local network.
       .task(id: model.permissions.isPassed) {
-        if model.permissions.isPassed {
-          await model.connectTasksFromEnvironment()
-          await model.connectHomeFromEnvironment()
-        }
+        if model.permissions.isPassed { await model.connectHomeFromEnvironment() }
       }
       .task { await Lab.runIfAsked(model) }
     #endif

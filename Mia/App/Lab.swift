@@ -1,6 +1,8 @@
 #if DEBUG
   import AVFoundation
   import Foundation
+  import UIKit
+  import UserNotifications
 
   /// Measurements on a real phone, started with `-lab voice|ear|weather|home|brain`. Results go to `Documents/lab-*.json`.
   enum Lab {
@@ -14,16 +16,9 @@
       case "network": await network()
       case "microphone": await microphone()
       case "far": await far(model)
-      case "mics": await mics()
-      case "silentmics":
-        // One round without a sound, to check the microphone test itself.
-        model.setTalking(false)
-        model.speaker.player.volume = 0
-        await MicrophoneTest().run(model, rounds: 1)
-        model.speaker.player.volume = 1
-        await mics()
       case "bell": await bell(model)
       case "cue": await cue(model)
+      case "background": await background(model)
       case "manner": await manner(model)
       case "nearest": await nearest(model)
       case "permissions": await permissions()
@@ -209,12 +204,11 @@
       }
     }
 
-    private final class NoAlarms: SystemAlarms, ReminderBook {
-      let isAllowed = false
+    private final class NoAlerts: PhoneAlerts {
+      func isAllowed(for alert: Alert) -> Bool { false }
       func set(_ alert: Alert) async {}
       func remove(_ id: UUID) {}
-      func add(_ text: String, at date: Date) async -> String? { "lab" }
-      func remove(_ id: String) {}
+      func show(_ alert: Alert) {}
     }
 
     private nonisolated final class CallNotes: @unchecked Sendable {
@@ -255,8 +249,8 @@
       func confirmation(of input: JSONValue, result: String) -> String? { tool.confirmation(of: input, result: result) }
     }
 
-    /// Asks the lines of `Documents/abilities.txt`. Prices are real, timers and reminders stay in the lab, tasks and
-    /// the home are only noted.
+    /// Asks the lines of `Documents/abilities.txt`. Prices are real, timers, reminders and tasks stay in the lab,
+    /// the home is only noted.
     private static func abilities(_ model: AppModel) async {
       if model.library.models.isEmpty { await model.library.load() }
 
@@ -264,23 +258,20 @@
       let text = (try? String(contentsOf: .documentsDirectory.appending(path: "abilities.txt"), encoding: .utf8)) ?? ""
       let defaults = UserDefaults(suiteName: "lab-abilities") ?? .standard
       defaults.removePersistentDomain(forName: "lab-abilities")
-      let none = NoAlarms()
-      let alerts = AlertStore(defaults: defaults, alarms: none, reminders: none)
+      let container = Database.open(isStored: false)
+      let alerts = AlertStore(container, phone: NoAlerts())
+      let todos = TodoList(container)
+      todos.add("Купить лампу", on: .now)
+      todos.add("Растяжка", on: .now)
       let notes = CallNotes()
-      let tasks = "today: \n- Дом: купить лампу\n- Спорт: растяжка\ntomorrow: nothing\nlater: nothing"
       let real: [any MiaTool] = [
         ExpertTool(), QuoteTool(service: model.quotes), WeatherTool(service: model.weather),
-        SetTimerTool(store: alerts),
+        ReadAlertsTool(store: alerts), SetTimerTool(store: alerts),
         ChangeTimerTool(store: alerts), SetReminderTool(store: alerts), CancelAlertTool(store: alerts),
+        ReadTodosTool(list: todos), AddTodoTool(list: todos), ChangeTodoTool(list: todos),
+        CompleteTodoTool(list: todos), DeleteTodoTool(list: todos),
       ]
-      let assistant: [any MiaTool] =
-        real.map { NotedTool(tool: $0, notes: notes) } + [
-          NotedTool(
-            tool: AddTaskTool(list: model.tasks, categories: ["Дом", "Спорт"]), notes: notes,
-            answer: "Added under Today."),
-          NotedTool(tool: ReadTasksTool(list: model.tasks), notes: notes, answer: tasks),
-          NotedTool(tool: CompleteTaskTool(list: model.tasks), notes: notes, answer: "Done."),
-        ]
+      let assistant: [any MiaTool] = real.map { NotedTool(tool: $0, notes: notes) }
       let home = model.home.tools.map { NotedTool(tool: $0, notes: notes, answer: #"{"response_type":"action_done"}"#) }
       let runner = ToolRunner()
       runner.use {
@@ -302,6 +293,7 @@
           "asked": line, "answer": conversation.messages.last?.text ?? "", "calls": notes.take(),
           "status": conversation.messages.last.map { "\($0.status)" } ?? "",
           "first": log.entries.first?.firstText.map(seconds) ?? -1, "running": alerts.text(),
+          "tasks": TodoText.list(todos),
         ])
         write(["rows": rows], to: "abilities")
       }
@@ -310,115 +302,124 @@
       defaults.removePersistentDomain(forName: "lab-abilities")
     }
 
-    /// What every microphone setup gives in a quiet room, then what was heard in the recordings of the microphone test.
-    private static func mics() async {
-      let session = AVAudioSession.sharedInstance()
-      var setups: [[String: Any]] = []
-
-      for setup in MicrophoneSetup.allCases {
-        let microphone = Microphone(setup)
-
-        guard let sounds = try? microphone.start() else {
-          setups.append(["setup": setup.rawValue, "error": true])
-
-          continue
-        }
-
-        var pieces: [Sound] = []
-
-        for await sound in sounds {
-          pieces.append(sound)
-
-          if pieces.count >= 25 { break }
-        }
-
-        let source = session.inputDataSource
-        setups.append([
-          "setup": setup.rawValue, "channels": pieces.last?.channels.count ?? 0, "rate": pieces.last?.rate ?? 0,
-          "source": source?.dataSourceName ?? "-", "pattern": source?.selectedPolarPattern?.rawValue ?? "-",
-          "noise": loudness(pieces.dropFirst(10).flatMap(\.samples)),
-        ])
-        microphone.stop()
-        write(["setups": setups], to: "mics")
-      }
-
-      let folder = URL.documentsDirectory.appending(path: "mics")
-      let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-      var rows: [[String: Any]] = []
-
-      for file in files.sorted(by: { $0.path < $1.path }) {
-        guard let audio = try? AVAudioFile(forReading: file),
-          let buffer = AVAudioPCMBuffer(
-            pcmFormat: audio.processingFormat, frameCapacity: AVAudioFrameCount(audio.length)),
-          (try? audio.read(into: buffer)) != nil, let data = buffer.floatChannelData
-        else { continue }
-
-        let channels = (0..<Int(audio.processingFormat.channelCount)).map {
-          Array(UnsafeBufferPointer(start: data[$0], count: Int(buffer.frameLength)))
-        }
-        let sound = Sound(channels: channels, rate: audio.processingFormat.sampleRate)
-        let samples = sound.samples
-        let parts = stride(from: 0, to: samples.count, by: 4_800).map {
-          loudness(samples[$0..<min($0 + 4_800, samples.count)])
-        }.sorted()
-        rows.append([
-          "file": file.lastPathComponent, "quiet": parts[parts.count / 10], "loud": parts[parts.count * 9 / 10],
-          "plain": await called(samples, rate: sound.rate, isTrained: false),
-          "trained": await called(samples, rate: sound.rate, isTrained: true),
-        ])
-        write(["setups": setups, "rows": rows], to: "mics")
-      }
-
-      write(["setups": setups, "rows": rows, "finished": true], to: "mics")
-    }
-
-    private static func loudness(_ samples: some Collection<Float>) -> Float {
-      (samples.reduce(0) { $0 + $1 * $1 } / Float(max(1, samples.count))).squareRoot()
-    }
-
-    /// A real timer, very quiet. After some bells the phone says "stop" to itself.
-    /// Whether the microphone goes on while the sound for "I am listening" plays. Nothing is heard of it.
+    /// Whether the microphone goes on while the sound for "I am listening" plays, and how long the first piece takes.
+    /// Nothing is heard of it.
     private static func cue(_ model: AppModel) async {
       model.setTalking(false)
-      model.speaker.player.volume = 0
-      var rows: [[String: Any]] = []
+      let sound = SoundEngine()
+      let player = AudioPlayer(sound)
+      player.volume = 0
+      let clock = ContinuousClock()
+      let start = clock.now
+      var last = start
+      var first = -1.0
+      var longest = 0.0
+      var count = 0
+      var cues = 0
 
-      for setup in MicrophoneSetup.allCases {
-        let microphone = Microphone(setup)
+      guard let sounds = try? sound.listen() else { return write(["error": "no sound"], to: "cue") }
 
-        guard let sounds = try? microphone.start() else { continue }
+      for await _ in sounds {
+        let now = clock.now
 
-        let clock = ContinuousClock()
-        let start = clock.now
-        var last = start
-        var longest = 0.0
-        var count = 0
-        var cues = 0
+        if count == 0 { first = seconds(now - start) }
 
-        for await sound in sounds {
-          let now = clock.now
+        if count > 5 { longest = max(longest, seconds(now - last)) }
 
-          if count > 5 { longest = max(longest, seconds(now - last)) }
+        last = now
+        count += 1
 
-          last = now
-          count += sound.samples.isEmpty ? 0 : 1
-
-          if cues < 3, now - start > .seconds(Double(cues + 1)) {
-            cues += 1
-            model.speaker.cue()
-          }
-
-          if now - start > .seconds(5) { break }
+        if cues < 3, now - start > .seconds(Double(cues + 1)) {
+          cues += 1
+          try? player.start()
+          player.play(Chime.cue())
         }
 
-        microphone.stop()
-        rows.append(["setup": setup.rawValue, "pieces": count, "longest gap": longest, "cues": cues])
-        write(["rows": rows], to: "cue")
+        if now - start > .seconds(5) { break }
       }
 
-      model.speaker.player.volume = 1
-      write(["rows": rows, "finished": true], to: "cue")
+      sound.close()
+      write(
+        ["first piece": first, "pieces": count, "longest gap": longest, "cues": cues, "finished": true], to: "cue")
       model.setTalking(true)
+    }
+
+    /// Waits until the app is in the background and then tries everything Mia needs there. Silent.
+    private static func background(_ model: AppModel) async {
+      model.speaker.player.volume = 0
+      let clock = ContinuousClock()
+      let start = clock.now
+      var rows: [[String: Any]] = []
+      let note = { (step: String, result: String) in
+        rows.append([
+          "step": step, "result": result, "time": seconds(clock.now - start), "phase": "\(model.talk.phase)",
+          "problem": model.talk.problem.map { "\($0)" } ?? "", "memory": RunLog.memory(),
+          "hidden": UIApplication.shared.applicationState == .background,
+        ])
+        write(["rows": rows], to: "background")
+      }
+
+      // The permissions screen may be open, and then nobody has started her.
+      model.setTalking(true)
+      try? await Task.sleep(for: .seconds(3))
+      note("in front", "level \(model.ear.level)")
+
+      while UIApplication.shared.applicationState != .background { try? await Task.sleep(for: .milliseconds(300)) }
+
+      note("hidden", "")
+      try? await Task.sleep(for: .seconds(3))
+      note("after 3 s", "level \(model.ear.level)")
+      let network = try? await AppModel.makeSession().data(from: URL(string: "https://www.apple.com") ?? .homeDirectory)
+      note("network", network == nil ? "failed" : "works")
+
+      if let directory = model.voices.directory(of: model.settings.voice ?? "full") {
+        for graphics in UserDefaults.standard.bool(forKey: "graphics") ? [false, true] : [false] {
+          let voice = PokkaVoice()
+          note("voice opens, graphics \(graphics)", "")
+          try? await voice.open(directory, usesGraphics: graphics)
+          note("voice open", "")
+
+          for text in ["Готово.", "Завтра до двадцати пяти градусов, дождя не будет."] {
+            let stats = try? await voice.speak(text, language: .russian) { _ in }
+            note("voice", stats.map { "first \($0.first), total \($0.total), audio \($0.audio)" } ?? "failed")
+          }
+        }
+      }
+
+      model.conversation.send(
+        "Сколько будет два плюс два?", to: .fast, models: model.library.models, isSpoken: true)
+      await model.conversation.finish()
+      note("answer", model.conversation.messages.last?.text ?? "")
+      await model.alerts.addTimer(3, text: "проверка")
+      try? await Task.sleep(for: .seconds(6))
+      note("timer", "")
+
+      let shown = await UNUserNotificationCenter.current().deliveredNotifications().map(\.request.content)
+      note("notifications", shown.map { "\($0.title): \($0.body)" }.joined(separator: "; "))
+
+      // Two recognizers at once stop each other, so Mia pauses. The engine goes on and keeps the app alive.
+      model.talk.stop()
+
+      if let directory = model.voices.directory(of: model.settings.voice ?? "full") {
+        let voice = PokkaVoice()
+        try? await voice.open(directory)
+        let (audio, continuation) = AsyncStream.makeStream(of: [Float].self)
+        _ = try? await voice.speak("Эй, Мия, какая завтра погода", language: .russian) { continuation.yield($0) }
+        continuation.finish()
+        var samples = [Float](repeating: 0, count: 12_000)
+
+        for await piece in audio { samples += piece }
+
+        note("hears", "\(await called(samples + [Float](repeating: 0, count: 24_000), isTrained: true))")
+      }
+
+      // As after a call: everything is built up anew.
+      model.setTalking(false)
+      model.setTalking(true)
+      try? await Task.sleep(for: .seconds(8))
+      note("started again", "level \(model.ear.level)")
+      model.speaker.player.volume = 1
+      write(["rows": rows, "finished": true], to: "background")
     }
 
     /// The same questions with other positions of the sliders. Uses the plan, changes nothing at home or in Settings.
@@ -483,7 +484,7 @@
         }
 
         if stop == nil, clock.now - start > .seconds(14) {
-          let player = AudioPlayer()
+          let player = AudioPlayer(SoundEngine())
           stop = player
           rows.append(["time": seconds(clock.now - start), "state": "says stop"])
           let voice = PokkaVoice()

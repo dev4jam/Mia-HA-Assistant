@@ -5,9 +5,11 @@ import SwiftUI
 /// The main screen: date, weather, the dial that shows what Mia is doing, and a few words.
 struct TalkView: View {
   enum Page: String, Identifiable {
-    case chat, settings
+    case chat, tasks, reminders, settings
 
     var id: String { rawValue }
+    /// Typing and samples of a voice need quiet. The lists can be filled by voice while they are open.
+    var isQuiet: Bool { self == .chat || self == .settings }
   }
 
   @Environment(AppModel.self) private var model
@@ -21,7 +23,8 @@ struct TalkView: View {
 
   private var timers: [Alert] { model.alerts.alerts.filter(\.isTimer) }
 
-  private var isOn: Bool { scenePhase != .background && page == nil && !isMuted }
+  /// Goes on behind another app and with a locked screen. It has to start while the app still can be seen.
+  private var isOn: Bool { !isMuted && (page?.isQuiet != true || scenePhase != .active) }
 
   var body: some View {
     GeometryReader { area in
@@ -70,11 +73,21 @@ struct TalkView: View {
     .sheet(item: $page) { page in
       switch page {
       case .chat: ChatView()
+      case .tasks: TodosView()
+      case .reminders: RemindersView()
       case .settings: SettingsView()
       }
     }
     .task(id: "\(model.talk.phase) \(isOn) \(timers.isEmpty)") { await dimLater() }
     .onChange(of: isOn, initial: true) { model.setTalking(isOn) }
+    .onChange(of: scenePhase) {
+      if scenePhase == .active { model.appear() }
+    }
+    .onChange(of: model.wantsReminders, initial: true) {
+      if model.wantsReminders { page = .reminders }
+
+      model.wantsReminders = false
+    }
     .onDisappear { model.setTalking(false) }
   }
 
@@ -98,7 +111,9 @@ struct TalkView: View {
     #if DEBUG
       switch UserDefaults.standard.string(forKey: "sample") {
       case "chat": .chat
-      case "settings", "assistant", "soul", "voices", "home", "weather", "tasks": .settings
+      case "tasks": .tasks
+      case "reminders": .reminders
+      case "settings", "assistant", "soul", "voices", "home", "weather": .settings
       default: nil
       }
     #else
@@ -241,14 +256,7 @@ struct TalkDial: View {
   private var state: String {
     let texts = Strings.Speech(model.settings.language)
 
-    return switch model.mood {
-    case .off: isMuted ? texts.muted : texts.off
-    case .waiting: texts.ready
-    case .listening: texts.listening
-    case .thinking: texts.thinking
-    case .speaking: texts.speaking
-    case .ringing: texts.ringing
-    }
+    return isMuted && model.mood == .off ? texts.muted : model.mood.text(texts)
   }
 
   var body: some View {
@@ -396,27 +404,38 @@ struct TalkBar: View {
   let isVertical: Bool
 
   var body: some View {
-    let layout = isVertical ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+    let layout = isVertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
 
     layout {
-      Button(Strings.Talk.chat, systemImage: "keyboard") { page = .chat }
-        .buttonStyle(SoftIconButtonStyle(size: 52 * factor))
+      button(Strings.Talk.chat, "keyboard", .chat)
 
-      Spacer()
+      Spacer(minLength: Spacing.xs)
+
+      button(Strings.Tasks.title, "checklist", .tasks)
+
+      Spacer(minLength: Spacing.xs)
 
       Button(isMuted ? Strings.Talk.unmute : Strings.Talk.mute, systemImage: isMuted ? "mic.slash.fill" : "mic.fill") {
         isMuted.toggle()
       }
-      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: (isVertical ? 56 : 64) * factor))
+      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: (isVertical ? 54 : 64) * factor))
 
-      Spacer()
+      Spacer(minLength: Spacing.xs)
 
-      Button(Strings.Chat.settings, systemImage: "gearshape") { page = .settings }
-        .buttonStyle(SoftIconButtonStyle(size: 52 * factor))
+      button(Strings.Reminders.title, "bell", .reminders)
+
+      Spacer(minLength: Spacing.xs)
+
+      button(Strings.Chat.settings, "gearshape", .settings)
     }
     .padding(isVertical ? Spacing.sm : Spacing.md * factor)
     .raised(in: .capsule)
-    .frame(maxWidth: isVertical ? nil : 320 * factor, maxHeight: isVertical ? 250 : nil)
+    .frame(maxWidth: isVertical ? nil : 360 * factor, maxHeight: isVertical ? 264 : nil)
+  }
+
+  private func button(_ title: String, _ symbol: String, _ target: TalkView.Page) -> some View {
+    Button(title, systemImage: symbol) { page = target }
+      .buttonStyle(SoftIconButtonStyle(size: (isVertical ? 44 : 50) * factor))
   }
 }
 

@@ -50,8 +50,35 @@ final class Walk: XCTestCase {
     XCTAssertTrue(app.staticTexts["Conversation language"].firstMatch.exists)
   }
 
+  /// What is left of the app on the home screen and on the locked screen.
+  @MainActor func testOutside() throws {
+    let env = ProcessInfo.processInfo.environment
+    let app = XCUIApplication(bundleIdentifier: env["BUNDLE"]!)
+    XCUIDevice.shared.orientation = .portrait
+    app.launchArguments = ["-sample", "timers"] + (env["ARGS"] ?? "").split(separator: " ").map(String.init)
+    app.launch()
+    sleep(4)
+    XCUIDevice.shared.press(.home)
+    sleep(3)
+    let save = { (name: String) in
+      try XCUIScreen.main.screenshot().pngRepresentation.write(
+        to: URL(filePath: "\(env["OUT"]!)/\(env["TAG"]!)-\(name).png"))
+    }
+    try save("home")
+    XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+    sleep(2)
+    XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+    sleep(2)
+    try save("locked")
+    // A locked simulator starts no more tests.
+    XCUIApplication(bundleIdentifier: "com.apple.springboard").swipeUp()
+    app.activate()
+  }
+
   /// A tap and a drag on a slider choose a step, and a swipe that starts on it still scrolls the page.
   @MainActor func testSliders() throws {
+    // The screenshots before may have left the phone on its side.
+    XCUIDevice.shared.orientation = .portrait
     let app = XCUIApplication(bundleIdentifier: ProcessInfo.processInfo.environment["BUNDLE"]!)
     app.launchArguments = ["-sample", "assistant"]
     app.launch()

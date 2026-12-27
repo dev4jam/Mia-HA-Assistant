@@ -51,8 +51,8 @@ actor PokkaVoice {
 
   init() { handle = Handle() }
 
-  /// Loads the model. Takes a while.
-  func open(_ directory: URL, usesGraphics: Bool = true) throws(VoiceError) {
+  /// Loads the model. Takes a while. The graphics chip is a little faster, but a program in the background may not use it.
+  func open(_ directory: URL, usesGraphics: Bool = false) throws(VoiceError) {
     guard handle.pointer == nil else { return }
 
     handle.pointer = mia_voice_open(directory.path(percentEncoded: false), usesGraphics)

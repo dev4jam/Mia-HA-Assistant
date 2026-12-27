@@ -120,6 +120,11 @@ final class Talk {
     if phase == .waiting || (phase == .listening && words.isEmpty) { run(.waiting) }
   }
 
+  /// The sound may be back, for example after a call. Without a problem nothing changes.
+  func retry() {
+    if problem != nil, phase == .waiting || phase == .listening { run(.waiting) }
+  }
+
   /// Interrupts an answer, starts listening without the trigger, or stops listening.
   func tap() {
     switch phase {

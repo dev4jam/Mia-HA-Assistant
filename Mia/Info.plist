@@ -38,9 +38,13 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Mia finds the weather forecast nearest to you. The coordinates stay on this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mia listens for «Эй, Мия» or "Hey Mia" and recognizes speech on this device.</string>
-	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Mia puts what you ask to be reminded of into your list of reminders.</string>
+	<string>Mia listens for «Эй, Мия» or "Hey Mia", also while another app is open. Speech is recognized on this device.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

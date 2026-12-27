@@ -1,6 +1,40 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "activity.asleep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mia is not listening. Tap to wake her."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мия не слушает. Нажми, чтобы разбудить."
+          }
+        }
+      }
+    },
+    "activity.returnHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to open Mia"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажми, чтобы открыть Мию"
+          }
+        }
+      }
+    },
     "chat.clear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -851,6 +885,40 @@
         }
       }
     },
+    "lists.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить"
+          }
+        }
+      }
+    },
+    "lists.save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить"
+          }
+        }
+      }
+    },
     "manner.footer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1208,6 +1276,23 @@
         }
       }
     },
+    "permissions.hintNotifications" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The device will now ask about notifications."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас устройство спросит про уведомления."
+          }
+        }
+      }
+    },
     "permissions.hintReady" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1221,23 +1306,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Всё готово."
-          }
-        }
-      }
-    },
-    "permissions.hintReminders" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next, the device asks about reminders."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сейчас устройство спросит про напоминания."
           }
         }
       }
@@ -1395,6 +1463,40 @@
         }
       }
     },
+    "permissions.notifications" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления"
+          }
+        }
+      }
+    },
+    "permissions.notificationsReason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For reminders, and for answers while another app is open."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для напоминаний и для ответов, когда открыто другое приложение."
+          }
+        }
+      }
+    },
     "permissions.proceed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1408,40 +1510,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Продолжить"
-          }
-        }
-      }
-    },
-    "permissions.reminders" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reminders"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Напоминания"
-          }
-        }
-      }
-    },
-    "permissions.remindersReason" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To remind you on all your devices."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы напоминать на всех твоих устройствах."
           }
         }
       }
@@ -1803,6 +1871,193 @@
         }
       }
     },
+    "reminders.coming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming up"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Впереди"
+          }
+        }
+      }
+    },
+    "reminders.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reminders yet"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напоминаний пока нет"
+          }
+        }
+      }
+    },
+    "reminders.emptyMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say “Hey Mia, remind me at six to call the bank” or tap plus."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скажи «Эй, Мия, напомни в шесть позвонить в банк» или нажми плюс."
+          }
+        }
+      }
+    },
+    "reminders.new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New reminder"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новое напоминание"
+          }
+        }
+      }
+    },
+    "reminders.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напоминание"
+          }
+        }
+      }
+    },
+    "reminders.past" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not ticked off"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не отмечены"
+          }
+        }
+      }
+    },
+    "reminders.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What to remind you of"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О чём напомнить"
+          }
+        }
+      }
+    },
+    "reminders.tick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tick off"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отметить"
+          }
+        }
+      }
+    },
+    "reminders.time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда"
+          }
+        }
+      }
+    },
+    "reminders.timer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time is up"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Время вышло"
+          }
+        }
+      }
+    },
+    "reminders.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напоминания"
+          }
+        }
+      }
+    },
     "role.expert" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2013,13 +2268,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reload models"
+            "value" : "Load the models again"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновить список моделей"
+            "value" : "Загрузить модели ещё раз"
           }
         }
       }
@@ -2772,206 +3027,189 @@
         }
       }
     },
-    "tasks.badAddress" : {
+    "tasks.day" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter owner/name, the path of the file and a token."
+            "value" : "Day"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введи владельца и название через косую черту, путь к файлу и токен."
+            "value" : "День"
           }
         }
       }
     },
-    "tasks.badToken" : {
+    "tasks.done" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub did not accept the token, or it may not write to this repository."
+            "value" : "Done today"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub не принял токен, или ему нельзя писать в этот репозиторий."
+            "value" : "Сделано сегодня"
           }
         }
       }
     },
-    "tasks.footer" : {
+    "tasks.edit" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A to-do list in Markdown in a GitHub repository, with headings for today, tomorrow and later. Use a fine-grained token for this repository only, with read and write access to its contents. It is kept in the Keychain of this device."
+            "value" : "Task"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Список дел в Markdown в репозитории GitHub с заголовками на сегодня, завтра и потом. Возьми fine-grained токен только для этого репозитория, с правом читать и менять содержимое. Он хранится в связке ключей этого устройства."
+            "value" : "Задача"
           }
         }
       }
     },
-    "tasks.needs" : {
+    "tasks.empty" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every change is a commit. Open tasks are sent to OpenAI when you ask about them."
+            "value" : "No tasks yet"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Каждое изменение - это коммит. Открытые задачи отправляются в OpenAI, когда ты о них спрашиваешь."
+            "value" : "Задач пока нет"
           }
         }
       }
     },
-    "tasks.noToday" : {
+    "tasks.emptyMessage" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The file has no heading for today."
+            "value" : "Say “Hey Mia, buy milk tomorrow” or tap plus."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В файле нет заголовка на сегодня."
+            "value" : "Скажи «Эй, Мия, завтра купить молоко» или нажми плюс."
           }
         }
       }
     },
-    "tasks.notFound" : {
+    "tasks.hasDay" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There is no such file, or the token may not see the repository."
+            "value" : "On a day"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Такого файла нет, или токен не видит репозиторий."
+            "value" : "В определённый день"
           }
         }
       }
     },
-    "tasks.open" : {
+    "tasks.later" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connected. Open tasks for today: %@"
+            "value" : "Later"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подключено. Открытых задач на сегодня: %@"
+            "value" : "Потом"
           }
         }
       }
     },
-    "tasks.path" : {
+    "tasks.markDone" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File"
+            "value" : "Mark as done"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Файл"
+            "value" : "Отметить сделанной"
           }
         }
       }
     },
-    "tasks.pathExample" : {
+    "tasks.markOpen" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "tasks.md"
+            "value" : "Mark as open"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "tasks.md"
+            "value" : "Вернуть в список"
           }
         }
       }
     },
-    "tasks.repository" : {
+    "tasks.new" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repository"
+            "value" : "New task"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Репозиторий"
+            "value" : "Новая задача"
           }
         }
       }
     },
-    "tasks.repositoryExample" : {
+    "tasks.text" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "owner/notes"
+            "value" : "What has to be done"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "owner/notes"
-          }
-        }
-      }
-    },
-    "tasks.server" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub answered with an error: %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub ответил ошибкой: %@"
+            "value" : "Что нужно сделать"
           }
         }
       }
@@ -2993,36 +3231,36 @@
         }
       }
     },
-    "tasks.token" : {
+    "tasks.today" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub token"
+            "value" : "Today"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Токен GitHub"
+            "value" : "Сегодня"
           }
         }
       }
     },
-    "tasks.unreachable" : {
+    "tasks.tomorrow" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub did not answer. Check the internet."
+            "value" : "Tomorrow"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub не ответил. Проверь интернет."
+            "value" : "Завтра"
           }
         }
       }

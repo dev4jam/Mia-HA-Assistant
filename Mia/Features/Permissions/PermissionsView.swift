@@ -131,7 +131,7 @@ extension AppPermission {
     case .localNetwork: Strings.Permissions.localNetwork
     case .location: Strings.Permissions.location
     case .alarms: Strings.Permissions.alarms
-    case .reminders: Strings.Permissions.reminders
+    case .notifications: Strings.Permissions.notifications
     }
   }
 
@@ -141,7 +141,7 @@ extension AppPermission {
     case .localNetwork: Strings.Permissions.localNetworkReason
     case .location: Strings.Permissions.locationReason
     case .alarms: Strings.Permissions.alarmsReason
-    case .reminders: Strings.Permissions.remindersReason
+    case .notifications: Strings.Permissions.notificationsReason
     }
   }
 
@@ -151,7 +151,7 @@ extension AppPermission {
     case .localNetwork: "house"
     case .location: "location"
     case .alarms: "alarm"
-    case .reminders: "checklist"
+    case .notifications: "bell"
     }
   }
 }
@@ -175,7 +175,7 @@ extension PermissionsModel.Hint {
     case .prompt(.localNetwork): Strings.Permissions.hintLocalNetwork
     case .prompt(.location): Strings.Permissions.hintLocation
     case .prompt(.alarms): Strings.Permissions.hintAlarms
-    case .prompt(.reminders): Strings.Permissions.hintReminders
+    case .prompt(.notifications): Strings.Permissions.hintNotifications
     case .turnedOff: Strings.Permissions.hintTurnedOff
     case .ready: Strings.Permissions.hintReady
     }

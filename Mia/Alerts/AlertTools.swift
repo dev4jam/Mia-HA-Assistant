@@ -1,15 +1,58 @@
 import Foundation
 
-/// The running timers and the coming reminders are in the instructions, so no tool is needed to read them.
+/// The running timers and the coming reminders are also in the instructions, with the numbers the tools need.
 nonisolated enum AlertTools {
   static let confirmation = SpokenConfirmation.schema(
     """
     What to say when this has worked: two to six words in the language of the conversation, numbers as words, with the \
-    time: «Поставила на десять минут», «Напомню завтра в девять». Leave it empty only when user also asked a question.
+    time: «Поставила на десять минут», «Напомню завтра в девять», «Напомню через два часа». Leave it empty only when user also asked a question.
     """)
+
+  /// The model writes the words together with the day, and sometimes they do not agree. Then there is no confirmation,
+  /// and the model answers with the result in front of it.
+  static func text(_ input: JSONValue, _ result: String, day: Date?, now: Date) -> String? {
+    guard let text = text(input, result) else { return nil }
+
+    let words = Set(text.lowercased().split { !$0.isLetter })
+    let calendar = Calendar.current
+    let distance = day.flatMap {
+      calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: $0)).day
+    }
+    let isAfterTomorrow = words.contains("послезавтра") || words.isSuperset(of: ["after", "tomorrow"])
+    let said =
+      isAfterTomorrow
+      ? 2
+      : !words.isDisjoint(with: ["завтра", "tomorrow"])
+        ? 1 : !words.isDisjoint(with: ["сегодня", "today", "tonight"]) ? 0 : nil
+
+    return said == nil || said == distance ? text : nil
+  }
 
   static func text(_ input: JSONValue, _ result: String) -> String? {
     result.hasPrefix("Error") ? nil : SpokenConfirmation.text(input, maxWords: 12, maxLength: 90)
+  }
+}
+
+/// The same list is in the instructions, but asked about their reminders the fast model liked to set one again.
+nonisolated struct ReadAlertsTool: MiaTool {
+  let store: AlertStore
+
+  let name = "get_timers_and_reminders"
+  let summary = """
+    For questions: which reminders or timers user has, when something is due, how long a timer still runs. Say them as \
+    a sentence, not as a list.
+    """
+  let parameters: JSONValue = ["type": "object", "properties": [:], "additionalProperties": false]
+
+  func risk(of input: JSONValue) -> ToolRisk { .read }
+
+  func run(_ input: JSONValue) async throws -> String { await list() }
+
+  @MainActor private func list() -> String {
+    let past = store.past.map { "not ticked off | reminder | \($0.text) | \(AlertText.time($0.date, .current))" }
+    let lines = ([store.text()] + past).filter { !$0.isEmpty }
+
+    return lines.isEmpty ? "No timers and no reminders." : lines.joined(separator: "\n")
   }
 }
 
@@ -90,8 +133,9 @@ nonisolated struct SetReminderTool: MiaTool {
 
   let name = "set_reminder"
   let summary = """
-    Reminds user of something at a date and time. Use it when user asks to be reminded. For cooking and other short \
-    times use set_timer. For things to do on a day without being reminded use add_task, when there is such a tool.
+    Sets a new reminder at a date and time, only when user asks to be reminded of something. A question about \
+    reminders is for get_timers_and_reminders. For cooking and other short \
+    times use set_timer. For things to do on a day without being reminded use add_task.
     """
   let parameters: JSONValue = [
     "type": "object",
@@ -125,7 +169,9 @@ nonisolated struct SetReminderTool: MiaTool {
     return "Reminder \(alert.number) is set for \(AlertText.time(date, .current))."
   }
 
-  func confirmation(of input: JSONValue, result: String) -> String? { AlertTools.text(input, result) }
+  func confirmation(of input: JSONValue, result: String) -> String? {
+    AlertTools.text(input, result, day: input["time"]?.string.flatMap { AlertText.date($0) }, now: now())
+  }
 }
 
 nonisolated struct CancelAlertTool: MiaTool {

@@ -34,7 +34,8 @@
     private var statuses: [AppPermission: AppPermission.Status] =
       UserDefaults.standard.string(forKey: "sample") == "refused"
       ? [
-        .microphone: .turnedOff, .localNetwork: .granted, .location: .granted, .alarms: .granted, .reminders: .granted,
+        .microphone: .turnedOff, .localNetwork: .granted, .location: .granted, .alarms: .granted,
+        .notifications: .granted,
       ]
       : [.microphone: .granted, .localNetwork: .granted, .location: .granted, .alarms: .granted]
 
@@ -87,10 +88,27 @@
           Model(slug: "gpt-6-luna", displayName: "GPT-6 Luna", visibility: "list"),
           Model(slug: "gpt-6.3-astra", displayName: "GPT-6.3 Astra", visibility: "list"),
         ],
-        messages: messages, gate: isAsking ? SampleGate() : OpenGate())
+        messages: messages, container: Database.open(isStored: false), gate: isAsking ? SampleGate() : OpenGate())
       let hobart = Coordinate(latitude: -42.8806, longitude: 147.325)
       model.weather.use(
         WeatherPlace(id: "IDT16710/TAS_PT021", name: "Hobart", region: "Tasmania", coordinate: hobart))
+      let day = { Calendar.current.date(byAdding: .day, value: $0, to: .now) }
+      model.todos.add("Купить молоко и сыр", on: day(0))
+      model.todos.add("Позвонить в мастерскую насчёт велосипеда, узнать про тормоза и новую цепь", on: day(0))
+      model.todos.add("Забрать посылку", on: day(1))
+      model.todos.add("Записаться к стоматологу", on: day(5))
+      model.todos.add("Разобрать фотографии", on: nil)
+
+      if let done = model.todos.add("Полить цветы", on: day(0)) { model.todos.setDone(done, true) }
+
+      if UserDefaults.standard.string(forKey: "sample") == "reminders" {
+        Task {
+          await model.alerts.addReminder("Выключить духовку", at: .now.addingTimeInterval(1))
+          await model.alerts.addReminder("Позвонить в банк", at: .now.addingTimeInterval(7_200))
+          await model.alerts.addReminder("Полить цветы на балконе", at: .now.addingTimeInterval(100_000))
+        }
+      }
+
       if UserDefaults.standard.string(forKey: "sample") == "timers" {
         Task {
           await model.alerts.addTimer(272, text: "макароны")

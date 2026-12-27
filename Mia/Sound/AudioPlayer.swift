@@ -9,10 +9,8 @@ final class AudioPlayer {
   /// Loudness from 0 to 1, for the animation.
   private(set) var level: Float = 0
 
-  @ObservationIgnored private let engine = AVAudioEngine()
-  @ObservationIgnored private let node = AVAudioPlayerNode()
-  @ObservationIgnored private let format = AVAudioFormat(
-    standardFormatWithSampleRate: PokkaVoice.sampleRate, channels: 1)
+  @ObservationIgnored private let sound: SoundEngine
+  @ObservationIgnored private var output: (node: AVAudioPlayerNode, mixer: AVAudioMixerNode)?
   @ObservationIgnored private var levels: Task<Void, Never>?
   @ObservationIgnored private var pending = 0
   @ObservationIgnored private var generation = 0
@@ -20,41 +18,39 @@ final class AudioPlayer {
 
   #if DEBUG
     /// For measurements that should not disturb anybody.
-    var volume: Float {
-      get { node.volume }
-      set { node.volume = newValue }
-    }
+    var volume: Float = 1 { didSet { output?.node.volume = volume } }
   #endif
+
+  // MARK: - Initialization
+
+  init(_ sound: SoundEngine) { self.sound = sound }
 
   // MARK: - Interface
 
   func start() throws {
-    guard let format else { return }
+    let output = try sound.player()
 
-    if node.engine == nil {
-      engine.attach(node)
-      engine.connect(node, to: engine.mainMixerNode, format: format)
+    if output.node !== self.output?.node {
+      forget()
+      self.output = output
     }
 
-    if !engine.isRunning {
-      watchLevel()
-      try engine.start()
-    }
+    #if DEBUG
+      output.node.volume = volume
+    #endif
 
-    node.play()
+    if levels == nil { watchLevel(output.mixer) }
+
+    output.node.play()
   }
 
   func play(_ samples: [Float]) {
-    guard let format, !samples.isEmpty, engine.isRunning,
-      let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
-      let channel = buffer.floatChannelData?[0]
+    guard sound.isRunning, let output, let buffer = SoundConverter.buffer(samples, rate: PokkaVoice.sampleRate)
     else { return }
 
-    channel.update(from: samples, count: samples.count)
-    buffer.frameLength = buffer.frameCapacity
     pending += 1
     let generation = generation
-    Self.schedule(buffer, on: node) { [weak self] in
+    Self.schedule(buffer, on: output.node) { [weak self] in
       Task { @MainActor in self?.didPlay(generation) }
     }
   }
@@ -67,18 +63,23 @@ final class AudioPlayer {
   }
 
   func stop() {
+    output?.node.stop()
+    forget()
+    sound.endPlaying()
+  }
+
+  // MARK: - Private
+
+  private func forget() {
     generation += 1
     pending = 0
-    node.stop()
-    engine.stop()
-    engine.mainMixerNode.removeTap(onBus: 0)
+    output?.mixer.removeTap(onBus: 0)
+    output = nil
     levels?.cancel()
     levels = nil
     level = 0
     resumeWaiters()
   }
-
-  // MARK: - Private
 
   private func didPlay(_ generation: Int) {
     guard generation == self.generation else { return }
@@ -95,11 +96,10 @@ final class AudioPlayer {
     for waiter in waiting { waiter.resume() }
   }
 
-  private func watchLevel() {
+  private func watchLevel(_ mixer: AVAudioMixerNode) {
     let (stream, continuation) = AsyncStream.makeStream(of: Float.self, bufferingPolicy: .bufferingNewest(1))
-    engine.mainMixerNode.removeTap(onBus: 0)
-    AudioLevel.tap(engine.mainMixerNode, continuation)
-    levels?.cancel()
+    mixer.removeTap(onBus: 0)
+    AudioLevel.tap(mixer, continuation)
     levels = Task { [weak self] in
       for await value in stream { self?.level = value }
     }

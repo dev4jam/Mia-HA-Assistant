@@ -27,7 +27,6 @@ Work in progress: everything is built, but long and noisy real use is not tested
    | `MIA_DEVICE_ID` | Your iPhone, only for `./device.sh` | `xcrun devicectl list devices` |
    | `MIA_HOME_URL` | Optional: Home Assistant with its port | The address you open it with |
    | `MIA_HOME_TOKEN` | Optional: a long-lived access token | Home Assistant, your profile, Security |
-   | `MIA_TASKS_REPO`, `MIA_TASKS_PATH`, `MIA_TASKS_TOKEN` | Optional: the to-do list, see "Tasks" | GitHub, Settings, Developer settings, Fine-grained tokens |
 
    The optional ones save typing on the phone: `./device.sh` hands them to a debug build, which keeps the tokens in the Keychain. You can also enter them in the app.
 
@@ -63,11 +62,15 @@ The repository holds only these starting texts. The rules for speaking aloud are
 
 "Set a timer for ten minutes for the pasta", "add two minutes", "how long is left?" - several timers run at once and are shown on the screen. A tap on one cancels it. When the time is up Mia rings and says what it was for, until you say "stop" or tap. She listens for it all the time, also while the bell sounds. While she does not listen, the alarm of the phone rings instead, if you allowed alarms.
 
-Reminders with a day and a time also go to Apple's Reminders. Prices of coins, shares and currencies need no key.
+Reminders have a day and a time and come as a notification, a tap on it opens Mia. The bell button shows them all; there you can add, change and delete them by hand. Prices of coins, shares and currencies need no key.
 
-## Tasks
+## To-do list
 
-Mia can add, read and tick off tasks in a Markdown file of a GitHub repository: Settings, Tasks. The file needs headings for today, tomorrow and later (English or Russian, a date in brackets is understood) and tasks as `- [ ] text`. Use a fine-grained token for that one repository with "Contents: read and write". Every change is a commit.
+"Write down for tomorrow: buy bread", "what do I have today?", "the bread is bought", "move it to Friday". The list button shows the same tasks for today, tomorrow and later, to change by hand. Everything stays on this device: no account and no copy elsewhere, so deleting the app deletes the list.
+
+## In the background
+
+Mia goes on listening while another app is open or the screen is locked. The phone shows the orange dot of the microphone all that time, and it costs battery. Mute her or close the app to stop it. Answers come aloud and as a notification, and a Live Activity shows whether she listens.
 
 ## Weather
 

@@ -1,45 +1,32 @@
 import Foundation
+import SwiftData
 import Testing
 
 @testable import Mia
 
-final class StubAlarms: SystemAlarms {
+final class StubPhone: PhoneAlerts {
   var isAllowed = true
   private(set) var set: [UUID: Date] = [:]
+  private(set) var shown: [String] = []
+
+  func isAllowed(for alert: Alert) -> Bool { isAllowed }
 
   func set(_ alert: Alert) async { set[alert.id] = alert.date }
 
   func remove(_ id: UUID) { set[id] = nil }
-}
 
-final class StubReminders: ReminderBook {
-  var isAllowed = true
-  private(set) var entries: [String: String] = [:]
-
-  func add(_ text: String, at date: Date) async -> String? {
-    guard isAllowed else { return nil }
-
-    let id = "entry \(entries.count)"
-    entries[id] = text
-
-    return id
-  }
-
-  func remove(_ id: String) { entries[id] = nil }
+  func show(_ alert: Alert) { shown.append(alert.text) }
 }
 
 struct AlertStoreTests {
   private final class Clock { var now = Date(timeIntervalSince1970: 1_798_322_400) }
 
   private let clock = Clock()
-  private let alarms = StubAlarms()
-  private let reminders = StubReminders()
-  private let name = UUID().uuidString
+  private let phone = StubPhone()
+  private let container = Database.open(isStored: false)
 
   private func store(isLive: Bool = false) -> AlertStore {
-    AlertStore(
-      defaults: emptyDefaults(name), alarms: alarms, reminders: reminders,
-      now: isLive ? { .now } : { [clock] in clock.now })
+    AlertStore(container, phone: phone, now: isLive ? { .now } : { [clock] in clock.now })
   }
 
   private func wait(_ condition: () -> Bool) async {
@@ -53,7 +40,7 @@ struct AlertStoreTests {
 
     #expect(store.alerts.map(\.text) == ["eggs", "pasta"])
     #expect(store.alerts.map(\.number) == [2, 1])
-    #expect(alarms.set.count == 2)
+    #expect(phone.set.count == 2)
     #expect(store.text().contains("1 | timer | pasta | set for 10:00 | 10:00 left"))
   }
 
@@ -86,28 +73,68 @@ struct AlertStoreTests {
 
     #expect(await store.change(1, left: 300) != nil)
     #expect(store.alerts.first?.date == clock.now.addingTimeInterval(300))
-    #expect(alarms.set[timer.id] == clock.now.addingTimeInterval(300))
+    #expect(phone.set[timer.id] == clock.now.addingTimeInterval(300))
     #expect(await store.change(7, left: 300) == nil)
   }
 
-  @Test func aReminderGoesToTheListOfThePhone() async {
+  @Test func aReminderIsSetOnThePhoneToo() async {
     let store = store()
     let date = clock.now.addingTimeInterval(86_400)
-    await store.addReminder("call", at: date)
+    let reminder = await store.addReminder("call", at: date)
 
-    #expect(Array(reminders.entries.values) == ["call"])
-    #expect(alarms.set.isEmpty)
+    #expect(phone.set == [reminder.id: date])
+    #expect(store.reminders.map(\.text) == ["call"])
     #expect(await store.change(1, left: 5) == nil)
 
     #expect(store.cancel([1]).count == 1)
-    #expect(reminders.entries.isEmpty)
+    #expect(phone.set.isEmpty && store.reminders.isEmpty)
   }
 
-  @Test func withoutTheListTheAlarmReminds() async {
-    reminders.isAllowed = false
-    await store().addReminder("call", at: clock.now.addingTimeInterval(100))
+  @Test func theSameReminderIsKeptOnce() async {
+    let store = store()
+    let date = clock.now.addingTimeInterval(100)
+    let first = await store.addReminder("call", at: date)
 
-    #expect(alarms.set.count == 1)
+    #expect(await store.addReminder("call", at: date) == first)
+    await store.addReminder("call", at: date.addingTimeInterval(60))
+    #expect(store.reminders.count == 2)
+  }
+
+  @Test func aReminderStaysUntilItIsTickedOff() async {
+    let first = store()
+    first.start(isAudible: { true }, onDue: {})
+    let reminder = await first.addReminder("call", at: clock.now.addingTimeInterval(-1))
+    await first.addTimer(-1, text: "eggs")
+    await wait { first.due.count == 2 }
+
+    #expect(first.reminders.isEmpty)
+    #expect(first.past.map(\.text) == ["call"])
+
+    clock.now += 600
+    let second = store()
+    #expect(second.past == [reminder] && second.alerts.isEmpty)
+
+    second.remove(reminder.id)
+    #expect(second.past.isEmpty && store().past.isEmpty)
+  }
+
+  @Test func aReminderCanBeChangedBeforeAndAfterItsTime() async {
+    let store = store()
+    let reminder = await store.addReminder("call", at: clock.now.addingTimeInterval(100))
+    let later = clock.now.addingTimeInterval(500)
+    await store.change(reminder.id, text: "write", date: later)
+
+    #expect(store.reminders.map(\.text) == ["write"] && phone.set == [reminder.id: later])
+
+    clock.now += 1_000
+    let next = self.store()
+    let new = clock.now.addingTimeInterval(50)
+    await next.change(reminder.id, text: "write", date: new)
+    #expect(next.past.isEmpty && next.reminders.map(\.date) == [new])
+
+    let timer = await next.addTimer(60, text: "eggs")
+    await next.change(timer.id, text: "x", date: new)
+    #expect(next.alerts.contains(timer))
   }
 
   @Test func survivesARestartWithoutWhatIsLongOver() async {
@@ -130,7 +157,8 @@ struct AlertStoreTests {
 
     #expect(store.due.map(\.text) == ["eggs", "pasta"])
     #expect(calls >= 1)
-    #expect(store.alerts.isEmpty && alarms.set.isEmpty)
+    #expect(store.alerts.isEmpty && phone.set.isEmpty)
+    #expect(phone.shown == ["eggs", "pasta"])
 
     store.silence()
     #expect(store.due.isEmpty)
@@ -144,12 +172,12 @@ struct AlertStoreTests {
     await store.addTimer(0.2, text: "eggs")
     await wait { store.alerts.isEmpty }
 
-    #expect(alarms.set.count == 1)
+    #expect(phone.set.count == 1)
     #expect(store.due.isEmpty && calls == 0)
   }
 
   @Test func ringsItselfWhenThePhoneMayNot() async {
-    alarms.isAllowed = false
+    phone.isAllowed = false
     let store = store(isLive: true)
     var calls = 0
     store.start(isAudible: { false }, onDue: { calls += 1 })
@@ -157,8 +185,8 @@ struct AlertStoreTests {
     await store.addReminder("call", at: .now.addingTimeInterval(0.25))
     await wait { store.alerts.isEmpty }
 
-    #expect(store.due.map(\.text) == ["eggs"])
-    #expect(calls == 1)
+    #expect(store.due.map(\.text) == ["eggs", "call"])
+    #expect(calls >= 1)
   }
 
   @Test func forgetsWhatEndedLongAgo() async {
@@ -211,7 +239,7 @@ struct AlertTextTests {
 }
 
 struct AlertToolTests {
-  private let store = AlertStore(defaults: emptyDefaults(), alarms: StubAlarms(), reminders: StubReminders())
+  private let store = AlertStore(Database.open(isStored: false), phone: StubPhone())
 
   @Test func setsATimerAndSaysTheWordsOfTheModel() async throws {
     let tool = SetTimerTool(store: store)
@@ -232,6 +260,20 @@ struct AlertToolTests {
     #expect(tool.confirmation(of: input, result: result) == nil)
   }
 
+  @Test func readsWhatIsComingAndWhatIsNotTickedOff() async throws {
+    let tool = ReadAlertsTool(store: store)
+    #expect(try await tool.run([:]) == "No timers and no reminders.")
+
+    store.start(isAudible: { true }, onDue: {})
+    await store.addReminder("call", at: .now.addingTimeInterval(-1))
+    await store.addReminder("write", at: .now.addingTimeInterval(600))
+
+    for _ in 0..<600 where store.past.isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
+
+    let text = try await tool.run([:])
+    #expect(text.contains("reminder | write") && text.contains("not ticked off | reminder | call"))
+  }
+
   @Test func changesAndCancels() async throws {
     _ = try await SetTimerTool(store: store).run(["seconds": 600, "label": "a"])
 
@@ -240,6 +282,23 @@ struct AlertToolTests {
     #expect(try await CancelAlertTool(store: store).run(["numbers": [2]]).hasPrefix("Error"))
     #expect(try await CancelAlertTool(store: store).run(["numbers": [1]]) == "Cancelled.")
     #expect(store.alerts.isEmpty)
+  }
+
+  /// "In two hours" was once confirmed as "tomorrow at eleven".
+  @Test(arguments: [
+    ("2026-12-27T23:18", "Напомню завтра в одиннадцать", nil), ("2026-12-27T23:18", "Напомню через два часа", "."),
+    ("2026-12-27T23:18", "Напомню сегодня в одиннадцать", "."), ("2026-12-28T09:00", "Напомню завтра в девять", "."),
+    ("2026-12-28T09:00", "I'll remind you today at nine", nil), ("2026-12-29T09:00", "Напомню послезавтра", "."),
+    ("2026-12-29T09:00", "Напомню завтра", nil), ("2026-12-29T09:00", "Will do, the day after tomorrow", "."),
+    ("2026-12-28T09:00", "Напомню послезавтра", nil),
+  ])
+  func neverConfirmsAnotherDay(time: String, words: String, end: String?) throws {
+    let now = try #require(AlertText.date("2026-12-27T21:18"))
+    let input: JSONValue = ["text": "x", "time": .string(time), "confirmation": .string(words)]
+
+    #expect(
+      SetReminderTool(store: store, now: { now }).confirmation(of: input, result: "Reminder 1 is set.")
+        == end.map { words + $0 })
   }
 
   @Test func remindsOnlyInTheFuture() async throws {

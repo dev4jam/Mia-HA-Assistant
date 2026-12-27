@@ -34,7 +34,8 @@ struct DaylightTests {
 
   private func model(_ place: Coordinate?) -> AppModel {
     let model = AppModel(
-      store: MemoryStore(), defaults: emptyDefaults(), persona: Persona(folder: .temporaryDirectory), gate: OpenGate())
+      store: MemoryStore(), defaults: emptyDefaults(), persona: Persona(folder: .temporaryDirectory),
+      container: Database.open(isStored: false), gate: OpenGate())
 
     if let place { model.weather.use(WeatherPlace(id: "x", name: "Hobart", region: "Tasmania", coordinate: place)) }
 

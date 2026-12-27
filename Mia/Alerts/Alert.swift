@@ -12,12 +12,13 @@ nonisolated struct Alert: Codable, Equatable, Identifiable, Sendable {
   let number: Int
   let kind: Kind
   /// What it is for, in the language of the conversation.
-  let text: String
+  var text: String
   var date: Date
-  /// The id of the entry in Apple's Reminders, when there is one.
-  var entry: String?
 
   var isTimer: Bool { if case .timer = kind { true } else { false } }
+
+  /// When the timer was started, for a count that is shown outside the app.
+  var start: Date { if case .timer(let length) = kind { date.addingTimeInterval(-length) } else { date } }
 
   /// How long it is repeated when nobody answers. A reminder is also on the screen of the phone, a pan is on the fire.
   var ringingTime: TimeInterval { isTimer ? 300 : 30 }

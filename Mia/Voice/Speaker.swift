@@ -19,7 +19,7 @@ final class Speaker: Speaking {
   // MARK: - Properties
 
   private(set) var isSpeaking = false
-  let player = AudioPlayer()
+  let player: AudioPlayer
 
   @ObservationIgnored private let voices: VoiceStore
   @ObservationIgnored private let settings: AppSettings
@@ -32,7 +32,8 @@ final class Speaker: Speaking {
 
   // MARK: - Initialization
 
-  init(voices: VoiceStore, settings: AppSettings) {
+  init(voices: VoiceStore, settings: AppSettings, sound: SoundEngine) {
+    player = AudioPlayer(sound)
     self.voices = voices
     self.settings = settings
   }
@@ -127,13 +128,9 @@ final class Speaker: Speaking {
 
       if let voice = await voice(), !signal.isOn, await say(sentence, language, with: voice, signal) { continue }
 
-      guard !signal.isOn else { return }
+      guard !signal.isOn, (try? player.start()) != nil else { return }
 
-      await player.finish()
-
-      guard !signal.isOn else { return }
-
-      await system.say(sentence, language: language)
+      for await samples in system.speak(sentence, language: language) where !signal.isOn { player.play(samples) }
     }
 
     guard !signal.isOn else { return }
@@ -186,60 +183,49 @@ final class Speaker: Speaking {
 
 /// Apple's built-in voice. It needs no download.
 final class SystemVoice {
-  /// Passes on the end of a phrase, whether it was said or cut off.
-  private nonisolated final class Delegate: NSObject, AVSpeechSynthesizerDelegate {
-    let onEnd: @Sendable (ObjectIdentifier) -> Void
-
-    init(onEnd: @escaping @Sendable (ObjectIdentifier) -> Void) { self.onEnd = onEnd }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-      onEnd(ObjectIdentifier(utterance))
-    }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-      onEnd(ObjectIdentifier(utterance))
-    }
-  }
-
   private let synthesizer = AVSpeechSynthesizer()
-  private var delegate: Delegate?
-  private var waiter: CheckedContinuation<Void, Never>?
-  private var current: AVSpeechUtterance?
+  private var current: AsyncStream<[Float]>.Continuation?
 
-  func say(_ text: String, language: ConversationLanguage) async {
-    if delegate == nil {
-      let delegate = Delegate { [weak self] id in
-        Task { @MainActor in self?.done(id) }
-      }
-      self.delegate = delegate
-      synthesizer.delegate = delegate
-    }
-
+  /// The sound of a phrase as 24 kHz samples. It is not played here: only what goes through the engine of the app is as
+  /// loud as a call.
+  func speak(_ text: String, language: ConversationLanguage) -> AsyncStream<[Float]> {
+    stop()
+    let (stream, continuation) = AsyncStream.makeStream(of: [Float].self)
+    current = continuation
     let utterance = AVSpeechUtterance(string: text)
     utterance.voice = AVSpeechSynthesisVoice(language: language.locale.identifier(.bcp47))
-    await withCheckedContinuation { continuation in
-      resume()
-      waiter = continuation
-      current = utterance
-      synthesizer.speak(utterance)
-    }
+    synthesizer.write(utterance, toBufferCallback: Self.receiver(continuation))
+
+    return stream
   }
 
   func stop() {
     synthesizer.stopSpeaking(at: .immediate)
-    resume()
+    current?.finish()
+    current = nil
   }
 
   // MARK: - Private
 
-  /// A late report about an older phrase is ignored.
-  private func done(_ id: ObjectIdentifier) {
-    if let current, id == ObjectIdentifier(current) { resume() }
-  }
+  /// Called on a thread of the synthesizer. An empty piece marks the end.
+  private nonisolated static func receiver(
+    _ continuation: AsyncStream<[Float]>.Continuation
+  ) -> @Sendable (AVAudioBuffer) -> Void {
+    let output = AVAudioFormat(standardFormatWithSampleRate: PokkaVoice.sampleRate, channels: 1)
+    nonisolated(unsafe) var converter: SoundConverter?
 
-  private func resume() {
-    waiter?.resume()
-    waiter = nil
-    current = nil
+    return { buffer in
+      guard let buffer = buffer as? AVAudioPCMBuffer, buffer.frameLength > 0, let output else {
+        continuation.finish()
+
+        return
+      }
+
+      if converter == nil { converter = SoundConverter(from: buffer.format, to: output) }
+
+      guard let piece = converter?.convert(buffer), let data = piece.floatChannelData else { return }
+
+      continuation.yield(Array(UnsafeBufferPointer(start: data[0], count: Int(piece.frameLength))))
+    }
   }
 }

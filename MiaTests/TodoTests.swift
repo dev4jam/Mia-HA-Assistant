@@ -69,7 +69,25 @@ struct TodoTests {
 
     list.setDone(todo, false)
     #expect(texts(list, .today) == ["milk"])
+  }
 
+  @Test(arguments: [nil, -3, 1, 9]) func whatIsOpenedAgainIsForToday(distance: Int?) throws {
+    let list = list()
+    let todo = try #require(list.add("milk", on: distance.map(day)))
+    list.setDone(todo, true)
+    clock.now = day(2)
+    list.setDone(todo, false)
+
+    #expect(texts(list, .today) == ["milk"] && texts(list, .done).isEmpty)
+    #expect(todo.day == calendar.startOfDay(for: clock.now))
+  }
+
+  @Test func anOpenTaskKeepsItsDay() throws {
+    let list = list()
+    let todo = try #require(list.add("post", on: day(1)))
+    list.setDone(todo, false)
+
+    #expect(texts(list, .tomorrow) == ["post"])
   }
 
   @Test func survivesARestart() throws {

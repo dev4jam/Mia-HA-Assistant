@@ -62,7 +62,10 @@ final class TodoList {
     save()
   }
 
+  /// What is opened again is meant for today, whatever day it had.
   func setDone(_ todo: Todo, _ isDone: Bool) {
+    if !isDone, todo.done != nil { todo.day = calendar.startOfDay(for: now()) }
+
     todo.done = isDone ? now() : nil
     save()
   }

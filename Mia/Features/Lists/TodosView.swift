@@ -22,6 +22,7 @@ struct TodosView: View {
             }
           }
         }
+        .swipeableRows()
         .overlay {
           if sections.isEmpty {
             ContentUnavailableView(
@@ -29,7 +30,7 @@ struct TodosView: View {
           }
         }
       }
-      .animation(.smooth, value: model.todos.todos.map(\.done))
+      .animation(.smooth, value: model.todos.todos.map { [$0.id.hashValue, $0.done.hashValue] })
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button(Strings.Tasks.new, systemImage: "plus") { isAdding = true }
@@ -78,6 +79,28 @@ struct TodosView: View {
     } onOpen: {
       opened = todo
     }
+    // A long swipe only changes the state: nothing is deleted by accident.
+    .swipeActions(edge: .leading) {
+      Group {
+        Button(
+          isDone ? Strings.Tasks.today : Strings.Tasks.done, systemImage: isDone ? "arrow.uturn.backward" : "checkmark"
+        ) {
+          model.todos.setDone(todo, !isDone)
+        }
+        .tint(Color.live)
+
+        Button(Strings.Lists.delete, systemImage: "trash", role: .destructive) { model.todos.delete(todo) }
+          .tint(Color.alert)
+      }
+      .foregroundStyle(Color.onStrong)
+    }
+  }
+}
+
+extension View {
+  /// Swipe actions outside a `List` need iOS 27. Before, a task is deleted on its own page.
+  @ViewBuilder fileprivate func swipeableRows() -> some View {
+    if #available(iOS 27, *) { swipeActionsContainer() } else { self }
   }
 }
 

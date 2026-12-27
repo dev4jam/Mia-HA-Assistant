@@ -75,6 +75,58 @@ final class Walk: XCTestCase {
     app.activate()
   }
 
+  /// A swipe to the right shows two actions: one changes the state of the task, the other deletes it at once.
+  @MainActor func testSwipesOnTasks() throws {
+    let env = ProcessInfo.processInfo.environment
+    XCUIDevice.shared.orientation = .portrait
+    let app = XCUIApplication(bundleIdentifier: env["BUNDLE"]!)
+    app.launchArguments = ["-sample", "tasks"]
+    app.launch()
+
+    let row = { (text: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
+    let swipe = { (text: String, distance: CGFloat) in
+      let start = row(text).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
+      start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: distance, dy: 0)))
+      sleep(1)
+    }
+    let shoot = { (name: String) in
+      try XCUIScreen.main.screenshot().pngRepresentation.write(
+        to: URL(filePath: "\(env["OUT"]!)/\(env["TAG"]!)-\(name).png"))
+    }
+    XCTAssertTrue(row("Забрать посылку").waitForExistence(timeout: 5))
+
+    swipe("Забрать посылку", 150)
+    try shoot("open")
+    app.scrollViews.buttons["Done"].firstMatch.tap()
+    sleep(1)
+    try shoot("ticked")
+
+    swipe("Купить молоко", 150)
+    app.buttons["Delete"].firstMatch.tap()
+    sleep(1)
+    XCTAssertFalse(row("Купить молоко").exists)
+    try shoot("deleted")
+
+    app.swipeUp()
+    swipe("Забрать посылку", 150)
+    try shoot("done")
+    app.buttons["Today"].firstMatch.tap()
+    sleep(1)
+    try shoot("reopened")
+
+    // The whole way across only changes the state.
+    swipe("Забрать посылку", 330)
+    XCTAssertTrue(row("Забрать посылку").exists)
+    try shoot("across")
+
+    app.terminate()
+    app.launchArguments += ["-AppleLanguages", "(ru)", "-theme", "system"]
+    app.launch()
+    XCTAssertTrue(row("Забрать посылку").waitForExistence(timeout: 5))
+    swipe("Забрать посылку", 150)
+    try shoot("russian")
+  }
+
   /// A tap and a drag on a slider choose a step, and a swipe that starts on it still scrolls the page.
   @MainActor func testSliders() throws {
     // The screenshots before may have left the phone on its side.

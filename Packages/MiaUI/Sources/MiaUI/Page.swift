@@ -89,6 +89,8 @@ public struct SoftSection<Content: View>: View {
       .buttonStyle(SoftRowButtonStyle())
       .labeledContentStyle(SoftLabeledStyle())
       .padding(.horizontal, Spacing.xl)
+      // A row that is swiped aside stays inside the card.
+      .clipShape(.rect(cornerRadius: Radius.card))
       .raised(in: .rect(cornerRadius: Radius.card))
 
       if let footer {

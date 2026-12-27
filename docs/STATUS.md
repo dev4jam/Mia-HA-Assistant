@@ -10,18 +10,18 @@ Last update: 27.12.2026.
 |---|---|
 | 1. Project, sign-in, typed chat | Done, checked on an iPhone |
 | 2. Voice Pokka and its download page | Done and measured on the phone. Nobody has listened to the 200 phrases or compared Full and Mini by ear |
-| 3. Ear | Built. Checked with generated speech only, not with the real microphone, a room or a TV |
-| 4. Home Assistant | Built. The phone reaches it: 23 tools, 76 devices. Commands are confirmed with one word, 1.8-2.9 s after the text of the command, checked with made-up results. No device was switched |
-| 5. Voice screen, setup, English | Built, with the new look. Setup was not walked through on the phone |
+| 3. Ear | Built. «Эй, Мия» works with the real microphone. Not checked from across the room or with a TV |
+| 4. Home Assistant | Built. The phone reaches it: 23 tools, 76 devices. Commands are confirmed with one word, 1.8-2.9 s after the text of the command, measured with made-up results. The owner checked it by voice at home on 27.12.2026 |
+| 5. Voice screen, setup, English | Built, with the new look. Setup was walked through on the phone |
 | 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The nearest place by location was checked on the simulator |
 | Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |
 | 7. 24-hour run | The log is ready, the run has not started |
 
 ## What is left to check by hand
 
-1. On the phone: go through the permissions screen and setup.
+1. English: recognition, "Hey Mia", answers, one-word confirmations.
 2. «Эй, Мия» from across the room, then with the TV on. Count false triggers.
-3. A light by voice, then the garage. Both work without a question.
+3. Opening and closing the garage by voice.
 4. Full and Mini by ear. The character of the answers.
 5. Web search, which is off by default.
 6. 24 hours on the charger, then read `Documents/run-log.csv`: time, event, battery, charging, heat, memory, failures, renewals. A "start" without a "stop" before it means that the app was closed by force or crashed.

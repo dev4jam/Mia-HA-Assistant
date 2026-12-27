@@ -25,7 +25,7 @@ Last update: 28.12.2026.
 | Sound | One engine for microphone and voice, in the mode of a loudspeaker call. The owner compared seven ways by ear and chose this one. The other microphone setups and the microphone test are gone. To be tried by voice from across the room |
 | English and Russian UI | Built, the screens were looked at in Russian on the simulator |
 | Requests without the part that matters | "Create a task for today" with a pause was cut off, and the model made up a task. Since 28.12.2026 (`OpenRequest`): Mia waits 2.5 s instead of 1.1 s for the rest, asks for what is missing at once and without a model, refuses made-up texts, says the task that was written down, and changes it when it is corrected. Checked with typed questions on the phone, not yet by voice |
-| Recognition of commands | Apple's recognition on the phone writes «удали все» as «удалили все» (2 of 10 phrases of the app's own voice), and tasks were ticked off instead of deleted. Such starts are put right now (`Misheard`). Tasks are deleted and ticked off several at once or by day, and the answer names them. GigaAM v4 (Russian and English, MIT, 253 MB as int8 ONNX) was compared on 16 phrases read by the owner, see below |
+| Recognition of commands | Apple's recognition on the phone writes «удали все» as «удалили все» (2 of 10 phrases of the app's own voice), and tasks were ticked off instead of deleted. Such starts are put right now (`Misheard`). Tasks are deleted and ticked off several at once or by day, and the answer names them. GigaAM v4 (Russian and English, MIT, 253 MB as int8 ONNX) is in use for everything said after the trigger, see below |
 | Dialogs for debugging | Debug builds keep the latest 100 dialogs in `Documents/dialog.json` on the phone, with what the tools were asked. Release builds do not |
 | Sound after the trigger | The owner found the first one harsh and ringing. Since 28.12.2026 two soft notes going up, nearly pure tones, chosen by the owner out of three |
 | Speed of the voice | 20 % faster than the voice speaks by itself, at the same height (`Tempo`). On the phone the recognition read 7 of 7 sentences the same before and after. Not yet judged by ear |
@@ -115,7 +115,7 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 ## Phone
 
 - `./device.sh` builds, installs and starts the app. The phone must be unlocked. With `MIA_HOME_URL` and `MIA_HOME_TOKEN` in `.env` it also connects the home and keeps trying until it works.
-- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `background` (open another app a few seconds after the start), `cue` (the microphone while the sound after the trigger plays), `manner` (the same questions with other positions of the sliders), `bell` (a quiet timer that the phone stops by itself), `voice`, `ear`, `weather`, `nearest`, `permissions`, `wake` (a screen that records twenty calls) and `wakes` (measures them), `tempo` (the voice as it is and faster), `far` (the trigger in quiet speech), `abilities` (questions from `Documents/abilities.txt`: prices are real, the lists are made up for the test), `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
+- `./device.sh -lab brain` asks the questions of `Documents/questions.txt`. Other measurements: `background` (open another app a few seconds after the start), `cue` (the microphone while the sound after the trigger plays), `manner` (the same questions with other positions of the sliders), `bell` (a quiet timer that the phone stops by itself), `voice`, `ear`, `weather`, `nearest`, `permissions`, `wake` (a screen that records twenty calls) and `wakes` (measures them), `tempo` (the voice as it is and faster), `far` (the trigger in quiet speech), `speech` (a screen that records the lines of `Documents/speech.txt`), `speeches` (they in the recognition of the phone), `giga` (they in GigaAM), `talk` (they through the whole hearing, `-list speech`, `calls` or `old`), `abilities` (questions from `Documents/abilities.txt`: prices are real, the lists are made up for the test), `commands` (home commands from `Documents/commands.txt`, nothing is switched), `home`, `download`. Results are in `Documents/lab-*.json`, `xcrun devicectl device copy from --domain-type appDataContainer` brings them.
 - `tools/screens/run.sh` takes screenshots on a simulator in every pose, also of a half folded iPhone Duo, and presses the buttons on its outer screen. Simulators have no usable sound, so the voice screen says that the microphone is silent.
 - `-lab network` tries the addresses in `LAB_HOSTS` and shows the networks of the phone. Use it when the home does not connect.
 - `-lab home` reads the address and the token from `LAB_HOME` and `LAB_TOKEN` and changes nothing.
@@ -131,4 +131,13 @@ Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now
 | 5 English | none | 5 right | 5 right |
 | 2 mixed | meaning of 1 | none | meaning of both |
 
-GigaAM needs up to 0.07 s for a slot of 7 s and about 450 MB of memory on the Mac. Not measured on the phone.
+All of its mistakes are endings and small words. Whisper large-v3-turbo changed the meaning of 3 of the 16.
+
+On the phone (iPhone 16 Pro Max, `-lab giga`, `-lab talk`):
+
+- One writing takes 0.16 to 0.25 s whatever the length, also behind another app.
+- The first start after an installation prepares the model for 15 s, later starts need no time. Until then the recognition of the phone is used. Once after an installation the lab did not start at all, which did not happen again.
+- All 16 phrases came through the whole hearing with the meaning right. Mia had the phrase 1.7 s after the last word on average, with the recognition of the phone 1.6 s.
+- The trigger is still found by the recognition of the phone.
+
+Not checked: a long day with it, heat, other people talking or the TV.

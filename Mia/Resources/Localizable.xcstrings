@@ -1214,13 +1214,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mia listens and answers in this language."
+            "value" : "Mia answers in the language of the question. This one is for what she says by herself, and for listening until speech recognition for both languages is downloaded on the Voice page."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На этом языке Мия слушает и отвечает."
+            "value" : "Мия отвечает на языке вопроса. Этот язык - для того, что она говорит сама, и для распознавания, пока на странице «Голос» не скачана модель для двух языков."
           }
         }
       }
@@ -4387,6 +4387,23 @@
         }
       }
     },
+    "voices.deleteWriterQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the recognition of both languages from the device?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить распознавание двух языков с устройства?"
+          }
+        }
+      }
+    },
     "voices.download" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4672,6 +4689,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голос"
+          }
+        }
+      }
+    },
+    "voices.writer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GigaAM v4"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GigaAM v4"
+          }
+        }
+      }
+    },
+    "voices.writing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распознавание речи"
+          }
+        }
+      }
+    },
+    "voices.writingFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understands Russian and English without switching. Without it Mia listens with Apple's recognition, only in the language chosen in Settings. GigaAM v4 by SaluteDevices, Core ML by smkrv."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Понимает русский и английский без переключения. Без неё Мия слушает через распознавание Apple и только на языке из настроек. GigaAM v4, автор SaluteDevices, Core ML - smkrv."
           }
         }
       }

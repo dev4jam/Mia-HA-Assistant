@@ -68,7 +68,8 @@ One switch changes everything that depends on the language. Each language is a `
 
 | Part | Russian | English |
 |---|---|---|
-| Recognition on the phone | DictationTranscriber `ru_RU` | DictationTranscriber `en_US` |
+| Trigger | DictationTranscriber `ru_RU` | DictationTranscriber `en_US` |
+| What is said after it | GigaAM v4, both languages at once | the same |
 | Trigger | «Эй, Мия» | "Hey Mia" |
 | Voice | Pokka `ru-f` | The same voice, Pokka `ru-f` |
 | Answers, filler phrases, confirmations | Russian | English |
@@ -100,6 +101,7 @@ Times and prices are read stiffly («восемнадцать часов сор�
 
 ### Voice models are downloaded, never bundled
 
+- After the trigger GigaAM v4 (Core ML, 483 MB, downloaded on the Voices page) writes the phrase about twice a second: the live words, the end of the phrase and the final text all come from it. Without the download the recognition of the phone does it, in the chosen language only. Mia answers in the language of the question.
 - The app ships without any voice model. Settings has a Voices page: each voice shows its languages, size and licence, with Download, Play sample, Use and Delete.
 - Downloads go over Wi-Fi by default, resume after a break, and are checked by SHA-256 against a list in the app.
 - Files live in Application Support and are excluded from iCloud backup. Deleting a voice removes all its files. The page shows the space used.

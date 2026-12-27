@@ -14,7 +14,9 @@ struct VoicesView: View {
         VoiceChoiceRow(id: nil, title: Strings.Voices.system, detail: Strings.Voices.systemDetail)
       }
 
-      ForEach(model.voices.packs) { VoiceSection(pack: $0) }
+      ForEach(VoicePack.all) { VoiceSection(pack: $0) }
+
+      WriterSection()
 
       SoftSection(footer: Strings.Voices.credits) {
         Toggle(Strings.Voices.mobileData, isOn: $settings.usesMobileData)
@@ -56,6 +58,37 @@ struct VoiceSection: View {
 
   private var details: String {
     "\(Strings.Voices.languages) · \(pack.size.formatted(.byteCount(style: .file))) · \(Strings.Voices.license)"
+  }
+}
+
+/// The model that writes down both languages.
+struct WriterSection: View {
+  @Environment(AppModel.self) private var model
+  @State private var isAskingDelete = false
+
+  private var state: VoiceStore.State { model.voices.state(of: .writer) }
+
+  var body: some View {
+    SoftSection(Strings.Voices.writing, footer: Strings.Voices.writingFooter) {
+      VoiceLabel(
+        title: Strings.Voices.writer,
+        detail: "\(Strings.Voices.languages) · \(VoicePack.writer.size.formatted(.byteCount(style: .file))) · MIT")
+
+      if state == .ready {
+        Button(Strings.Voices.delete, role: .destructive) { isAskingDelete = true }
+          .confirmationDialog(
+            Strings.Voices.deleteWriterQuestion, isPresented: $isAskingDelete, titleVisibility: .visible
+          ) {
+            Button(Strings.Voices.delete, role: .destructive) {
+              Task { await model.deleteWriter() }
+            }
+
+            Button(Strings.Settings.cancel, role: .cancel) {}
+          }
+      } else {
+        VoiceDownloadRow(pack: .writer, state: state)
+      }
+    }
   }
 }
 
@@ -113,17 +146,17 @@ struct VoiceDownloadRow: View {
   var body: some View {
     switch state {
     case .missing:
-      Button(Strings.Voices.download) { model.downloadVoice(pack) }
+      Button(Strings.Voices.download) { model.download(pack) }
     case .paused(let bytes):
       progress(bytes)
-      Button(Strings.Voices.resume) { model.downloadVoice(pack) }
+      Button(Strings.Voices.resume) { model.download(pack) }
     case .downloading(let bytes):
       progress(bytes)
       Button(Strings.Voices.pause) { model.voices.pause(pack) }
     case .failed(let error):
       Text(error.message)
         .foregroundStyle(Color.alert)
-      Button(Strings.Voices.retry) { model.downloadVoice(pack) }
+      Button(Strings.Voices.retry) { model.download(pack) }
     case .ready:
       EmptyView()
     }

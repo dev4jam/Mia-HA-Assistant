@@ -338,6 +338,20 @@ struct ConversationTests {
     #expect(app.conversation.messages.last?.text == "Записала." && server.requests.count == 1)
   }
 
+  @Test func answersInTheLanguageOfTheQuestion() async throws {
+    let server = StubProtocol.Server { _, _ in .init(body: Self.stream(["Ok."])) }
+    let app = try app(server)
+    app.settings.language = .russian
+
+    for text in ["Turn off the light", "ok", "Выключи свет", "ok"] {
+      app.conversation.send(text, to: .fast, models: Self.models)
+      await app.conversation.finish()
+    }
+
+    let isEnglish = server.requests.map { $0.body.contains("Always answer in English") }
+    #expect(isEnglish == [true, true, false, false])
+  }
+
   @Test func theJournalKeepsWhatWasAskedAndDone() async throws {
     let server = StubProtocol.Server { _, count in
       .init(body: count == 1 ? Self.call("remember", #"{"fact":"Tom is a cat"}"#) : Self.stream(["Запомнила."]))

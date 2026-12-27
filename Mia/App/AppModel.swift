@@ -25,6 +25,7 @@ final class AppModel {
   let alerts: AlertStore
   let todos: TodoList
   let ear: Ear
+  @ObservationIgnored let writer: Writer
   let talk: Talk
   /// A notification about a reminder was tapped.
   var wantsReminders = false
@@ -64,7 +65,7 @@ final class AppModel {
     speaker = Speaker(voices: voices, settings: settings, sound: sound)
     notifier = Notifier()
     presence = Presence(notifier)
-    let appleHome = AppleHome { [settings] in settings.language }
+    let appleHome = AppleHome { [settings] in ConversationLanguage.current ?? settings.language }
     self.appleHome = appleHome
     let home = HomeService(
       homeAssistant: HomeAssistant(store: store, defaults: defaults, session: session),
@@ -86,9 +87,11 @@ final class AppModel {
     self.conversation = conversation
     let ear = Ear(sound)
     self.ear = ear
-    let answerer = Answerer(conversation: conversation, speaker: speaker, library: library, settings: settings)
+    let writer = Writer { [voices] in voices.directory(of: VoicePack.writer.id) }
+    self.writer = writer
+    let answerer = Answerer(conversation: conversation, speaker: speaker, library: library)
     talk = Talk(
-      ear: ear, language: { [settings] in settings.language },
+      ear: ear, writer: writer, language: { [settings] in settings.language },
       hints: { [settings, todos] in Hints.all(settings.language, home: home.hints, tasks: todos.hints) },
       answer: answerer.answer,
       interrupt: conversation.stop, cue: speaker.cue, onQuiet: tools.forget,
@@ -152,6 +155,10 @@ final class AppModel {
       runLog.start(talk)
       location.refresh()
       Task { await speaker.prepare() }
+      Task {
+        await writer.prepare()
+        runLog.note(writer.isReady ? "writer" : "no writer", talk)
+      }
       upkeep?.cancel()
       upkeep = Task { await keepReady() }
     } else {
@@ -236,6 +243,23 @@ final class AppModel {
     }
 
     await voices.delete(pack)
+  }
+
+  func download(_ pack: VoicePack) {
+    if pack == .writer { downloadWriter() } else { downloadVoice(pack) }
+  }
+
+  private func downloadWriter() {
+    voices.download(.writer, usesMobileData: settings.usesMobileData)
+    Task {
+      await voices.finish(.writer)
+      await writer.prepare()
+    }
+  }
+
+  func deleteWriter() async {
+    await writer.unload()
+    await voices.delete(.writer)
   }
 
   func playSample() {

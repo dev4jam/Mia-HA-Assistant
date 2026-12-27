@@ -1,6 +1,8 @@
 import Foundation
 
 /// Decides from recognized text when Mia was called and when a phrase is over. Holds no audio and no clock.
+///
+/// With a writer the recognition only finds the trigger. What was said and whether it is over comes from `write`.
 nonisolated struct PhraseTracker: Sendable {
   enum Mode: Equatable, Sendable {
     /// Only the trigger counts, everything else is forgotten.
@@ -32,7 +34,14 @@ nonisolated struct PhraseTracker: Sendable {
   private(set) var mode: Mode
   /// The trigger was heard, also when it was not needed.
   private(set) var isCalled = false
+  /// Where the phrase begins, in seconds of sound. A bit early, because the call may be in two pieces.
+  private(set) var start = 0.0
   private let timing: Timing
+  private var isWritten: Bool
+  /// When the sound of the latest written text was taken.
+  private var lastWriting = 0.0
+  /// Every version of the phrase. Two that take turns are not somebody who still talks.
+  private var versions: Set<String> = []
   /// Final text of the current phrase, or the last words before a trigger.
   private var settled = ""
   private var current = ""
@@ -41,9 +50,10 @@ nonisolated struct PhraseTracker: Sendable {
 
   // MARK: - Interface
 
-  init(mode: Mode, now: Double, timing: Timing = Timing()) {
+  init(mode: Mode, now: Double, timing: Timing = Timing(), isWritten: Bool = false) {
     self.mode = mode
     self.timing = timing
+    self.isWritten = isWritten
     lastChange = now
   }
 
@@ -54,6 +64,7 @@ nonisolated struct PhraseTracker: Sendable {
     if mode == .waiting, let command = Trigger.command(in: heard, after: settled) {
       mode = .listening
       isCalled = true
+      start = max(0, heard.start - 1)
       settled = ""
       current = command
       lastChange = now
@@ -77,13 +88,47 @@ nonisolated struct PhraseTracker: Sendable {
 
     let text = Self.join(settled, current)
 
-    if text != lastText {
+    if !isWritten, text != lastText {
       lastText = text
       lastChange = now
       events.append(.partial(text))
     }
 
     return events
+  }
+
+  /// All of the phrase as the writer has it. `time` is when it got the sound.
+  mutating func write(_ text: String, time: Double) -> Event? {
+    guard mode == .listening, isWritten else { return nil }
+
+    let written = text
+    var text = Trigger.body(of: written, isCalled: isCalled)
+
+    // Only the call was said, and it was written as something else.
+    if isCalled, text == written, !SpokenText.hasWords(settled + current), text.split(separator: " ").count <= 2 {
+      text = ""
+    }
+
+    lastWriting = time
+
+    if SpokenText.hasWords(text), versions.insert(text.lowercased().filter { $0.isLetter || $0.isNumber }).inserted {
+      lastChange = time
+    }
+
+    guard text != lastText else { return nil }
+
+    lastText = text
+
+    return .partial(text)
+  }
+
+  /// The writer does not work. The recognition has the words as well.
+  mutating func stopWriting(now: Double) -> Event? {
+    isWritten = false
+    lastText = Self.join(settled, current)
+    lastChange = now
+
+    return mode == .listening ? .partial(lastText) : nil
   }
 
   /// Call a few times a second.
@@ -93,7 +138,8 @@ nonisolated struct PhraseTracker: Sendable {
     if SpokenText.hasWords(lastText) {
       let pause = OpenRequest.isOpen(lastText) ? max(timing.pause, timing.openPause) : timing.pause
 
-      return now - lastChange >= pause ? .phrase(lastText) : nil
+      // Silence counts when it was written down and brought nothing new.
+      return (isWritten ? lastWriting : now) - lastChange >= pause ? .phrase(lastText) : nil
     }
 
     return now - lastChange >= timing.patience ? .silence : nil

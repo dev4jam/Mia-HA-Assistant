@@ -27,6 +27,8 @@ final class Talk {
   struct Pace {
     var phrase = PhraseTracker.Timing()
     var tick = Duration.milliseconds(150)
+    /// Between two writings of a phrase that is being said.
+    var writing = Duration.milliseconds(250)
     /// The quiet between two bells.
     var bellPause: Double = 2.5
     var bellDelay = Duration.milliseconds(400)
@@ -48,6 +50,8 @@ final class Talk {
   private enum Signal {
     case heard(Heard)
     case tick
+    /// The text and when its sound was taken. No text: the writer does not work.
+    case written(String?, Double)
     case failed(EarError)
   }
 
@@ -64,6 +68,7 @@ final class Talk {
   private(set) var calls = 0
 
   @ObservationIgnored private let ear: Listening
+  @ObservationIgnored private let writer: Writing?
   @ObservationIgnored private let pace: Pace
   @ObservationIgnored private let language: () -> ConversationLanguage
   @ObservationIgnored private let hints: () -> [String]
@@ -79,11 +84,12 @@ final class Talk {
   /// `answer` returns when the answer has been said, `false` when there is none. `cue` is the sound for "I am
   /// listening", it comes at once when the trigger is heard. `onQuiet` marks the end of a conversation.
   init(
-    ear: Listening, pace: Pace = Pace(), language: @escaping () -> ConversationLanguage,
+    ear: Listening, writer: Writing? = nil, pace: Pace = Pace(), language: @escaping () -> ConversationLanguage,
     hints: @escaping () -> [String] = { [] }, answer: @escaping (String) async -> Bool,
     interrupt: @escaping () -> Void, cue: @escaping () -> Void = {}, onQuiet: @escaping () -> Void, bell: Bell = Bell()
   ) {
     self.ear = ear
+    self.writer = writer
     self.pace = pace
     self.language = language
     self.hints = hints
@@ -281,7 +287,8 @@ final class Talk {
 
     if let patience { timing.patience = patience }
 
-    var tracker = PhraseTracker(mode: mode, now: 0, timing: timing)
+    let writer = writer?.isReady == true ? writer : nil
+    var tracker = PhraseTracker(mode: mode, now: 0, timing: timing, isWritten: writer != nil)
     let (signals, continuation) = AsyncStream.makeStream(of: Signal.self)
     let heard = ear.listen(language(), hints: hints())
     let reading = Task {
@@ -299,9 +306,31 @@ final class Talk {
         continuation.yield(.tick)
       }
     }
+    var writing: Task<Void, Never>?
+    let write = { [ear, pace] (start: Double) in
+      guard let writer else { return }
+
+      writing = Task {
+        let phrase = PhraseWriter(writer, from: start, sound: ear.sound)
+
+        while !Task.isCancelled {
+          let time = now()
+          let text = await phrase.text()
+          continuation.yield(.written(text, time))
+
+          if text == nil { return }
+
+          try? await Task.sleep(for: pace.writing)
+        }
+      }
+    }
+
+    if mode == .listening { write(0) }
+
     defer {
       reading.cancel()
       ticking.cancel()
+      writing?.cancel()
       continuation.finish()
     }
 
@@ -314,6 +343,7 @@ final class Talk {
           if event == .called {
             calls += 1
             phase = .listening
+            write(tracker.start)
             onCalled()
             cue()
           }
@@ -326,6 +356,10 @@ final class Talk {
         {
           return .bellStopped
         }
+      case .written(let text, let time):
+        let event = if let text { tracker.write(text, time: time) } else { tracker.stopWriting(now: now()) }
+
+        if case .partial(let text) = event { words = text }
       case .tick:
         switch tracker.tick(now: now()) {
         case .phrase(let text): return .phrase(text, isCalled: tracker.isCalled)

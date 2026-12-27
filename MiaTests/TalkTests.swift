@@ -10,6 +10,14 @@ private final class StubEar: Listening {
   private var steps: [Step]
   private(set) var count = 0
   var level: Float = 0
+  /// Where the sound of a phrase was asked for.
+  private(set) var starts: [Double] = []
+
+  func sound(since start: Double) -> [Float] {
+    starts.append(start)
+
+    return []
+  }
 
   init(_ steps: [Step]) { self.steps = steps }
 
@@ -29,6 +37,16 @@ private final class StubEar: Listening {
   }
 }
 
+/// Writes these texts one after the other, the last one again and again.
+private final class StubWriter: Writing {
+  private var texts: [String?]
+  var isReady = true
+
+  init(_ texts: [String?]) { self.texts = texts }
+
+  func text(of samples: [Float]) async -> String? { texts.count > 1 ? texts.removeFirst() : texts.first ?? nil }
+}
+
 struct TalkTests {
   private final class Log {
     var asked: [String] = []
@@ -39,15 +57,17 @@ struct TalkTests {
 
   private let log = Log()
 
-  private func talk(_ ear: StubEar, renewal: Double = 600, answers: Bool = true, answerTime: Duration = .zero)
+  private func talk(
+    _ ear: StubEar, writer: StubWriter? = nil, renewal: Double = 600, answers: Bool = true, answerTime: Duration = .zero
+  )
     -> Talk
   {
     let pace = Talk.Pace(
-      phrase: .init(pause: 0.03, patience: 0.12), tick: .milliseconds(5), renewal: renewal,
+      phrase: .init(pause: 0.03, patience: 0.12), tick: .milliseconds(5), writing: .milliseconds(5), renewal: renewal,
       retries: [.milliseconds(5)])
 
     return Talk(
-      ear: ear, pace: pace, language: { .russian },
+      ear: ear, writer: writer, pace: pace, language: { .russian },
       answer: { [log] text in
         log.asked.append(text)
         try? await Task.sleep(for: answerTime)
@@ -77,6 +97,51 @@ struct TalkTests {
     await wait { talk.phase == .waiting }
     #expect(talk.phase == .waiting)
     #expect(log.quiet >= 1)
+    talk.stop()
+  }
+
+  @Test func takesTheWordsFromTheWriter() async {
+    let ear = StubEar([.hears("Эй, Мия, дилит ол май")])
+    let talk = talk(ear, writer: StubWriter(["Hey Mia, delete", "Hey Mia, delete all my tasks."]))
+    talk.start()
+    await wait { !log.asked.isEmpty }
+
+    #expect(log.asked == ["delete all my tasks."])
+    #expect(talk.calls == 1)
+    #expect(ear.starts.allSatisfy { $0 == 0 })
+    talk.stop()
+  }
+
+  @Test func theWriterAloneIsEnoughAfterATap() async {
+    let ear = StubEar([.silent])
+    let talk = talk(ear, writer: StubWriter(["", "Turn on", "Turn on the light"]))
+    talk.tap()
+    talk.tap()
+    await wait { !log.asked.isEmpty }
+
+    #expect(log.asked.first == "Turn on the light")
+    talk.stop()
+  }
+
+  @Test func withoutAWorkingWriterTheRecognitionIsUsed() async {
+    let ear = StubEar([.hears("Эй, Мия, включи свет")])
+    let talk = talk(ear, writer: StubWriter([nil]))
+    talk.start()
+    await wait { !log.asked.isEmpty }
+
+    #expect(log.asked == ["включи свет"])
+    talk.stop()
+  }
+
+  @Test func aWriterThatIsNotLoadedIsLeftOut() async {
+    let ear = StubEar([.hears("Эй, Мия, включи свет")])
+    let writer = StubWriter(["что-то другое"])
+    writer.isReady = false
+    let talk = talk(ear, writer: writer)
+    talk.start()
+    await wait { !log.asked.isEmpty }
+
+    #expect(log.asked == ["включи свет"])
     talk.stop()
   }
 

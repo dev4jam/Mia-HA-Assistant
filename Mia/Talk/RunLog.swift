@@ -48,9 +48,7 @@ final class RunLog {
     try? Data((lines.joined(separator: "\n") + "\n").utf8).write(to: file, options: .atomic)
   }
 
-  // MARK: - Private
-
-  private func note(_ event: String, _ talk: Talk) {
+  func note(_ event: String, _ talk: Talk) {
     let device = UIDevice.current
     let heat = ["normal", "fair", "serious", "critical"]
     let level = ProcessInfo.processInfo.thermalState.rawValue
@@ -61,6 +59,8 @@ final class RunLog {
     ]
     add(values.joined(separator: ","))
   }
+
+  // MARK: - Private
 
   nonisolated static func memory() -> Int {
     var info = task_vm_info_data_t()

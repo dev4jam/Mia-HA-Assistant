@@ -50,6 +50,25 @@ nonisolated enum Trigger {
     return nil
   }
 
+  /// A written phrase without the call in front of it. `isCalled`: there was one, so what is left of it goes too.
+  static func body(of text: String, isCalled: Bool) -> String {
+    if let command = command(in: Heard(text: text, isFinal: false), isExact: !isCalled) { return command }
+
+    let words = words(text)
+
+    guard isCalled, let first = words.first else { return text }
+
+    // «Эмиа», «Имия»: the two words written as one.
+    if let name = words.last(where: { $0.word.count <= 6 && ["мия", "миа", "mia"].contains($0.word.suffix(3)) }) {
+      return rest(of: text, after: name.range)
+    }
+
+    if names.contains(first.word) { return rest(of: text, after: first.range) }
+
+    // «Эй» and a name that was written in yet another way.
+    return calls.contains(first.word) ? rest(of: text, after: words.prefix(2).last?.range ?? first.range) : text
+  }
+
   // MARK: - Private
 
   private static func quietCommand(in text: String) -> String? {

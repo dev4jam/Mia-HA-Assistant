@@ -232,7 +232,7 @@ struct AppleHomePrivacyTests {
     conversation.send("hi", to: .fast, models: Self.models)
     await conversation.finish()
     #expect(server.requests.count == 3 && conversation.messages.last?.text == "Hi.")
-    #expect(server.requests.last?.body.contains(Strings.Speech(app.settings.language).appleShared) == true)
+    #expect(server.requests.last?.body.contains(Strings.Speech(.english).appleShared) == true)
     #expect(isClean(server))
     #expect(app.log.entries.allSatisfy { $0.isSuccess })
   }

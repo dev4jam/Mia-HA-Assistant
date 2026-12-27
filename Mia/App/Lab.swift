@@ -19,7 +19,9 @@
       case "far": await far(model)
       case "tempo": await tempo(model)
       case "wakes": await wakes(model)
+      case "talk": await wholeTalk(model)
       case "speeches": await speeches(model)
+      case "giga": await giga(model)
       case "bell": await bell(model)
       case "cue": await cue(model)
       case "background": await background(model)
@@ -742,6 +744,166 @@
       return (try? await reading.value) ?? ["error", ""]
     }
 
+    /// A recording instead of the microphone, at the speed of real life. Every listening gets the next piece.
+    private final class Tape: SoundSource {
+      var pieces: [[Float]] = []
+      private(set) var end = ContinuousClock.now
+      private var task: Task<Void, Never>?
+
+      func listen() throws -> AsyncStream<Sound> {
+        let (stream, continuation) = AsyncStream.makeStream(of: Sound.self)
+        let samples = pieces.isEmpty ? [] : pieces.removeFirst()
+        let step = Int(LogMel.rate / 10)
+        // The last loud moment, for measuring how long Mia needs after it.
+        let loud = Array(stride(from: 0, to: max(0, samples.count - step), by: step)).last { start in
+          samples[start..<start + step].contains { abs($0) > 0.03 }
+        }
+        end = .now + .seconds(Double((loud ?? 0) + step) / LogMel.rate)
+        task = Task {
+          var position = 0
+          let start = ContinuousClock.now
+
+          while !Task.isCancelled {
+            let piece = Array(samples.dropFirst(position).prefix(step))
+            continuation.yield(
+              Sound(samples: piece + [Float](repeating: 0, count: step - piece.count), rate: LogMel.rate))
+            position += step
+            try? await Task.sleep(until: start + .seconds(Double(position) / LogMel.rate), clock: .continuous)
+          }
+        }
+
+        return stream
+      }
+
+      func endListening() { task?.cancel() }
+
+      func close() {}
+    }
+
+    private static func recording(_ take: WakeTest.Take) -> [Float] {
+      guard let file = try? AVAudioFile(forReading: take.file),
+        let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+        (try? file.read(into: buffer)) != nil,
+        let format = AVAudioFormat(standardFormatWithSampleRate: LogMel.rate, channels: 1),
+        let sound = SoundConverter(from: file.processingFormat, to: format)?.convert(buffer),
+        let data = sound.floatChannelData?[0]
+      else { return [] }
+
+      return Array(UnsafeBufferPointer(start: data, count: Int(sound.frameLength)))
+    }
+
+    /// The recordings of `-lab speech` and `-lab wake` through all of Mia's hearing, without an answer.
+    private static func wholeTalk(_ model: AppModel) async {
+      // Two recognitions of Apple stop each other, so the real Mia does not listen meanwhile.
+      try? await Task.sleep(for: .seconds(1))
+      model.setTalking(false)
+      UIApplication.shared.isIdleTimerDisabled = true
+      let clock = ContinuousClock()
+      let start = clock.now
+      write(["rows": ["loading"]], to: "talk")
+      await model.writer.prepare()
+      var rows = ["ready \(model.writer.isReady) after \(start.duration(to: clock.now) / .seconds(1)) s"]
+      write(["rows": rows], to: "talk")
+      let tape = Tape()
+      let slot = Int(WakeTest.speechSlot * LogMel.rate)
+      let speech = recording(.speech)
+      let calls = recording(.call)
+      let chosen = UserDefaults.standard.string(forKey: "list") == "calls"
+      // For comparison: only the recognition of Apple.
+      let isOld = UserDefaults.standard.string(forKey: "list") == "old"
+      tape.pieces =
+        chosen
+        ? stride(from: 2 * Int(LogMel.rate), to: calls.count, by: 4 * Int(LogMel.rate)).map {
+          Array(calls[$0..<min($0 + 4 * Int(LogMel.rate), calls.count)])
+        }
+        : stride(from: 0, to: speech.count - slot / 2, by: slot).map {
+          Array(speech[$0..<min($0 + slot, speech.count)])
+        }
+      let count = tape.pieces.count
+      let talk = Talk(
+        ear: Ear(tape), writer: isOld ? nil : model.writer, pace: Talk.Pace(phrase: .init(patience: 3), renewal: 5),
+        language: { .russian }, hints: { model.hints },
+        answer: { text in
+          let wait = (tape.end.duration(to: .now) / .seconds(1)).formatted(.number.precision(.fractionLength(1)))
+          rows.append("\(count - tape.pieces.count): \(wait) s | \(text)")
+          write(["rows": rows], to: "talk")
+
+          return !chosen
+        }, interrupt: {},
+        onQuiet: {
+          rows.append("\(count - tape.pieces.count): quiet")
+          write(["rows": rows], to: "talk")
+        })
+
+      if !chosen { talk.start() }
+
+      talk.tap()
+
+      for _ in 0..<150 where !tape.pieces.isEmpty || talk.phase == .listening {
+        try? await Task.sleep(for: .seconds(1))
+      }
+
+      talk.stop()
+      write(["rows": rows, "calls": talk.calls, "finished": true], to: "talk")
+    }
+
+    /// GigaAM on this phone: how long it loads and writes, and what it makes of `-lab speech`.
+    private static func giga(_ model: AppModel) async {
+      model.setTalking(true)
+      var result: [String: Any] = [:]
+      let folder = VoiceStore.defaultFolder.appending(path: "gigaam-v4")
+      let clock = ContinuousClock()
+
+      do {
+        var samples: [Float] = []
+
+        if let file = try? AVAudioFile(forReading: WakeTest.Take.speech.file),
+          let buffer = AVAudioPCMBuffer(
+            pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+          (try? file.read(into: buffer)) != nil,
+          let format = AVAudioFormat(standardFormatWithSampleRate: LogMel.rate, channels: 1),
+          let sound = SoundConverter(from: file.processingFormat, to: format)?.convert(buffer),
+          let data = sound.floatChannelData?[0]
+        {
+          samples = Array(UnsafeBufferPointer(start: data, count: Int(sound.frameLength)))
+        }
+
+        var start = clock.now
+        let writer = try await GigaModel(folder: folder)
+        result["load"] = start.duration(to: clock.now) / .seconds(1)
+        result["memory"] = os_proc_available_memory() / 1_000_000
+        write(result, to: "giga")
+        let slot = Int(WakeTest.speechSlot * LogMel.rate)
+        var rows: [String] = []
+
+        for from in stride(from: 0, to: samples.count - slot / 2, by: slot) {
+          start = clock.now
+          let text = try await writer.text(of: Array(samples[from..<min(from + slot, samples.count)]))
+          rows.append("\(start.duration(to: clock.now) / .milliseconds(1)) \(text)")
+          result["rows"] = rows
+          write(result, to: "giga")
+        }
+
+        // Meanwhile another app is opened: Mia also has to understand from behind it.
+        var states: [String] = []
+
+        for _ in 0..<20 {
+          start = clock.now
+          let text = try? await writer.text(of: Array(samples.prefix(slot)))
+          let state = UIApplication.shared.applicationState.rawValue
+          states.append("state \(state): \(start.duration(to: clock.now) / .milliseconds(1)) \(text ?? "failed")")
+          result["behind"] = states
+          write(result, to: "giga")
+          try? await Task.sleep(for: .seconds(1))
+        }
+      } catch {
+        result["error"] = "\(error)"
+      }
+
+      result["finished"] = true
+      write(result, to: "giga")
+    }
+
     /// What was read for `-lab speech`, phrase by phrase, by the recognition of the phone in both languages.
     private static func speeches(_ model: AppModel) async {
       try? await Task.sleep(for: .seconds(4))
@@ -979,7 +1141,7 @@
     private static func download(_ model: AppModel) async {
       let clock = ContinuousClock()
 
-      for pack in model.voices.packs.reversed() {
+      for pack in VoicePack.all.reversed() {
         let start = clock.now
         model.voices.download(pack, usesMobileData: false)
         await model.voices.finish(pack)
@@ -1000,7 +1162,7 @@
       ]
       var report: [[String: Any]] = []
 
-      for pack in model.voices.packs {
+      for pack in VoicePack.all {
         guard let directory = model.voices.directory(of: pack.id) else { continue }
 
         for graphics in [true, false] {

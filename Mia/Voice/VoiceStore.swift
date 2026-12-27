@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Which voices are on the phone, and their downloads.
+/// Which voices and which model for writing are on the phone, and their downloads.
 @Observable
 final class VoiceStore {
   enum State: Equatable {
@@ -24,7 +24,9 @@ final class VoiceStore {
 
   // MARK: - Initialization
 
-  init(folder: URL = VoiceStore.defaultFolder, downloader: VoiceDownloader, packs: [VoicePack] = VoicePack.all) {
+  init(
+    folder: URL = VoiceStore.defaultFolder, downloader: VoiceDownloader, packs: [VoicePack] = VoicePack.all + [.writer]
+  ) {
     self.folder = folder
     self.downloader = downloader
     self.packs = packs

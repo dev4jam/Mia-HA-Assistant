@@ -96,7 +96,10 @@ nonisolated enum Strings {
     static var footer: String {
       String(
         localized: "language.footer",
-        defaultValue: "Mia listens and answers in this language.")
+        defaultValue: """
+          Mia answers in the language of the question. This one is for what she says by herself, and for listening \
+          until speech recognition for both languages is downloaded on the Voice page.
+          """)
     }
   }
 
@@ -792,6 +795,25 @@ nonisolated enum Strings {
           Pokka 1.0 by bgub, Apache-2.0. The Russian voice is based on Google FLEURS-R \
           recordings, CC BY 4.0.
           """)
+    }
+
+    static var writing: String { String(localized: "voices.writing", defaultValue: "Speech recognition") }
+
+    static var writer: String { String(localized: "voices.writer", defaultValue: "GigaAM v4") }
+
+    static var writingFooter: String {
+      String(
+        localized: "voices.writingFooter",
+        defaultValue: """
+          Understands Russian and English without switching. Without it Mia listens with Apple's recognition, only in \
+          the language chosen in Settings. GigaAM v4 by SaluteDevices, Core ML by smkrv.
+          """)
+    }
+
+    static var deleteWriterQuestion: String {
+      String(
+        localized: "voices.deleteWriterQuestion",
+        defaultValue: "Delete the recognition of both languages from the device?")
     }
 
     static var network: String {

@@ -58,6 +58,8 @@ final class Conversation {
 
   private(set) var messages: [ChatMessage]
   private(set) var isAnswering = false
+  /// The language of the running or the latest answer: the one of the question.
+  @ObservationIgnored private(set) var language: ConversationLanguage
 
   @ObservationIgnored private let client: any ModelClient
   @ObservationIgnored private let settings: AppSettings
@@ -85,6 +87,7 @@ final class Conversation {
   ) {
     self.client = client
     self.settings = settings
+    language = settings.language
     self.log = log
     self.persona = persona
     self.speaker = speaker
@@ -111,6 +114,9 @@ final class Conversation {
     messages.append(ChatMessage(role: .user, text: text))
     let answer = ChatMessage(role: .assistant, status: .waiting)
     let history = Self.history(messages)
+    language =
+      messages.lazy.reversed().filter { $0.role == .user }.compactMap { ConversationLanguage.of($0.text) }.first
+      ?? settings.language
     messages.append(answer)
     isAnswering = true
 
@@ -118,7 +124,9 @@ final class Conversation {
     task = Task {
       await Steps.$current.withValue(Steps()) {
         await Said.$words.withValue(Said.words(in: history)) {
-          await run(history, role: role, models: models, answerID: answer.id, isSpoken: isSpoken)
+          await ConversationLanguage.$current.withValue(language) {
+            await run(history, role: role, models: models, answerID: answer.id, isSpoken: isSpoken)
+          }
         }
       }
       isAnswering = false
@@ -158,7 +166,7 @@ final class Conversation {
     var firstText: Duration?
     var outcome: ChatMessage.Status = .done
 
-    if isSpoken { speaker.begin(settings.language) }
+    if isSpoken { speaker.begin(language) }
 
     do {
       let put = { (change: (inout ChatMessage) -> Void) in
@@ -175,7 +183,7 @@ final class Conversation {
       let whisper = { (secret: String) in
         if firstText == nil { firstText = start.duration(to: clock.now) }
         if isSpoken { self.speaker.add(secret) }
-        let instead = Strings.Speech(self.settings.language).appleShared + " "
+        let instead = Strings.Speech(self.language).appleShared + " "
         put { $0.add(secret: secret, instead: instead) }
       }
       var isComplete = false
@@ -200,7 +208,7 @@ final class Conversation {
 
       for _ in 0..<Self.maxRounds where !isComplete {
         isComplete = try await round(&run, models: models, onText: say, onSecret: whisper) {
-          if isSpoken { speaker.add(Strings.Speech(settings.language).filler + " ") }
+          if isSpoken { speaker.add(Strings.Speech(language).filler + " ") }
         }
       }
 
@@ -228,7 +236,7 @@ final class Conversation {
       history.dropLast().last?.content.hasSuffix("?") != true
     else { return nil }
 
-    return Strings.Speech(settings.language).question(kind)
+    return Strings.Speech(language).question(kind)
   }
 
   /// One answer of a model and the tools it asks for. Returns `true` when nothing is left to do.
@@ -303,7 +311,7 @@ final class Conversation {
       model: model,
       instructions: Instructions.parts(
         persona: persona.prompt, manner: settings.manner, home: home.prompt, alerts: alerts(),
-        whereabouts: whereabouts() ?? "", language: settings.language, now: .now),
+        whereabouts: whereabouts() ?? "", language: language, now: .now),
       groups: groups.filter { !$0.tools.isEmpty })
   }
 

@@ -7,7 +7,18 @@ protocol Listening: AnyObject {
   var level: Float { get }
   /// Listens until the reader stops reading. Ends with an error when the sound or the recognition is lost.
   func listen(_ language: ConversationLanguage, hints: [String]) -> AsyncThrowingStream<Heard, any Error>
+  /// The sound itself at 16 kHz, from this many seconds after the start of listening.
+  func sound(since start: Double) -> [Float]
 }
+
+/// Where the sound comes from: the microphone, or a recording in a lab.
+protocol SoundSource: AnyObject {
+  func listen() throws -> AsyncStream<Sound>
+  func endListening()
+  func close()
+}
+
+extension SoundEngine: SoundSource {}
 
 /// The microphone and the recognition together.
 @Observable
@@ -16,7 +27,8 @@ final class Ear: Listening {
 
   private(set) var level: Float = 0
 
-  @ObservationIgnored private let sound: SoundEngine
+  @ObservationIgnored private let sound: SoundSource
+  @ObservationIgnored private var recent = RecentSound()
   @ObservationIgnored private var lastSound = ContinuousClock.now
   @ObservationIgnored private var running: Task<Void, Never>?
 
@@ -25,7 +37,7 @@ final class Ear: Listening {
 
   // MARK: - Initialization
 
-  init(_ sound: SoundEngine) { self.sound = sound }
+  init(_ sound: SoundSource) { self.sound = sound }
 
   // MARK: - Interface
 
@@ -49,6 +61,8 @@ final class Ear: Listening {
 
     return stream
   }
+
+  func sound(since start: Double) -> [Float] { recent.since(start) }
 
   // MARK: - Private
 
@@ -101,6 +115,9 @@ final class Ear: Listening {
 
   private func feed(_ sounds: AsyncStream<Sound>, to recognizer: Recognizer) async throws {
     var converter: SoundConverter?
+    var plain: SoundConverter?
+    let format = AVAudioFormat(standardFormatWithSampleRate: LogMel.rate, channels: 1)
+    recent = RecentSound()
 
     for await sound in sounds {
       lastSound = .now
@@ -109,6 +126,12 @@ final class Ear: Listening {
       guard let buffer = SoundConverter.buffer(sound.samples, rate: sound.rate) else { continue }
 
       if converter == nil { converter = SoundConverter(from: buffer.format, to: recognizer.format) }
+
+      if plain == nil, let format { plain = SoundConverter(from: buffer.format, to: format) }
+
+      if let piece = plain?.convert(buffer), let data = piece.floatChannelData?[0] {
+        recent.add(Array(UnsafeBufferPointer(start: data, count: Int(piece.frameLength))))
+      }
 
       if let converted = converter?.convert(buffer) {
         // A new buffer every time, and nothing here keeps it.

@@ -5,13 +5,11 @@ final class Answerer {
   private let conversation: Conversation
   private let speaker: Speaking
   private let library: ModelLibrary
-  private let settings: AppSettings
 
-  init(conversation: Conversation, speaker: Speaking, library: ModelLibrary, settings: AppSettings) {
+  init(conversation: Conversation, speaker: Speaking, library: ModelLibrary) {
     self.conversation = conversation
     self.speaker = speaker
     self.library = library
-    self.settings = settings
   }
 
   /// Returns when the answer has been said. `false` means that something went wrong and Mia said so.
@@ -26,8 +24,8 @@ final class Answerer {
 
     guard !Task.isCancelled else { return false }
 
-    speaker.begin(settings.language)
-    speaker.add(Strings.Speech(settings.language).failure)
+    speaker.begin(conversation.language)
+    speaker.add(Strings.Speech(conversation.language).failure)
     speaker.end()
     await speaker.finish()
 

@@ -14,6 +14,22 @@ nonisolated enum ConversationLanguage: String, CaseIterable, Codable, Identifiab
   }
 }
 
+nonisolated extension ConversationLanguage {
+  /// The language of the answer that is being made, for tools that say something themselves.
+  @TaskLocal static var current: ConversationLanguage?
+
+  /// The language of a message, `nil` when a single word or a number does not tell.
+  static func of(_ text: String) -> ConversationLanguage? {
+    if text.contains(where: { ("а"..."я").contains($0.lowercased()) || $0.lowercased() == "ё" }) {
+      .russian
+    } else if text.split(whereSeparator: { !$0.isLetter && $0 != "'" }).count > 1 {
+      .english
+    } else {
+      nil
+    }
+  }
+}
+
 /// Builds the instructions from the persona files and the current settings.
 nonisolated enum Instructions {
   /// What the app itself needs, whatever the persona files say.

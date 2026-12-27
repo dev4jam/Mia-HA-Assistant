@@ -86,6 +86,14 @@ struct AudioLevelTests {
 }
 
 struct VoicePackTests {
+  @Test func theWriterIsPinned() {
+    let pack = VoicePack.writer
+    #expect(pack.files.allSatisfy { $0.sha256.count == 64 && $0.size > 0 && pack.url(of: $0)?.scheme == "https" })
+    #expect(Set(pack.files.map(\.path)).count == pack.files.count)
+    #expect(pack.files.contains { $0.path == "tokens.json" })
+    #expect(!VoicePack.all.contains(pack))
+  }
+
   @Test func everyPackIsComplete() {
     for pack in VoicePack.all {
       #expect(pack.files.contains { $0.path == "model.safetensors" })

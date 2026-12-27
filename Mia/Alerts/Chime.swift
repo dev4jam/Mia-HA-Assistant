@@ -2,17 +2,28 @@ import Foundation
 
 /// The sounds of the app. Made here, so it carries no recordings.
 nonisolated enum Chime {
-  /// "I am listening": one low, round tone. Without the edge of a bell it does not cover what is being said.
+  /// "I am listening": two short, soft notes going up.
   static func cue(rate: Double = PokkaVoice.sampleRate) -> [Float] {
-    let length = 0.42
+    let notes = [(tone: 523.25, start: 0.0), (tone: 783.99, start: 0.085)]
+    let length = 0.44
 
     return (0..<Int(length * rate)).map { index in
       let time = Double(index) / rate
-      let phase = 2 * Double.pi * 587.33 * time
-      let shape = min(time / 0.018, 1) * exp(-time * 9) * min((length - time) / 0.05, 1)
+      let sum = notes.reduce(0.0) { $0 + softNote($1.tone, time - $1.start) }
 
-      return Float(shape * (sin(phase) + 0.25 * sin(phase * 1.5) + 0.12 * sin(phase * 2)) * 0.42)
+      // The end fades out, so that nothing is cut off.
+      return Float(sum * 0.34 * min((length - time) / 0.12, 1))
     }
+  }
+
+  /// Nearly a pure tone. Overtones between the notes are what makes a sound ring like metal.
+  private static func softNote(_ tone: Double, _ age: Double) -> Double {
+    guard age > 0 else { return 0 }
+
+    let rise = age < 0.02 ? 0.5 - 0.5 * cos(.pi * age / 0.02) : 1
+    let phase = 2 * Double.pi * tone * age
+
+    return rise * exp(-age * 9) * (sin(phase) + 0.1 * exp(-age * 20) * sin(2 * phase))
   }
 
   /// Before Mia says that a time is over: three soft bells going up.

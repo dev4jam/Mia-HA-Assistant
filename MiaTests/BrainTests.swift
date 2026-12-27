@@ -147,6 +147,9 @@ struct InstructionsTests {
   }
 
   @Test func tellsAboutRunningTimers() {
+    let here = Instructions.parts(persona: "", whereabouts: "Sandy Bay TAS, Australia", language: .russian, now: .now)
+    #expect(here.current.contains("User is in Sandy Bay TAS, Australia.") && !here.lasting.contains("Sandy Bay"))
+    #expect(!Instructions.text(persona: "", language: .russian, now: .now).contains("User is in"))
     #expect(Instructions.text(persona: "", alerts: "1 | timer", language: .russian, now: .now).contains("\n1 | timer"))
     #expect(Instructions.text(persona: "", language: .russian, now: .now).contains("TIMERS AND REMINDERS\nNone."))
   }

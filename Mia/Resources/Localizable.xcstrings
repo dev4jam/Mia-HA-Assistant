@@ -1758,13 +1758,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For the weather near you. The coordinates stay on this device."
+            "value" : "For the weather near you and the name of your suburb. Only Apple gets the position, to find that name."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для погоды рядом с тобой. Координаты не покидают это устройство."
+            "value" : "Для погоды рядом с тобой и названия твоего района. Координаты получает только Apple, чтобы найти это название."
           }
         }
       }
@@ -4706,6 +4706,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Первый работающий объект погоды в твоём Home Assistant."
+          }
+        }
+      }
+    },
+    "weather.nearest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nearest forecast"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ближайший прогноз"
           }
         }
       }

@@ -21,6 +21,7 @@ final class WeatherService {
   @ObservationIgnored private let session: URLSession
   @ObservationIgnored private let home: @MainActor () -> HomeConnection?
   @ObservationIgnored private let location: @MainActor () async -> Coordinate?
+  @ObservationIgnored private let locality: @MainActor () -> Locality?
   @ObservationIgnored private let now: () -> Date
   /// Where the phone was when the source had nothing near it.
   @ObservationIgnored private var farAway: Coordinate?
@@ -45,6 +46,7 @@ final class WeatherService {
   init(
     defaults: UserDefaults, session: URLSession, sources: [WeatherSource] = WeatherSource.all,
     now: @escaping () -> Date = { .now }, location: @escaping @MainActor () async -> Coordinate? = { nil },
+    locality: @escaping @MainActor () -> Locality? = { nil },
     home: @escaping @MainActor () -> HomeConnection?
   ) {
     self.defaults = defaults
@@ -52,6 +54,7 @@ final class WeatherService {
     self.sources = sources
     self.now = now
     self.location = location
+    self.locality = locality
     self.home = home
     let id = defaults.string(forKey: "weatherSource")
     let source = sources.first { $0.id == id } ?? sources[0]
@@ -86,7 +89,22 @@ final class WeatherService {
     return try await makePlaces(context).places()
   }
 
+  /// The weather of the nearest place the source knows. It carries the name of where the phone really is.
   func report() async throws -> WeatherReport {
+    var report = try await sourceReport()
+
+    if followsLocation, source.needsPlace, let locality = locality() {
+      report.place = locality.name
+      // Another suburb in the data only confuses the answer.
+      report.now?.station = nil
+    }
+
+    return report
+  }
+
+  // MARK: - Private
+
+  private func sourceReport() async throws -> WeatherReport {
     if followsLocation, source.needsPlace { try await findPlace() }
 
     if let last, now().timeIntervalSince(last.date) < Self.freshness { return last.report }
@@ -102,8 +120,6 @@ final class WeatherService {
 
     return report
   }
-
-  // MARK: - Private
 
   /// Moves to the place nearest to the phone. Keeps the old one when the location or the list is not available.
   private func findPlace() async throws {

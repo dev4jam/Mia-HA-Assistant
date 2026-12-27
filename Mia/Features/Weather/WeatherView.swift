@@ -27,7 +27,9 @@ struct WeatherView: View {
           NavigationLink {
             WeatherPlacesView()
           } label: {
-            SoftLinkLabel(Strings.Weather.place, value: model.weather.place?.name ?? Strings.Weather.noPlace)
+            SoftLinkLabel(
+              weather.followsLocation ? Strings.Weather.nearest : Strings.Weather.place,
+              value: model.weather.place?.name ?? Strings.Weather.noPlace)
           }
         }
       }

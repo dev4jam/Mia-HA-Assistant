@@ -72,14 +72,17 @@ final class AppModel {
     self.home = home
     let location = LocationStore(defaults: defaults)
     self.location = location
-    weather = WeatherService(defaults: defaults, session: session, location: location.current) { home.connection }
+    weather = WeatherService(
+      defaults: defaults, session: session, location: location.current, locality: { location.locality }
+    ) { home.connection }
     quotes = QuoteService(session: session)
     let alerts = AlertStore(container, phone: SystemAlerts(notifier))
     self.alerts = alerts
     todos = TodoList(container)
     let conversation = Conversation(
       client: brain, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
-      alerts: alerts.text, messages: messages)
+      alerts: alerts.text, whereabouts: { [weather] in weather.followsLocation ? location.locality?.full : nil },
+      messages: messages)
     self.conversation = conversation
     let ear = Ear(sound)
     self.ear = ear

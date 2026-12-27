@@ -1,4 +1,5 @@
 import CoreLocation
+import Synchronization
 
 /// Tells where the phone is.
 protocol LocationSource {
@@ -8,20 +9,31 @@ protocol LocationSource {
 }
 
 struct PhoneLocation: LocationSource {
-  /// A kilometre is close enough for the weather, a forecast covers a whole suburb.
+  /// Metres. Good enough to tell the suburb, so the search ends.
+  private nonisolated static let good: CLLocationDistance = 150
+  /// Metres. Still useful for the weather when the time is up.
   private nonisolated static let accuracy: CLLocationDistance = 3_000
   private nonisolated static let patience = Duration.seconds(15)
 
   var isAllowed: Bool { LocationQuestion.status == .granted }
 
   func find() async -> Coordinate? {
-    await withTaskGroup(of: Coordinate?.self) { group in
+    let best = Mutex<(place: Coordinate, accuracy: CLLocationDistance)?>(nil)
+
+    return await withTaskGroup(of: Coordinate?.self) { group in
       group.addTask {
         do {
           for try await update in CLLocationUpdate.liveUpdates() {
             guard let place = update.location, (0...Self.accuracy).contains(place.horizontalAccuracy) else { continue }
 
-            return Coordinate(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
+            let here = Coordinate(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
+            let accuracy = place.horizontalAccuracy
+
+            if accuracy <= Self.good { return here }
+
+            best.withLock { best in
+              if best.map({ accuracy < $0.accuracy }) ?? true { best = (here, accuracy) }
+            }
           }
         } catch {}
 
@@ -35,7 +47,7 @@ struct PhoneLocation: LocationSource {
 
       defer { group.cancelAll() }
 
-      return await group.next() ?? nil
+      return await group.next() ?? nil ?? best.withLock { $0?.place }
     }
   }
 }

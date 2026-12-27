@@ -28,7 +28,7 @@ struct SettingsView: View {
           }
 
           NavigationLink(value: Route.weather) {
-            SoftLinkLabel(Strings.Weather.title, symbol: "cloud.sun", value: model.weather.place?.name)
+            SoftLinkLabel(Strings.Weather.title, symbol: "cloud.sun", value: model.weatherPlace)
           }
 
           Toggle(Strings.Talk.captions, isOn: $settings.showsCaptions)

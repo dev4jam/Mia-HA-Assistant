@@ -67,6 +67,7 @@ final class Conversation {
   @ObservationIgnored private let tools: ToolRunner
   @ObservationIgnored private let home: HomeService
   @ObservationIgnored private let alerts: () -> String
+  @ObservationIgnored private let whereabouts: () -> String?
   @ObservationIgnored private var task: Task<Void, Never>?
 
   /// Older messages are not sent, which keeps answers quick.
@@ -79,6 +80,7 @@ final class Conversation {
   init(
     client: any ModelClient, settings: AppSettings, log: RequestLog, persona: Persona, speaker: Speaking,
     tools: ToolRunner, home: HomeService, alerts: @escaping () -> String = { "" },
+    whereabouts: @escaping () -> String? = { nil },
     messages: [ChatMessage] = []
   ) {
     self.client = client
@@ -89,6 +91,7 @@ final class Conversation {
     self.tools = tools
     self.home = home
     self.alerts = alerts
+    self.whereabouts = whereabouts
     self.messages = messages
   }
 
@@ -276,7 +279,7 @@ final class Conversation {
       model: model,
       instructions: Instructions.parts(
         persona: persona.prompt, manner: settings.manner, home: home.prompt, alerts: alerts(),
-        language: settings.language, now: .now),
+        whereabouts: whereabouts() ?? "", language: settings.language, now: .now),
       groups: groups.filter { !$0.tools.isEmpty })
   }
 

@@ -13,7 +13,7 @@ Last update: 28.12.2026.
 | 3. Ear | Built. «Эй, Мия» works with the real microphone. Not checked from across the room or with a TV |
 | 4. Home Assistant | Built. The phone reaches it: 23 tools, 76 devices. Commands are confirmed with one word, 1.8-2.9 s after the text of the command, measured with made-up results. The owner checked it by voice at home on 27.12.2026 |
 | 5. Voice screen, setup, English | Built, with the new look. Setup was walked through on the phone |
-| 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The nearest place by location was checked on the simulator |
+| 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The weather comes from the nearest place of the source and is shown under the name of the real suburb, checked on the phone |
 | Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |
 | Prices, timers, reminders, to-do list | Built. Tasks and reminders are local (SwiftData) since the evening of 27.12.2026; the list on GitHub and Apple's Reminders are gone. Typed questions on the phone chose the right tools. Not checked: the bell aloud, the alarm of the phone, a tap on a reminder on the phone |
 | Repeated reminders | Built on the evening of 27.12.2026. Typed questions on the phone set the 13th, the last day of the month, every second Wednesday and weekdays right |
@@ -24,7 +24,7 @@ Last update: 28.12.2026.
 | iPad and iPhone Duo | Built, checked on the simulator only: every screen, both directions, half folded |
 | Sound | One engine for microphone and voice, in the mode of a loudspeaker call. The owner compared seven ways by ear and chose this one. The other microphone setups and the microphone test are gone. To be tried by voice from across the room |
 | English and Russian UI | Built, the screens were looked at in Russian on the simulator |
-| Sound after the trigger | Built. The recording runs on while it plays, measured without sound. Not yet judged by ear |
+| Sound after the trigger | The owner found the first one harsh and ringing. Since 28.12.2026 two soft notes going up, nearly pure tones. Not yet judged by ear |
 | Sliders for the manner | Built: sarcasm, warmth, length of answers. The answers were compared with `-lab manner` |
 | 7. 24-hour run | First night, 27.12.2026: 8.5 hours without a gap or a failure, 199-210 MB, no heat. In the morning the first question hung, see "Waiting" below. A new run started with the fixed version on 28.12.2026 |
 

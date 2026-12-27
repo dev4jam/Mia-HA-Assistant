@@ -168,7 +168,7 @@ struct TalkHeader: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .task(id: "\(model.weather.source.id) \(model.weather.place?.id ?? "")") {
+    .task(id: "\(model.weather.source.id) \(model.weather.place?.id ?? "") \(model.weatherPlace ?? "")") {
       while !Task.isCancelled {
         report = (try? await model.weather.report()) ?? report
         try? await Task.sleep(for: .seconds(1_800))

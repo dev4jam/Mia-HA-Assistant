@@ -4,6 +4,11 @@ nonisolated struct Coordinate: Codable, Equatable, Hashable, Sendable {
   let latitude: Double
   let longitude: Double
 
+  /// To about a hundred metres.
+  var rounded: Coordinate {
+    Coordinate(latitude: (latitude * 1_000).rounded() / 1_000, longitude: (longitude * 1_000).rounded() / 1_000)
+  }
+
   /// Kilometres along the surface of the Earth.
   func distance(to other: Coordinate) -> Double {
     let radians = Double.pi / 180

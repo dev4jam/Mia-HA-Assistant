@@ -264,7 +264,9 @@ struct WeatherLocationTests {
       return places
     }
 
-    func report() async throws -> WeatherReport { WeatherReport(place: "", days: [], hours: []) }
+    func report() async throws -> WeatherReport {
+      WeatherReport(place: "South", now: .init(temperature: 20, station: "Airport"), days: [], hours: [])
+    }
   }
 
   private final class Phone {
@@ -279,16 +281,17 @@ struct WeatherLocationTests {
 
   init() { bureau.places = [north, south] }
 
-  private func service(_ defaults: UserDefaults = emptyDefaults(), _ location: @escaping @MainActor () -> Coordinate?)
-    -> WeatherService
-  {
+  private func service(
+    _ defaults: UserDefaults = emptyDefaults(), locality: Locality? = nil,
+    _ location: @escaping @MainActor () -> Coordinate?
+  ) -> WeatherService {
     let bureau = bureau
 
     return WeatherService(
       defaults: defaults, session: .shared,
       sources: [
         WeatherSource(id: "a", title: "A", credit: "", makePlaces: { _ in bureau }, makeProvider: { _ in bureau })
-      ], location: { location() }, home: { nil })
+      ], location: { location() }, locality: { locality }, home: { nil })
   }
 
   @Test func findsTheNearestPlaceAndMovesWithThePhone() async throws {
@@ -305,6 +308,25 @@ struct WeatherLocationTests {
     _ = try await service.report()
     #expect(service.place == north)
     #expect(bureau.lists == 2)
+  }
+
+  /// The owner lives in one suburb, and the weather named the neighbour that the bureau has a forecast for.
+  @Test func theReportCarriesTheNameOfTheRealPlace() async throws {
+    let here = Coordinate(latitude: -39.5, longitude: 145)
+    let service = service(locality: Locality(name: "Sandy Bay", full: "Sandy Bay TAS, Australia")) { here }
+    let report = try await service.report()
+    #expect(service.place == south)
+    #expect(report.place == "Sandy Bay" && report.now?.temperature == 20 && report.now?.station == nil)
+    #expect(try await !WeatherTool(service: service).run([:]).contains("South"))
+
+    // A place picked by hand may be anywhere, so it keeps its own name.
+    service.use(south)
+    #expect(try await service.report().place == "South")
+  }
+
+  @Test func withoutANameTheSourceNamesThePlace() async throws {
+    let here = Coordinate(latitude: -39.5, longitude: 145)
+    #expect(try await service { here }.report().place == "South")
   }
 
   @Test func aRestartDoesNotLoadTheListAgain() async throws {

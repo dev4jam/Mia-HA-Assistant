@@ -371,7 +371,8 @@ nonisolated enum Strings {
     static var locationReason: String {
       String(
         localized: "permissions.locationReason",
-        defaultValue: "For the weather near you. The coordinates stay on this device.")
+        defaultValue:
+          "For the weather near you and the name of your suburb. Only Apple gets the position, to find that name.")
     }
 
     static var hintLocation: String {
@@ -697,6 +698,8 @@ nonisolated enum Strings {
     static var noPlace: String { String(localized: "weather.noPlace", defaultValue: "Not chosen") }
 
     static var now: String { String(localized: "weather.now", defaultValue: "Now") }
+
+    static var nearest: String { String(localized: "weather.nearest", defaultValue: "Nearest forecast") }
 
     static var pickPlace: String {
       String(

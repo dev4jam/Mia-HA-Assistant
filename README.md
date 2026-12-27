@@ -85,7 +85,7 @@ Mia goes on listening while another app is open or the screen is locked. The pho
 
 ## Weather
 
-The Bureau of Meteorology of Australia is the default source, Home Assistant is the second one. Choose in Settings, Weather. The place nearest to the phone is used, or one you pick; the coordinates stay on the phone. The Bureau's free files are for personal use, not for passing on or for commercial use.
+The Bureau of Meteorology of Australia is the default source, Home Assistant is the second one. Choose in Settings, Weather. The place nearest to the phone is used, or one you pick. Mia calls the place by the name of your suburb; only Apple gets the rounded position, to find that name. The Bureau's free files are for personal use, not for passing on or for commercial use.
 
 To add your own source, give `docs/weather-providers.md` to your AI assistant and name the service.
 

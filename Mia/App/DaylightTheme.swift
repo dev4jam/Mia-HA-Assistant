@@ -48,6 +48,13 @@ extension AppModel {
     return !(6..<20).contains(calendar.component(.hour, from: date))
   }
 
+  /// The place that the weather is shown for.
+  var weatherPlace: String? {
+    let locality = weather.followsLocation && weather.source.needsPlace ? location.locality?.name : nil
+
+    return locality ?? weather.place?.name
+  }
+
   /// Without the location the place picked for the weather is close enough.
   private var knownPlace: Coordinate? { location.last ?? weather.place?.coordinate }
 }

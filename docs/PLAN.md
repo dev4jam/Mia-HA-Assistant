@@ -187,7 +187,7 @@ The to-do list, timers and reminders are stored only on the phone. Tasks go to O
 
 Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the devices of Home Assistant with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Tokens never enter the repository or logs.
 
-The last coordinates are kept on the phone and used only to find the nearest place of the weather source. The bureau is asked for whole states and does not learn the place. OpenAI gets the name of the place inside the weather report, never the coordinates.
+The last coordinates are kept on the phone and used to find the nearest place of the weather source and the name of the suburb. Apple's maps get them, rounded to about a hundred metres, to find that name. The bureau is asked for whole states and does not learn the place. The provider of the model gets the name of the suburb with every request while "Use my location" is on, never the coordinates.
 
 The Russian Pokka voice comes from Google's FLEURS-R recordings (CC-BY-4.0), so the app's About page credits it.
 

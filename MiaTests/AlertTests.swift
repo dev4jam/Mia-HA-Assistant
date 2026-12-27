@@ -376,6 +376,26 @@ struct AlertTextTests {
     #expect(abs(samples[0]) < 0.01 && abs(samples[samples.count - 1]) < 0.02)
   }
 
+  /// The first cue was called harsh and ringing: it had loud overtones that do not belong to its note.
+  @Test func theCueIsNearlyAPureTone() {
+    let samples = Chime.cue()
+
+    func strength(_ tone: Double) -> Double {
+      var (real, other) = (0.0, 0.0)
+
+      for (index, sample) in samples.enumerated() {
+        let phase = 2 * Double.pi * tone * Double(index) / PokkaVoice.sampleRate
+        real += Double(sample) * cos(phase)
+        other += Double(sample) * sin(phase)
+      }
+
+      return (real * real + other * other).squareRoot()
+    }
+
+    let note = strength(523.25)
+    #expect(stride(from: 1_000.0, to: 6_000, by: 10).allSatisfy { strength($0) < note * 0.12 })
+  }
+
   /// It comes while the user may already be speaking.
   @Test func theCueIsShort() {
     #expect(Double(Chime.cue().count) / PokkaVoice.sampleRate < 0.5)

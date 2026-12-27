@@ -58,13 +58,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mia finds the weather forecast nearest to you. The coordinates stay on this device."
+            "value" : "Mia shows the weather near you and the name of your suburb. Only Apple gets the position, to find that name."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Мия находит ближайший к тебе прогноз погоды. Координаты не покидают это устройство."
+            "value" : "Мия показывает погоду рядом с тобой и название твоего района. Координаты получает только Apple, чтобы найти это название."
           }
         }
       }

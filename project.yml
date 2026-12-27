@@ -71,7 +71,7 @@ targets:
         UIBackgroundModes: [audio]
         NSSupportsLiveActivities: true
         NSLocalNetworkUsageDescription: Mia talks to Home Assistant in your home network.
-        NSLocationWhenInUseUsageDescription: Mia finds the weather forecast nearest to you. The coordinates stay on this device.
+        NSLocationWhenInUseUsageDescription: Mia shows the weather near you and the name of your suburb. Only Apple gets the position, to find that name.
         NSHomeKitUsageDescription: Mia controls the devices of Apple Home. Their names and states stay on this device.
         NSAlarmKitUsageDescription: Timers ring even when Mia is closed or the device is silent.
         NSBonjourServices: [_mia-check._tcp]

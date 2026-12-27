@@ -38,7 +38,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Mia talks to Home Assistant in your home network.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Mia finds the weather forecast nearest to you. The coordinates stay on this device.</string>
+	<string>Mia shows the weather near you and the name of your suburb. Only Apple gets the position, to find that name.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Mia listens for «Эй, Мия» or "Hey Mia", also while another app is open. Speech is recognized on this device.</string>
 	<key>NSSupportsLiveActivities</key>

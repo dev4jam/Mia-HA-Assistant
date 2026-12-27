@@ -53,10 +53,11 @@ nonisolated enum Instructions {
 
   static func text(
     persona: String, manner: Manner = Manner(), home: String = "",
-    alerts: String = "", language: ConversationLanguage, now: Date, timeZone: TimeZone = .current
+    alerts: String = "", whereabouts: String = "", language: ConversationLanguage, now: Date,
+    timeZone: TimeZone = .current
   ) -> String {
     parts(
-      persona: persona, manner: manner, home: home, alerts: alerts,
+      persona: persona, manner: manner, home: home, alerts: alerts, whereabouts: whereabouts,
       language: language, now: now,
       timeZone: timeZone
     ).text
@@ -64,7 +65,7 @@ nonisolated enum Instructions {
 
   static func parts(
     persona: String, manner: Manner = Manner(), home: String = "", alerts: String = "",
-    language: ConversationLanguage, now: Date,
+    whereabouts: String = "", language: ConversationLanguage, now: Date,
     timeZone: TimeZone = .current
   ) -> Parts {
     let style = Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().time(includingFractionalSeconds: false)
@@ -82,12 +83,13 @@ nonisolated enum Instructions {
       LANGUAGE
       Always answer in \(language.nameForModel), even if a message is in another language.
       """
+    let place = whereabouts.isEmpty ? "" : " User is in \(whereabouts). Use it for \"here\" and \"near me\"."
     let current = """
       TIMERS AND REMINDERS
       \(alerts.isEmpty ? "None." : "Number | kind | what for | time:\n" + alerts)
 
       NOW
-      \(weekday), \(now.formatted(style)), \(timeZone.identifier).\(manner.prompt)
+      \(weekday), \(now.formatted(style)), \(timeZone.identifier).\(place)\(manner.prompt)
       """
 
     return Parts(lasting: lasting, current: current)

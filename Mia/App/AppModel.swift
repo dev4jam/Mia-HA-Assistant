@@ -67,7 +67,7 @@ final class AppModel {
       hints: { [settings] in Hints.all(settings.language, devices: home.devices) }, answer: answerer.answer,
       interrupt: conversation.stop, cue: speaker.cue, onQuiet: tools.forget,
       bell: Talk.Bell(
-        text: { [settings] in alerts.due.isEmpty ? nil : settings.language.talkTexts.due(alerts.due) },
+        text: { [settings] in alerts.due.isEmpty ? nil : Strings.Speech(settings.language).due(alerts.due) },
         time: { alerts.due.map(\.ringingTime).max() ?? 0 },
         ring: { [settings, speaker] text in await speaker.ring(text, language: settings.language) },
         silence: alerts.silence))
@@ -77,7 +77,7 @@ final class AppModel {
 
       // Nobody listens now, so it is said only once.
       Task {
-        await speaker.ring(settings.language.talkTexts.due(alerts.due), language: settings.language)
+        await speaker.ring(Strings.Speech(settings.language).due(alerts.due), language: settings.language)
         alerts.silence()
       }
     }
@@ -202,7 +202,7 @@ final class AppModel {
   }
 
   func playSample() {
-    speaker.say(settings.language.voiceSample, language: settings.language)
+    speaker.say(Strings.Speech(settings.language).sample, language: settings.language)
   }
 
   /// Nothing about the account or the answers is written to disk by the network layer.

@@ -27,7 +27,7 @@ final class Answerer {
     guard !Task.isCancelled else { return false }
 
     speaker.begin(settings.language)
-    speaker.add(settings.language.failurePhrase)
+    speaker.add(Strings.Speech(settings.language).failure)
     speaker.end()
     await speaker.finish()
 

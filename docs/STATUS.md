@@ -19,6 +19,7 @@ Last update: 27.12.2026.
 | Theme by daylight | Built, checked on the simulator |
 | iPad and iPhone Duo | Built, checked on the simulator only: every screen, both directions, half folded |
 | Several microphones | Four setups work on the phone. Mia listens with the processing of a call (`speakerphone`) since 27.12.2026, to be tried by voice from across the room. Settings, Microphone test switches to another one |
+| English and Russian UI | Built, the screens were looked at in Russian on the simulator |
 | Sound after the trigger | Built. The recording runs on while it plays, measured without sound with all four setups. Not yet judged by ear |
 | Sliders for the manner | Built: sarcasm, warmth, length of answers. The answers were compared with `-lab manner` |
 | 7. 24-hour run | The log is ready, the run has not started |

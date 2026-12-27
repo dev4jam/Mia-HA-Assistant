@@ -91,30 +91,6 @@ nonisolated extension Effort {
 }
 
 nonisolated extension ConversationLanguage {
-  /// Said while the expert model is thinking.
-  var fillerPhrase: String {
-    switch self {
-    case .russian: "Секунду, дай подумать."
-    case .english: "One second, let me think."
-    }
-  }
-
-  /// Said when there is no answer.
-  var failurePhrase: String {
-    switch self {
-    case .russian: "Не получилось. Подробности на экране."
-    case .english: "That did not work. The details are on the screen."
-    }
-  }
-
-  /// Spoken, so it is in the language of the conversation and not of the screen.
-  var voiceSample: String {
-    switch self {
-    case .russian: "Привет, я Мия. Свет на кухне включила, а гараж уже закрыт."
-    case .english: "Hi, I'm Mia. The kitchen light is on, and the garage is already closed."
-    }
-  }
-
   var title: String {
     switch self {
     case .russian: Strings.Language.russian

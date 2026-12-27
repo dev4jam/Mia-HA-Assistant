@@ -12,6 +12,7 @@ Mia is a personal voice assistant for one person's iPhone, iPhone Duo or iPad (i
 | `docs/STATUS.md` | **Read first.** What is done, what was measured, the next steps, phones and signing |
 | `docs/PLAN.md` | The specification: requirements, architecture, stages with their "done when", risks, privacy |
 | `docs/weather-providers.md` | How to add a weather source |
+| `docs/IDEAS.md` | Looked into for later: Apple Weather, Apple Home, full-duplex speech models |
 | `Packages/README.md` | How the look is organised |
 | `docs/chatgpt-plan-access.md` | How to allow Mia to use a ChatGPT plan in the OpenAI admin console |
 
@@ -28,7 +29,7 @@ Update them together with the code they describe.
 - **Theme:** light from sunrise to sunset, worked out on the phone from its place. A setting, on by default.
 - **Weather:** sources behind the protocol `WeatherProvider`. The Bureau of Meteorology is the default.
 - **Character:** `soul.md`, `identity.md` and `memory.md`, edited in Settings, Assistant. Unchanged files come from the app. The sliders for sarcasm, warmth and length (`Manner`) add a line to the instructions unless they are in the middle.
-- **Languages:** the app's UI is English only, except `TalkTexts`: the hint and the state on the voice screen follow the conversation language. The conversation language (Russian or English) is a setting.
+- **Languages:** the app comes in English and Russian and follows the language of the device. What Mia says, and the state and the hint on the voice screen, follow the conversation language instead, which is a setting (Russian or English).
 
 ## Where things are
 
@@ -55,7 +56,7 @@ Update them together with the code they describe.
 ## Rules
 
 1. Swift 6 with main actor isolation by default, `@Observable`, no MVVM, no force unwraps, 2-space indent, lines under 120 characters. Views are small structs with a `#Preview`. No outside packages without asking.
-2. UI strings are written in `tools/strings.py`. Run it from the project folder: it generates `Strings.swift`, `Localizable.xcstrings` and `StringsTests.swift`. Do not edit those by hand.
+2. No text for the user in the code. It is in the string catalog `Localizable.xcstrings`, in English and Russian, and is reached through the enum `Strings`, one inner enum for every part of the app. `Strings.Speech(language)` is for what follows the conversation language. A new text goes into the catalog, with both languages, and into `Strings.swift`; `tools/lint_strings.py`, run by `./test.sh`, compares them and looks for text in the code. Words to recognize and instructions for the models are not such text and stay in the code.
    Screens use only names from `MiaTheme` and components from `MiaUI`, no raw colours.
 3. Voice models are never bundled. They are downloaded from Settings.
 4. Tokens live only in the Keychain. Never log tokens, sign-in addresses, coordinates or what was said. `RequestLog` keeps timings only.

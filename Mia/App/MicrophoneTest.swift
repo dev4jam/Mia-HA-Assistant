@@ -5,6 +5,8 @@
   import SwiftUI
 
   struct MicrophoneTestView: View {
+    static let title = "Microphone test"
+
     @Environment(AppModel.self) private var model
     @State private var test = MicrophoneTest()
     @State private var task: Task<Void, Never>?
@@ -12,7 +14,7 @@
     var body: some View {
       @Bindable var settings = model.settings
 
-      SoftPage("Microphone test") {
+      SoftPage(Self.title) {
         SoftSection {
           SoftMenu(
             "Mia listens with", selection: $settings.microphone,

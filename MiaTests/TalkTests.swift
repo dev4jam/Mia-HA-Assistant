@@ -355,8 +355,8 @@ struct TalkTests {
     let reminder = Alert(id: UUID(), number: 2, kind: .reminder, text: "позвонить", date: .now)
     let plain = Alert(id: UUID(), number: 3, kind: .timer(length: 60), text: "", date: .now)
 
-    #expect(TalkTexts.russian.due([timer, reminder]) == "Время вышло: макароны. Напоминаю: позвонить.")
-    #expect(TalkTexts.english.due([plain]) == "Time is up.")
+    #expect(Strings.Speech(.russian).due([timer, reminder]) == "Время вышло: макароны. Напоминаю: позвонить.")
+    #expect(Strings.Speech(.english).due([plain]) == "Time is up.")
   }
 
   // MARK: - Words
@@ -381,27 +381,5 @@ struct TalkTests {
     log.add("b")
 
     #expect(try String(contentsOf: file, encoding: .utf8) == RunLog.header + "\na\nb\n")
-  }
-}
-
-struct TalkTextsTests {
-  @Test func wordsFollowTheLanguageOfTheConversation() {
-    let russian = ConversationLanguage.russian.talkTexts
-    let english = ConversationLanguage.english.talkTexts
-    let problems: [EarError] = [.noMicrophone, .noSound, .languageNotSupported, .noSpeechFiles, .failed]
-    let all = { (texts: TalkTexts) in
-      [
-        texts.hint, texts.ready, texts.listening, texts.thinking, texts.speaking, texts.ringing, texts.ringingHint,
-        texts.timerEnd,
-        texts.reminder, texts.off, texts.muted,
-        texts.mutedHint,
-      ] + problems.map(texts.problem)
-    }
-    let hasLatin = { (text: String) in text.contains { $0.isASCII && $0.isLetter } }
-
-    #expect(russian.hint == "Скажи «Эй, Мия»")
-    #expect(all(russian).allSatisfy { !$0.isEmpty && !hasLatin($0) })
-    #expect(all(english).allSatisfy(hasLatin))
-    #expect(Trigger.command(in: "Эй, Мия") != nil && Trigger.command(in: "Hey Mia") != nil)
   }
 }

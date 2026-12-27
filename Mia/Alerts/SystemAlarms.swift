@@ -24,7 +24,10 @@ final class PhoneAlarms: SystemAlarms {
         AlarmPresentation.Alert(title: title)
       } else {
         AlarmPresentation.Alert(
-          title: title, stopButton: AlarmButton(text: "OK", textColor: .white, systemImageName: "checkmark"))
+          title: title,
+          stopButton: AlarmButton(
+            text: LocalizedStringResource(stringLiteral: Strings.Settings.ok), textColor: .white,
+            systemImageName: "checkmark"))
       }
     let attributes = AlarmAttributes<Details>(presentation: AlarmPresentation(alert: presentation), tintColor: .blue)
     _ = try? await AlarmManager.shared.schedule(

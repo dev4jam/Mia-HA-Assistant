@@ -15,7 +15,7 @@ struct HomeView: View {
     SoftPage(Strings.Home.title) {
       SoftSection(footer: Strings.Home.footer) {
         VStack(spacing: Spacing.md) {
-          TextField(Strings.Home.address, text: $address, prompt: Text(verbatim: "homeassistant.local:8123"))
+          TextField(Strings.Home.address, text: $address, prompt: Text(verbatim: Strings.Home.addressExample))
             .keyboardType(.URL)
             .textContentType(.URL)
             .softField()

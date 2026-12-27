@@ -2,8 +2,7 @@ import Foundation
 
 nonisolated extension WeatherSource {
   static let bureauOfMeteorology = WeatherSource(
-    id: "bom", title: "Bureau of Meteorology",
-    credit: "Australian Government Bureau of Meteorology, free public files for personal use.",
+    id: "bom", title: Strings.Weather.bureau, credit: Strings.Weather.bureauCredit,
     makePlaces: { BureauOfMeteorology(session: $0.session, place: $0.place) },
     makeProvider: { BureauOfMeteorology(session: $0.session, place: $0.place) })
 }

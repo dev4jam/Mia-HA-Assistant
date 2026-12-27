@@ -2,8 +2,7 @@ import Foundation
 
 nonisolated extension WeatherSource {
   static let homeAssistant = WeatherSource(
-    id: "home-assistant", title: "Home Assistant",
-    credit: "The first working weather entity of your Home Assistant.",
+    id: "home-assistant", title: Strings.Weather.homeAssistant, credit: Strings.Weather.homeAssistantCredit,
     makePlaces: nil,
     makeProvider: { (context: WeatherContext) throws(WeatherError) in
       guard let home = context.home else { throw .notConnected }

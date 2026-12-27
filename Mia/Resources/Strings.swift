@@ -1,7 +1,7 @@
 import Foundation
 
-/// Type-safe access to `Localizable.xcstrings`. UI code reads strings only through this enum.
-/// Keep it in sync with the catalog; `StringsTests` checks every key.
+/// Type-safe access to `Localizable.xcstrings`, one enum for every part of the app. No other file holds text for the
+/// user. `tools/lint_strings.py` checks both files against each other.
 nonisolated enum Strings {
   enum SignIn {
     static var title: String { String(localized: "signIn.title", defaultValue: "Meet Mia") }
@@ -242,6 +242,12 @@ nonisolated enum Strings {
 
     static var address: String { String(localized: "home.address", defaultValue: "Address") }
 
+    static var addressExample: String {
+      String(
+        localized: "home.addressExample",
+        defaultValue: "homeassistant.local:8123")
+    }
+
     static var token: String { String(localized: "home.token", defaultValue: "Access token") }
 
     static var connect: String { String(localized: "home.connect", defaultValue: "Connect") }
@@ -447,7 +453,11 @@ nonisolated enum Strings {
 
     static var repository: String { String(localized: "tasks.repository", defaultValue: "Repository") }
 
+    static var repositoryExample: String { String(localized: "tasks.repositoryExample", defaultValue: "owner/notes") }
+
     static var path: String { String(localized: "tasks.path", defaultValue: "File") }
+
+    static var pathExample: String { String(localized: "tasks.pathExample", defaultValue: "tasks.md") }
 
     static var token: String { String(localized: "tasks.token", defaultValue: "GitHub token") }
 
@@ -541,6 +551,22 @@ nonisolated enum Strings {
         localized: "weather.unavailable",
         defaultValue: "The weather source does not answer. Try again later.")
     }
+
+    static var bureau: String { String(localized: "weather.bureau", defaultValue: "Bureau of Meteorology") }
+
+    static var bureauCredit: String {
+      String(
+        localized: "weather.bureauCredit",
+        defaultValue: "Australian Government Bureau of Meteorology, free public files for personal use.")
+    }
+
+    static var homeAssistant: String { String(localized: "weather.homeAssistant", defaultValue: "Home Assistant") }
+
+    static var homeAssistantCredit: String {
+      String(
+        localized: "weather.homeAssistantCredit",
+        defaultValue: "The first working weather entity of your Home Assistant.")
+    }
   }
 
   enum Voices {
@@ -555,6 +581,8 @@ nonisolated enum Strings {
     static var mini: String { String(localized: "voices.mini", defaultValue: "Pokka Mini") }
 
     static var languages: String { String(localized: "voices.languages", defaultValue: "Russian, English") }
+
+    static var license: String { String(localized: "voices.license", defaultValue: "Apache-2.0") }
 
     static var download: String { String(localized: "voices.download", defaultValue: "Download") }
 
@@ -691,6 +719,69 @@ nonisolated enum Strings {
 
     static func server(_ detail: String) -> String {
       String(localized: "failure.server", defaultValue: "ChatGPT answered with an error: \(detail)")
+    }
+  }
+
+  /// What Mia says, and the words of the voice screen that belong to the conversation. They come from the same catalog in
+  /// the language of the conversation, everything else follows the device.
+  struct Speech {
+    let language: ConversationLanguage
+
+    init(_ language: ConversationLanguage) { self.language = language }
+
+    var hint: String { text("speech.hint", defaultValue: "Say “Hey Mia”") }
+
+    var ready: String { text("speech.ready", defaultValue: "Ready") }
+
+    var listening: String { text("speech.listening", defaultValue: "Listening") }
+
+    var thinking: String { text("speech.thinking", defaultValue: "Thinking") }
+
+    var speaking: String { text("speech.speaking", defaultValue: "Speaking") }
+
+    var ringing: String { text("speech.ringing", defaultValue: "Ringing") }
+
+    /// How to end the bell.
+    var ringingHint: String { text("speech.ringingHint", defaultValue: "Say “Stop” or tap the screen") }
+
+    /// Said and shown when a timer is over, with what it was for.
+    var timerEnd: String { text("speech.timerEnd", defaultValue: "Time is up") }
+
+    var reminder: String { text("speech.reminder", defaultValue: "Reminder") }
+
+    var off: String { text("speech.off", defaultValue: "Not listening") }
+
+    var muted: String { text("speech.muted", defaultValue: "Muted") }
+
+    var mutedHint: String { text("speech.mutedHint", defaultValue: "The microphone is off") }
+
+    var noMicrophone: String {
+      text("speech.noMicrophone", defaultValue: "Allow the microphone for me in the Settings app.")
+    }
+
+    var noSound: String { text("speech.noSound", defaultValue: "The microphone gives no sound. Trying again.") }
+
+    var noLanguage: String { text("speech.noLanguage", defaultValue: "This device does not recognize English speech.") }
+
+    var noSpeechFiles: String {
+      text("speech.noSpeechFiles", defaultValue: "The speech files could not be downloaded. Check the internet.")
+    }
+
+    var failed: String { text("speech.failed", defaultValue: "I stopped hearing you. Trying again.") }
+
+    /// Said while the expert model is thinking.
+    var filler: String { text("speech.filler", defaultValue: "One second, let me think.") }
+
+    /// Said when there is no answer.
+    var failure: String { text("speech.failure", defaultValue: "That did not work. The details are on the screen.") }
+
+    /// To try a voice.
+    var sample: String {
+      text("speech.sample", defaultValue: "Hi, I'm Mia. The kitchen light is on, and the garage is already closed.")
+    }
+
+    private func text(_ key: StaticString, defaultValue: String.LocalizationValue) -> String {
+      String(localized: LocalizedStringResource(key, defaultValue: defaultValue, locale: language.locale))
     }
   }
 }

@@ -157,7 +157,7 @@ struct TalkHeader: View {
     }
   }
 
-  private func weekday(_ date: Date) -> some View { Pill(date.formatted(.dateTime.weekday(.abbreviated))) }
+  private func weekday(_ date: Date) -> some View { Pill(date.formatted(.dateTime.weekday(.wide))) }
 }
 
 struct WeatherFade: ViewModifier {
@@ -239,7 +239,7 @@ struct TalkDial: View {
   }
 
   private var state: String {
-    let texts = model.settings.language.talkTexts
+    let texts = Strings.Speech(model.settings.language)
 
     return switch model.mood {
     case .off: isMuted ? texts.muted : texts.off
@@ -285,7 +285,7 @@ struct TalkCaption: View {
   let isMuted: Bool
 
   private var text: String {
-    let texts = model.settings.language.talkTexts
+    let texts = Strings.Speech(model.settings.language)
 
     if isMuted { return texts.mutedHint }
 
@@ -322,7 +322,7 @@ struct TalkExtras: View {
   var body: some View {
     ZStack {
       if isRinging {
-        Text(model.settings.language.talkTexts.ringingHint)
+        Text(Strings.Speech(model.settings.language).ringingHint)
           .headlineStyle()
           .transition(.opacity)
       } else {

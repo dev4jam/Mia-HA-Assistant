@@ -3,52 +3,40 @@ import Testing
 
 @testable import Mia
 
+/// `tools/lint_strings.py` compares the catalog with `Strings`. Here is what only the built app can show.
 struct StringsTests {
-  /// Every key used by `Strings`. The catalog must contain exactly these.
-  private static let keys: Set = [
-    "chat.clear", "chat.empty", "chat.emptyMessage", "chat.field", "chat.model", "chat.send", "chat.settings",
-    "chat.stop", "chat.stopped", "chat.thinking", "chat.title", "effort.high", "effort.low", "effort.medium",
-    "effort.title", "failure.declined", "failure.identity", "failure.interrupted", "failure.limit",
-    "failure.listener", "failure.network", "failure.noModel", "failure.notEligible", "failure.otherAccount",
-    "failure.planUse", "failure.server", "failure.signedOut", "failure.unavailable", "home.address",
-    "home.badAddress", "home.badToken", "home.connect", "home.connected", "home.connecting", "home.disconnect",
-    "home.disconnectQuestion", "home.footer", "home.needs", "home.noServer", "home.notSaved", "home.server",
-    "home.title", "home.token", "home.tools", "home.unreachable", "language.english", "language.footer",
-    "language.russian", "language.title", "manner.footer", "manner.length", "manner.little", "manner.long",
-    "manner.longer", "manner.most", "manner.much", "manner.none", "manner.normal", "manner.sarcasm",
-    "manner.short", "manner.shortest", "manner.title", "manner.warmth", "permissions.alarms",
-    "permissions.alarmsReason", "permissions.allowed", "permissions.hintAlarms", "permissions.hintLocalNetwork",
-    "permissions.hintLocation", "permissions.hintMicrophone", "permissions.hintReady",
-    "permissions.hintReminders", "permissions.hintTurnedOff", "permissions.localNetwork",
-    "permissions.localNetworkReason", "permissions.location", "permissions.locationReason",
-    "permissions.microphone", "permissions.microphoneReason", "permissions.notAllowed", "permissions.notAsked",
-    "permissions.proceed", "permissions.reminders", "permissions.remindersReason", "permissions.settings",
-    "permissions.subtitle", "permissions.title", "permissions.unclear", "persona.failed", "persona.footer",
-    "persona.identity", "persona.identityTitle", "persona.memory", "persona.memoryTitle", "persona.original",
-    "persona.reset", "persona.resetQuestion", "persona.soul", "persona.soulTitle", "persona.title",
-    "plan.confirm", "plan.inUse", "plan.manage", "plan.message", "plan.title", "role.expert", "role.fast",
-    "settings.account", "settings.cancel", "settings.daylight", "settings.daylightFooter", "settings.done",
-    "settings.failed", "settings.firstText", "settings.models", "settings.noRequests", "settings.ok",
-    "settings.reload", "settings.requests", "settings.signOut", "settings.signOutQuestion", "settings.title",
-    "settings.total", "settings.unconfirmed", "settings.unconfirmedMessage", "settings.webSearch",
-    "settings.webSearchFooter", "setup.back", "setup.finish", "setup.next", "setup.title", "signIn.browserDone",
-    "signIn.button", "signIn.message", "signIn.title", "signIn.working", "talk.cancelTimer", "talk.captions",
-    "talk.chat", "talk.mute", "talk.tapHint", "talk.unmute", "tasks.badAddress", "tasks.badToken",
-    "tasks.footer", "tasks.needs", "tasks.noToday", "tasks.notFound", "tasks.open", "tasks.path",
-    "tasks.repository", "tasks.server", "tasks.title", "tasks.token", "tasks.unreachable", "voices.credits",
-    "voices.damaged", "voices.delete", "voices.deleteQuestion", "voices.download", "voices.full", "voices.hint",
-    "voices.languages", "voices.mini", "voices.mobileData", "voices.needsWiFi", "voices.network",
-    "voices.noSpace", "voices.pause", "voices.resume", "voices.retry", "voices.speakTyped", "voices.system",
-    "voices.systemDetail", "voices.title", "weather.followsLocation", "weather.noPlace", "weather.notConnected",
-    "weather.now", "weather.pickPlace", "weather.place", "weather.source", "weather.title", "weather.tooFar",
-    "weather.unavailable",
-  ]
+  private static func table(_ language: String, _ name: String = "Localizable") throws -> [String: String] {
+    let folder = try #require(Bundle.main.url(forResource: language, withExtension: "lproj"))
 
-  @Test func catalogHasExactlyTheseKeys() throws {
-    let url = try #require(Bundle.main.url(forResource: "Localizable", withExtension: "strings"))
-    let table = try #require(NSDictionary(contentsOf: url) as? [String: String])
+    return try #require(NSDictionary(contentsOf: folder.appending(path: "\(name).strings")) as? [String: String])
+  }
 
-    #expect(Set(table.keys) == Self.keys)
-    #expect(table.values.allSatisfy { !$0.isEmpty })
+  @Test(arguments: ["Localizable", "InfoPlist"])
+  func bothLanguagesHaveEveryText(name: String) throws {
+    let english = try Self.table("en", name)
+    let russian = try Self.table("ru", name)
+
+    #expect(!english.isEmpty && Set(english.keys) == Set(russian.keys))
+    #expect((Array(english.values) + Array(russian.values)).allSatisfy { !$0.isEmpty })
+  }
+
+  /// The words of the conversation follow its language, whatever the device speaks.
+  @Test func speechFollowsTheConversation() {
+    let russian = Strings.Speech(.russian)
+    let english = Strings.Speech(.english)
+    let problems: [EarError] = [.noMicrophone, .noSound, .languageNotSupported, .noSpeechFiles, .failed]
+    let all = { (speech: Strings.Speech) in
+      [
+        speech.hint, speech.ready, speech.listening, speech.thinking, speech.speaking, speech.ringing,
+        speech.ringingHint, speech.timerEnd, speech.reminder, speech.off, speech.muted, speech.mutedHint,
+        speech.filler, speech.failure, speech.sample,
+      ] + problems.map(speech.problem)
+    }
+    let hasLatin = { (text: String) in text.contains { $0.isASCII && $0.isLetter } }
+
+    #expect(russian.hint == "Скажи «Эй, Мия»")
+    #expect(english.hint == "Say “Hey Mia”")
+    #expect(all(russian).allSatisfy { !$0.isEmpty && !hasLatin($0) })
+    #expect(all(english).allSatisfy(hasLatin))
   }
 }

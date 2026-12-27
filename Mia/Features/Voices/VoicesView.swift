@@ -55,7 +55,7 @@ struct VoiceSection: View {
   }
 
   private var details: String {
-    "\(Strings.Voices.languages) · \(pack.size.formatted(.byteCount(style: .file))) · Apache-2.0"
+    "\(Strings.Voices.languages) · \(pack.size.formatted(.byteCount(style: .file))) · \(Strings.Voices.license)"
   }
 }
 

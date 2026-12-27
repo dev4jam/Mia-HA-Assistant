@@ -8,7 +8,7 @@ A full-screen voice app on a charging iPhone. You say «Эй, Мия», it answe
 
 - Trigger: «Эй, Мия». A short soft sound says that it was heard; the command may follow at once, without waiting. After an answer it keeps listening for 8 seconds, so a follow-up needs no trigger.
 - Answers: one or two spoken sentences.
-- App UI in English. Only the words Mia says on the voice screen (hint, state, problems with hearing) are in the conversation language. Conversation language is a setting: Russian (default) or English.
+- App UI in English and Russian, by the language of the device. Only the words Mia says on the voice screen (hint, state, problems with hearing) are in the conversation language. Conversation language is a setting: Russian (default) or English.
 
 ## 2. How a request flows
 

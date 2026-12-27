@@ -149,7 +149,7 @@ final class Conversation {
 
       for _ in 0..<Self.maxRounds where !isComplete {
         isComplete = try await round(&run, models: models, onText: say) {
-          if isSpoken { speaker.add(settings.language.fillerPhrase + " ") }
+          if isSpoken { speaker.add(Strings.Speech(settings.language).filler + " ") }
         }
       }
 

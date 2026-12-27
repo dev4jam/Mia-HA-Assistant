@@ -55,7 +55,7 @@ struct SettingsView: View {
 
         #if DEBUG
           SoftSection {
-            NavigationLink(value: Route.microphoneTest) { SoftLinkLabel("Microphone test", symbol: "waveform") }
+            NavigationLink(value: Route.microphoneTest) { SoftLinkLabel(MicrophoneTestView.title, symbol: "waveform") }
           }
         #endif
 

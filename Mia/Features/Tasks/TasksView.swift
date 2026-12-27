@@ -19,10 +19,12 @@ struct TasksView: View {
     SoftPage(Strings.Tasks.title) {
       SoftSection(footer: Strings.Tasks.footer) {
         VStack(spacing: Spacing.md) {
-          TextField(Strings.Tasks.repository, text: $repository, prompt: Text(verbatim: "owner/notes"))
-            .softField()
+          TextField(
+            Strings.Tasks.repository, text: $repository, prompt: Text(verbatim: Strings.Tasks.repositoryExample)
+          )
+          .softField()
 
-          TextField(Strings.Tasks.path, text: $path, prompt: Text(verbatim: "tasks.md"))
+          TextField(Strings.Tasks.path, text: $path, prompt: Text(verbatim: Strings.Tasks.pathExample))
             .softField()
 
           if !isReady {

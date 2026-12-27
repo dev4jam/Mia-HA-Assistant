@@ -11,6 +11,8 @@ Mia is a personal voice assistant for one iPhone (iOS 26 or later, Swift, SwiftU
 | `README.md` | Setup for a new computer, including `.env` |
 | `docs/STATUS.md` | **Read first.** What is done, what was measured, the next steps, phones and signing |
 | `docs/PLAN.md` | The specification: requirements, architecture, stages with their "done when", risks, privacy |
+| `docs/weather-providers.md` | How to add a weather source |
+| `Packages/README.md` | How the look is organised |
 | `docs/chatgpt-plan-access.md` | How to allow Mia to use a ChatGPT plan in the OpenAI admin console |
 
 Update them together with the code they describe.
@@ -19,7 +21,8 @@ Update them together with the code they describe.
 
 - **Models:** through the owner's ChatGPT plan (Sign in with ChatGPT, Responses API). Fast is GPT-6 Luna, Expert is GPT-6.3 Astra, both with light thinking by default.
 - **Voice:** Pokka 1.0, built-in voice `ru-f` for both languages, runs on the phone. No voice cloning.
-- **Home:** Home Assistant through its MCP server.
+- **Home:** Home Assistant through its MCP server, with our own small client.
+- **Weather:** sources behind the protocol `WeatherProvider`. The Bureau of Meteorology is the default.
 - **Character:** `soul.md`, `identity.md` and `memory.md`, edited in Settings, Assistant. Unchanged files come from the app.
 - **Languages:** the app's UI is English only. The conversation language (Russian or English) is a setting.
 
@@ -30,7 +33,12 @@ Update them together with the code they describe.
 | `Mia/Account` | Sign-in, tokens, Keychain |
 | `Mia/Brain` | Models, requests, streaming, conversation, instructions |
 | `Mia/Core` | Settings and the log of answer times |
-| `Mia/Features` | Screens |
+| `Mia/Ear` | Microphone, recognition, the trigger |
+| `Mia/Talk` | The voice conversation from trigger to answer, and the log of long runs |
+| `Mia/Tools` | What the models can do: home, memory, expert; the rule about what needs a yes |
+| `Mia/Weather` | Weather sources and the weather tool |
+| `Mia/Features` | Screens, made from `MiaUI` components |
+| `Packages/MiaTheme`, `Packages/MiaUI` | Colours, fonts, distances; components |
 | `Mia/Resources` | Strings and the starting texts `soul.md` and `identity.md`. They call the owner "user"; the real name is written once, in `identity.md` on the phone |
 | `Voice` | Rust library around Pokka with a C interface. `pokka-ios.patch` turns on the graphics chip on iOS |
 
@@ -38,6 +46,7 @@ Update them together with the code they describe.
 
 1. Swift 6 with main actor isolation by default, `@Observable`, no MVVM, no force unwraps, 2-space indent, lines under 120 characters. Views are small structs with a `#Preview`. No outside packages without asking.
 2. UI strings are written in `tools/strings.py`. Run it from the project folder: it generates `Strings.swift`, `Localizable.xcstrings` and `StringsTests.swift`. Do not edit those by hand.
+   Screens use only names from `MiaTheme` and components from `MiaUI`, no raw colours.
 3. Voice models are never bundled. They are downloaded from Settings.
 4. Tokens live only in the Keychain. Never log tokens, sign-in addresses or what was said. `RequestLog` keeps timings only.
 5. Requests go only to `https://api.openai.com/v1` with `store: false` and `stream: true`. The allowed fields are checked by `requestHasExactlyTheAllowedFields`.
@@ -51,7 +60,7 @@ This repository is public. Personal details stay in files that git ignores:
 | File | What is in it |
 |---|---|
 | `LOCAL.md` | Notes for this computer: how to work with the owner, phones, home devices. **Read it if it exists** |
-| `.env` | Signing team, bundle id and the test phone's id. `.env.example` describes it |
+| `.env` | Signing team, bundle id, the test phone's id, address and token of Home Assistant. `.env.example` describes it |
 | `Personal/` | The owner's own `soul.md`, `identity.md` and `memory.md`. `./persona.sh push` sends them to the phone |
 | `.private-words` | Patterns that must never be committed, one per line |
 
@@ -62,4 +71,4 @@ Never put names, e-mail addresses, device ids, home addresses, Home Assistant en
 - `./test.sh` runs every test on the simulator. Every bug gets a failing test first.
 - `cargo test --release --lib` in `Voice` tests the voice library (Rust is in `~/.cargo/bin`, set `CARGO_TARGET_DIR=../build/voice`).
 - `Voice/build.sh` rebuilds the voice library, `./device.sh` puts the app on the phone.
-- Debug builds take `-sample signin|chat|settings|assistant|soul` for screenshots without an account.
+- Debug builds take `-sample signin|setup|talk|dials|chat|settings|assistant|soul|voices|home|weather` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.

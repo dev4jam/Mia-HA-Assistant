@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 /// Edits one persona file. Changes are saved when the page closes.
@@ -17,18 +19,24 @@ struct PersonaEditor: View {
 
   var body: some View {
     TextEditor(text: $text)
-      .padding(.horizontal)
+      .scrollContentBackground(.hidden)
+      .bodyStyle()
+      .padding(Spacing.md)
+      .sunken(in: .rect(cornerRadius: Radius.card))
+      .padding(Spacing.xl)
       .autocorrectionDisabled()
       .accessibilityLabel(file.summary)
       .overlay {
         if text.isEmpty {
           Text(file.summary)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.textSecondary)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
       }
+      .background(Color.surface.ignoresSafeArea())
       .navigationTitle(Text(verbatim: file.fileName))
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         Button(Strings.Persona.reset, systemImage: "arrow.counterclockwise") { isAskingReset = true }
           .disabled(model.persona.editDate(file) == nil && text == file.bundledText)

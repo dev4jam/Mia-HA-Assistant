@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 struct ChatView: View {
@@ -15,15 +17,14 @@ struct ChatView: View {
           }
         }
         .safeAreaInset(edge: .bottom) { Composer(role: $role) }
-        .navigationTitle(Strings.Chat.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .softScreen(Strings.Chat.title)
         .toolbar {
           ToolbarItem(placement: .topBarLeading) {
             Button(Strings.Chat.clear, systemImage: "square.and.pencil") { model.conversation.clear() }
               .disabled(model.conversation.isAnswering || model.conversation.messages.isEmpty)
           }
 
-          ToolbarItem(placement: .confirmationAction) {
+          ToolbarItem(placement: .topBarTrailing) {
             Button(Strings.Settings.done, systemImage: "checkmark") { dismiss() }
           }
         }

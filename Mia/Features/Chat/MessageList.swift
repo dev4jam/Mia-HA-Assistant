@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 struct MessageList: View {
@@ -5,7 +7,7 @@ struct MessageList: View {
 
   var body: some View {
     ScrollView {
-      LazyVStack(spacing: 12) {
+      LazyVStack(spacing: Spacing.lg) {
         ForEach(messages) { MessageRow(message: $0) }
       }
       .padding()
@@ -25,10 +27,10 @@ struct MessageRow: View {
       if !message.text.isEmpty {
         Text(message.text)
           .textSelection(.enabled)
-          .padding(.horizontal, 14)
-          .padding(.vertical, 10)
-          .background(isUser ? AnyShapeStyle(.tint.quaternary) : AnyShapeStyle(.fill.tertiary))
-          .clipShape(.rect(cornerRadius: 18))
+          .foregroundStyle(isUser ? Color.onStrong : .textPrimary)
+          .padding(.horizontal, Spacing.lg)
+          .padding(.vertical, Spacing.md)
+          .raised(.low, in: .rect(cornerRadius: 22), fill: isUser ? .strong : .surface)
       }
 
       MessageStatus(status: message.status)
@@ -45,16 +47,16 @@ struct MessageStatus: View {
     case .waiting:
       Image(systemName: "ellipsis")
         .symbolEffect(.variableColor.iterative)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.textSecondary)
         .accessibilityLabel(Strings.Chat.thinking)
     case .stopped:
       Text(Strings.Chat.stopped)
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.textSecondary)
     case .failed(let error):
       VStack(alignment: .leading, spacing: 4) {
         Text(error.message)
-          .foregroundStyle(.red)
+          .foregroundStyle(Color.live)
 
         if error == .usageLimit { UsageLink() }
       }

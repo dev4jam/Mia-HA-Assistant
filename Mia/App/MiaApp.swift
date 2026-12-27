@@ -6,12 +6,17 @@ struct MiaApp: App {
 
   var body: some Scene {
     WindowGroup {
-      RootView()
-        .environment(model)
+      #if DEBUG
+        if UserDefaults.standard.string(forKey: "sample") == "dials" { DialSamples() } else { root }
+      #else
+        root
+      #endif
     }
   }
 
-  /// Debug builds accept `-sample signin|setup|talk|chat|settings|assistant|soul|voices|home|weather` for screenshots without an account.
+  private var root: some View { RootView().environment(model) }
+
+  /// Debug builds accept `-sample signin|setup|talk|chat|settings|assistant|soul|voices|home|weather|dials` for screenshots without an account.
   private static func makeModel() -> AppModel {
     #if DEBUG
       switch UserDefaults.standard.string(forKey: "sample") {

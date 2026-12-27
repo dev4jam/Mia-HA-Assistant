@@ -1167,6 +1167,17 @@
         }
       }
     },
+    "talk.mutedShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muted"
+          }
+        }
+      }
+    },
     "talk.noLanguage": {
       "extractionState": "manual",
       "localizations": {
@@ -1222,6 +1233,17 @@
         }
       }
     },
+    "talk.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        }
+      }
+    },
     "talk.speaking": {
       "extractionState": "manual",
       "localizations": {
@@ -1239,7 +1261,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mia. Tap to talk or to interrupt"
+            "value": "Tap to talk or to interrupt"
           }
         }
       }

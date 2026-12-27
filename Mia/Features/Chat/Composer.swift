@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 struct Composer: View {
@@ -10,7 +12,7 @@ struct Composer: View {
   }
 
   var body: some View {
-    VStack(spacing: 10) {
+    VStack(spacing: Spacing.md) {
       if let error = model.library.error {
         Button(error.message) {
           Task { await model.library.load() }
@@ -18,42 +20,34 @@ struct Composer: View {
         .font(.footnote)
       }
 
-      Picker(Strings.Chat.model, selection: $role) {
-        ForEach(ModelRole.allCases) { Text($0.title).tag($0) }
-      }
-      .pickerStyle(.segmented)
+      SoftSegments(Strings.Chat.model, selection: $role, options: ModelRole.allCases.map { ($0, $0.title) })
 
-      HStack(alignment: .bottom) {
+      HStack(alignment: .bottom, spacing: Spacing.md) {
         TextField(Strings.Chat.field, text: $draft, axis: .vertical)
           .lineLimit(1...5)
-          .padding(.horizontal, 14)
-          .padding(.vertical, 10)
-          .background(.fill.tertiary, in: .rect(cornerRadius: 22))
+          .softField()
 
         if model.conversation.isAnswering {
           Button(Strings.Chat.stop, systemImage: "stop.fill") { model.conversation.stop() }
-            .buttonStyle(.bordered)
+            .buttonStyle(SoftIconButtonStyle(size: 46))
         } else {
           Button(Strings.Chat.send, systemImage: "arrow.up", action: send)
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(SoftIconButtonStyle(isStrong: true, size: 46))
             .disabled(!canSend)
         }
       }
-      .labelStyle(.iconOnly)
-      .buttonBorderShape(.circle)
-      .controlSize(.large)
 
       HStack {
         Text(Strings.Plan.inUse)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(Color.textSecondary)
 
         UsageLink()
       }
       .font(.caption)
     }
-    .padding(.horizontal)
-    .padding(.vertical, 10)
-    .background(.bar)
+    .padding(.horizontal, Spacing.xl)
+    .padding(.vertical, Spacing.md)
+    .background(Color.surface)
   }
 
   // MARK: - Private

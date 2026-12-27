@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 struct SettingsView: View {
@@ -11,57 +13,49 @@ struct SettingsView: View {
     @Bindable var settings = model.settings
 
     NavigationStack(path: $path) {
-      Form {
-        Section {
-          Picker(Strings.Language.title, selection: $settings.language) {
-            ForEach(ConversationLanguage.allCases) { Text($0.title).tag($0) }
+      SoftPage(Strings.Settings.title) {
+        SoftSection(footer: Strings.Language.footer) { LanguageMenu() }
+
+        SoftSection {
+          NavigationLink(value: Route.assistant) {
+            SoftLinkLabel(Strings.Persona.title, symbol: "person.crop.circle")
           }
-        } footer: {
-          Text(Strings.Language.footer)
-        }
 
-        Section {
-          NavigationLink(value: Route.assistant) { Label(Strings.Persona.title, systemImage: "person.crop.circle") }
+          NavigationLink(value: Route.voices) { SoftLinkLabel(Strings.Voices.title, symbol: "speaker.wave.2") }
 
-          NavigationLink(value: Route.voices) { Label(Strings.Voices.title, systemImage: "speaker.wave.2") }
+          NavigationLink(value: Route.home) { SoftLinkLabel(Strings.Home.title, symbol: "house") }
 
-          NavigationLink(value: Route.home) { Label(Strings.Home.title, systemImage: "house") }
-
-          NavigationLink(value: Route.weather) { Label(Strings.Weather.title, systemImage: "cloud.sun") }
+          NavigationLink(value: Route.weather) {
+            SoftLinkLabel(Strings.Weather.title, symbol: "cloud.sun", value: model.weather.place?.name)
+          }
 
           Toggle(Strings.Talk.captions, isOn: $settings.showsCaptions)
         }
 
-        Section {
-          Toggle(Strings.Settings.webSearch, isOn: $settings.usesWebSearch)
-        } footer: {
-          Text(Strings.Settings.webSearchFooter)
-        }
-
         ForEach(ModelRole.allCases) { ModelSection(role: $0) }
 
-        Section {
+        SoftSection(footer: model.library.error?.message) {
           Button(Strings.Settings.reload) {
             Task { await model.library.load() }
           }
           .disabled(model.library.isLoading)
-        } footer: {
-          if let error = model.library.error { Text(error.message) }
+        }
+
+        SoftSection(footer: Strings.Settings.webSearchFooter) {
+          Toggle(Strings.Settings.webSearch, isOn: $settings.usesWebSearch)
         }
 
         AccountSection()
 
-        Section(Strings.Settings.requests) {
+        SoftSection(Strings.Settings.requests) {
           if model.log.entries.isEmpty {
             Text(Strings.Settings.noRequests)
-              .foregroundStyle(.secondary)
+              .foregroundStyle(Color.textSecondary)
           }
 
           ForEach(model.log.entries) { RequestRow(entry: $0) }
         }
       }
-      .navigationTitle(Strings.Settings.title)
-      .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(for: Route.self) { route in
         switch route {
         case .assistant: AssistantView()
@@ -72,7 +66,7 @@ struct SettingsView: View {
       }
       .navigationDestination(for: PersonaFile.self) { PersonaEditor(file: $0, text: model.persona.text($0)) }
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarItem(placement: .topBarTrailing) {
           Button(Strings.Settings.done, systemImage: "checkmark") { dismiss() }
         }
       }
@@ -122,17 +116,24 @@ struct ModelSection: View {
   }
 
   var body: some View {
-    Section(role.title) {
-      Picker(Strings.Chat.model, selection: slug) {
-        ForEach(model.library.models) { Text($0.displayName).tag($0.slug) }
+    SoftSection(role.title) {
+      SoftMenu(
+        Strings.Chat.model, selection: slug, options: model.library.models.map { ($0.slug, $0.displayName) })
 
-        if model.library.models.isEmpty { Text(verbatim: "-").tag("") }
-      }
-
-      Picker(Strings.Effort.title, selection: effort) {
-        ForEach(Effort.allCases) { Text($0.title).tag($0) }
-      }
+      SoftMenu(Strings.Effort.title, selection: effort, options: Effort.allCases.map { ($0, $0.title) })
     }
+  }
+}
+
+struct LanguageMenu: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    @Bindable var settings = model.settings
+
+    SoftMenu(
+      Strings.Language.title, selection: $settings.language,
+      options: ConversationLanguage.allCases.map { ($0, $0.title) })
   }
 }
 
@@ -145,7 +146,7 @@ struct AccountSection: View {
   }
 
   var body: some View {
-    Section(Strings.Settings.account) {
+    SoftSection(Strings.Settings.account) {
       Text(email)
 
       UsageLink()
@@ -175,7 +176,7 @@ struct RequestRow: View {
       HStack {
         if !entry.isSuccess {
           Text(Strings.Settings.failed)
-            .foregroundStyle(.red)
+            .foregroundStyle(Color.live)
         }
 
         if let firstText = entry.firstText {
@@ -185,7 +186,7 @@ struct RequestRow: View {
         Text(verbatim: "\(Strings.Settings.total) \(entry.total.formatted(Self.seconds))")
       }
       .font(.footnote)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(Color.textSecondary)
 
       if let actions = entry.actions {
         Text(actions.joined(separator: ", "))

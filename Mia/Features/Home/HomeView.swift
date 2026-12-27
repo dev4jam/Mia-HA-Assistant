@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 /// Connects Home Assistant.
@@ -10,22 +12,27 @@ struct HomeView: View {
   private var isReady: Bool { if case .ready = model.home.state { true } else { false } }
 
   var body: some View {
-    Form {
-      Section {
-        TextField(Strings.Home.address, text: $address, prompt: Text(verbatim: "homeassistant.local:8123"))
-          .keyboardType(.URL)
-          .textContentType(.URL)
+    SoftPage(Strings.Home.title) {
+      SoftSection(footer: Strings.Home.footer) {
+        VStack(spacing: Spacing.md) {
+          TextField(Strings.Home.address, text: $address, prompt: Text(verbatim: "homeassistant.local:8123"))
+            .keyboardType(.URL)
+            .textContentType(.URL)
+            .softField()
 
-        if !isReady { SecureField(Strings.Home.token, text: $token) }
-      } footer: {
-        Text(Strings.Home.footer)
+          if !isReady {
+            SecureField(Strings.Home.token, text: $token)
+              .softField()
+          }
+        }
+        .padding(.vertical, Spacing.sm)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .disabled(isReady)
       }
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
-      .disabled(isReady)
 
-      Section {
-        HomeStatus(state: model.home.state)
+      SoftSection(footer: Strings.Home.needs) {
+        if model.home.state != .notSet { HomeStatus(state: model.home.state) }
 
         if isReady {
           Button(Strings.Home.disconnect, role: .destructive) { isAsking = true }
@@ -38,12 +45,8 @@ struct HomeView: View {
           Button(Strings.Home.connect, action: connect)
             .disabled(address.isEmpty || token.isEmpty || model.home.state == .connecting)
         }
-      } footer: {
-        Text(Strings.Home.needs)
       }
     }
-    .navigationTitle(Strings.Home.title)
-    .navigationBarTitleDisplayMode(.inline)
     .task {
       address = model.home.address
       await model.home.refresh(force: true)
@@ -82,16 +85,14 @@ struct HomeStatus: View {
           Text(Strings.Home.connected)
 
           Text(Strings.Home.tools(String(count)))
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            .captionStyle()
         }
       } icon: {
         Image(systemName: "checkmark.circle.fill")
-          .foregroundStyle(.green)
       }
     case .failed(let error):
       Text(error.message)
-        .foregroundStyle(.red)
+        .foregroundStyle(Color.live)
     }
   }
 }

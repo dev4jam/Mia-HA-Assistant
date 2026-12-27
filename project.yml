@@ -15,6 +15,11 @@ settings:
     DEVELOPMENT_TEAM: ${MIA_TEAM_ID}
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"
+packages:
+  MiaTheme:
+    path: Packages/MiaTheme
+  MiaUI:
+    path: Packages/MiaUI
 targets:
   Mia:
     type: application
@@ -22,6 +27,8 @@ targets:
     sources:
       - path: Mia
     dependencies:
+      - package: MiaTheme
+      - package: MiaUI
       - framework: build/MiaVoice.xcframework
         embed: false
       - sdk: Metal.framework
@@ -72,3 +79,4 @@ schemes:
     test:
       targets:
         - MiaTests
+        - package: MiaTheme/MiaThemeTests

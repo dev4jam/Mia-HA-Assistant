@@ -1,8 +1,8 @@
 # Mia
 
-A personal voice assistant for iPhone: it is meant to listen for a phrase, answer aloud in Russian or English and control the home through Home Assistant. It uses the models of your own ChatGPT plan.
+A personal voice assistant for iPhone: it listens for a phrase, answers aloud in Russian or English and controls the home through Home Assistant. It uses the models of your own ChatGPT plan.
 
-Work in progress. Today the app has the ChatGPT sign-in, a typed chat with a fast and an expert model, and an editable character. The voice library builds, but the app does not speak or listen yet. See `docs/PLAN.md` and `docs/STATUS.md`.
+Work in progress: everything is built, but long and noisy real use is not tested yet. See `docs/PLAN.md` and `docs/STATUS.md`.
 
 ## What you need
 
@@ -25,6 +25,10 @@ Work in progress. Today the app has the ChatGPT sign-in, a typed chat with a fas
    | `MIA_TEAM_ID` | Your Apple developer team, 10 characters | developer.apple.com/account, Membership details |
    | `MIA_BUNDLE_ID` | Any id of your own, such as `com.yourname.mia` | You make it up |
    | `MIA_DEVICE_ID` | Your iPhone, only for `./device.sh` | `xcrun devicectl list devices` |
+   | `MIA_HOME_URL` | Optional: Home Assistant with its port | The address you open it with |
+   | `MIA_HOME_TOKEN` | Optional: a long-lived access token | Home Assistant, your profile, Security |
+
+   The last two save typing on the phone: `./device.sh` hands them to a debug build, which keeps the token in the Keychain. You can also enter them in the app.
 
 3. Build and start the app on the connected, unlocked iPhone:
 
@@ -53,6 +57,16 @@ Three files describe the assistant. Edit them in the app: Settings, Assistant.
 Until you do, the assistant calls you by no name. The starting character flirts and teases; change "Flirting and sarcasm" in `soul.md` if you do not want that.
 
 The repository holds only these starting texts. The rules for speaking aloud are part of the app (`Mia/Brain/Instructions.swift`) and come before these files. Your own versions stay on the phone and are sent to OpenAI with every request. To write them on the Mac, put them into `Personal/`, which git ignores, and run `./persona.sh push`. It replaces the files on the phone; `./persona.sh pull` brings them back.
+
+## Weather
+
+The Bureau of Meteorology of Australia is the default source, Home Assistant is the second one. Choose in Settings, Weather. The Bureau's free files are for personal use, not for passing on or for commercial use.
+
+To add your own source, give `docs/weather-providers.md` to your AI assistant and name the service.
+
+## Look
+
+Colours, fonts and components are two local packages, see `Packages/README.md`.
 
 ## Checks
 

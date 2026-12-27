@@ -281,6 +281,10 @@ nonisolated enum Strings {
 
     static var muted: String { String(localized: "talk.muted", defaultValue: "The microphone is off") }
 
+    static var mutedShort: String { String(localized: "talk.mutedShort", defaultValue: "Muted") }
+
+    static var ready: String { String(localized: "talk.ready", defaultValue: "Ready") }
+
     static var off: String { String(localized: "talk.off", defaultValue: "Not listening") }
 
     static var mute: String { String(localized: "talk.mute", defaultValue: "Turn the microphone off") }
@@ -291,7 +295,7 @@ nonisolated enum Strings {
 
     static var captions: String { String(localized: "talk.captions", defaultValue: "Show captions") }
 
-    static var tapHint: String { String(localized: "talk.tapHint", defaultValue: "Mia. Tap to talk or to interrupt") }
+    static var tapHint: String { String(localized: "talk.tapHint", defaultValue: "Tap to talk or to interrupt") }
 
     static var noMicrophone: String {
       String(

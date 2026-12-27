@@ -29,6 +29,7 @@ struct RootView: View {
       Text(Strings.Settings.unconfirmedMessage)
     }
     #if DEBUG
+      .task { await model.connectHomeFromEnvironment() }
       .task { await Lab.runIfAsked(model) }
     #endif
     .task(id: isSignedIn) {

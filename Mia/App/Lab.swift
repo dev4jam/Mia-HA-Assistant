@@ -85,7 +85,9 @@
         write(["rows": rows], to: "brain")
       }
 
-      write(["rows": rows, "finished": true], to: "brain")
+      write(
+        ["rows": rows, "finished": true, "home": "\(model.home.state)", "devices": !model.home.devices.isEmpty],
+        to: "brain")
     }
 
     private static func download(_ model: AppModel) async {

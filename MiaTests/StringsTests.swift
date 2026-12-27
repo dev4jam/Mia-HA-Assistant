@@ -25,14 +25,14 @@ struct StringsTests {
     "setup.finish", "setup.microphone", "setup.microphoneFooter", "setup.next", "setup.saySomething",
     "setup.title", "setup.tryMicrophone", "setup.tryVoice", "signIn.browserDone", "signIn.button",
     "signIn.message", "signIn.title", "signIn.working", "talk.captions", "talk.chat", "talk.failed",
-    "talk.listening", "talk.mute", "talk.muted", "talk.noLanguage", "talk.noMicrophone", "talk.noSound",
-    "talk.noSpeechFiles", "talk.off", "talk.speaking", "talk.tapHint", "talk.unmute", "talk.waitingEnglish",
-    "talk.waitingRussian", "voices.credits", "voices.damaged", "voices.delete", "voices.deleteQuestion",
-    "voices.download", "voices.full", "voices.hint", "voices.languages", "voices.mini", "voices.mobileData",
-    "voices.needsWiFi", "voices.network", "voices.noSpace", "voices.pause", "voices.resume", "voices.retry",
-    "voices.speakTyped", "voices.system", "voices.systemDetail", "voices.title", "weather.noPlace",
-    "weather.notConnected", "weather.now", "weather.pickPlace", "weather.place", "weather.source",
-    "weather.title", "weather.unavailable",
+    "talk.listening", "talk.mute", "talk.muted", "talk.mutedShort", "talk.noLanguage", "talk.noMicrophone",
+    "talk.noSound", "talk.noSpeechFiles", "talk.off", "talk.ready", "talk.speaking", "talk.tapHint",
+    "talk.unmute", "talk.waitingEnglish", "talk.waitingRussian", "voices.credits", "voices.damaged",
+    "voices.delete", "voices.deleteQuestion", "voices.download", "voices.full", "voices.hint",
+    "voices.languages", "voices.mini", "voices.mobileData", "voices.needsWiFi", "voices.network",
+    "voices.noSpace", "voices.pause", "voices.resume", "voices.retry", "voices.speakTyped", "voices.system",
+    "voices.systemDetail", "voices.title", "weather.noPlace", "weather.notConnected", "weather.now",
+    "weather.pickPlace", "weather.place", "weather.source", "weather.title", "weather.unavailable",
   ]
 
   @Test func catalogHasExactlyTheseKeys() throws {

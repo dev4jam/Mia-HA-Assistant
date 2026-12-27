@@ -1,6 +1,8 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
-/// The main screen: one shape that shows what Mia is doing, and a few words.
+/// The main screen: date, weather, the dial that shows what Mia is doing, and a few words.
 struct TalkView: View {
   enum Page: String, Identifiable {
     case chat, settings
@@ -12,24 +14,37 @@ struct TalkView: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var page = TalkView.startPage
   @State private var isMuted = false
+  @State private var isDimmed = false
+
+  /// After this time without a word the screen goes dark until something happens.
+  private static let timeToDim = Duration.seconds(90)
 
   private var isOn: Bool { scenePhase != .background && page == nil && !isMuted }
 
   var body: some View {
-    ZStack {
-      Color.black.ignoresSafeArea()
+    VStack(spacing: Spacing.xl) {
+      TalkHeader()
+
+      Spacer(minLength: 0)
 
       Button(action: tap) { TalkStage(isMuted: isMuted) }
         .buttonStyle(.plain)
-        .accessibilityLabel(Strings.Talk.tapHint)
+        .accessibilityHint(Strings.Talk.tapHint)
 
-      VStack {
-        Spacer()
+      Spacer(minLength: 0)
 
-        TalkBar(isMuted: $isMuted, page: $page)
-      }
+      TalkBar(isMuted: $isMuted, page: $page)
     }
-    .environment(\.colorScheme, .dark)
+    .padding(.horizontal, Spacing.xxl)
+    .padding(.vertical, Spacing.lg)
+    .background(Color.surface.ignoresSafeArea())
+    .overlay {
+      Color.black
+        .opacity(isDimmed ? 0.8 : 0)
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+    .animation(.smooth(duration: 1), value: isDimmed)
     .statusBarHidden()
     .sheet(item: $page) { page in
       switch page {
@@ -37,6 +52,7 @@ struct TalkView: View {
       case .settings: SettingsView()
       }
     }
+    .task(id: "\(model.talk.phase) \(isOn)") { await dimLater() }
     .onChange(of: isOn, initial: true) { model.setTalking(isOn) }
     .onDisappear { model.setTalking(false) }
   }
@@ -45,6 +61,14 @@ struct TalkView: View {
 
   private func tap() {
     if isMuted { isMuted = false } else { model.talk.tap() }
+  }
+
+  private func dimLater() async {
+    isDimmed = false
+
+    guard model.talk.phase == .waiting, (try? await Task.sleep(for: Self.timeToDim)) != nil else { return }
+
+    isDimmed = true
   }
 
   private static var startPage: Page? {
@@ -60,51 +84,90 @@ struct TalkView: View {
   }
 }
 
-struct TalkBar: View {
-  @Environment(AppModel.self) private var model
-  @Binding var isMuted: Bool
-  @Binding var page: TalkView.Page?
-
+struct TalkHeader: View {
   var body: some View {
-    HStack {
-      Button(Strings.Talk.chat, systemImage: "keyboard") { page = .chat }
+    TimelineView(.everyMinute) { context in
+      VStack(alignment: .leading, spacing: Spacing.md) {
+        HStack {
+          Text(Strings.Chat.title)
+            .headlineStyle()
 
-      Spacer()
+          Spacer()
 
-      Button(isMuted ? Strings.Talk.unmute : Strings.Talk.mute, systemImage: isMuted ? "mic.slash.fill" : "mic") {
-        isMuted.toggle()
+          Pill(context.date.formatted(.dateTime.weekday(.abbreviated)))
+        }
+
+        Text(context.date, format: .dateTime.day(.twoDigits).month(.twoDigits))
+          .displayStyle()
+
+        TalkWeather()
       }
-      .tint(isMuted ? .red : .white)
-
-      Spacer()
-
-      Button(Strings.Chat.settings, systemImage: "gearshape") { page = .settings }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .labelStyle(.iconOnly)
-    .buttonStyle(.bordered)
-    .buttonBorderShape(.circle)
-    .controlSize(.extraLarge)
-    .tint(.white)
-    .padding(.horizontal, 32)
-    .padding(.bottom, 12)
   }
 }
 
-/// The shape, the state in one word and the captions.
+/// Weather in one line. Not shown until there is a report.
+struct TalkWeather: View {
+  @Environment(AppModel.self) private var model
+  @State private var report: WeatherReport?
+
+  private var temperature: Double? { report?.now?.temperature ?? report?.days.first?.highest }
+
+  var body: some View {
+    // A stack and not a group: a group without content never starts its task.
+    VStack(spacing: 0) {
+      if let report, let temperature {
+        HStack(spacing: Spacing.md) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(report.place)
+              .captionStyle()
+
+            Text(report.days.first?.summary ?? "")
+              .headlineStyle()
+          }
+          .lineLimit(1)
+
+          Spacer()
+
+          Text(WeatherPreview.degrees(temperature))
+            .font(Typography.title)
+            .foregroundStyle(Color.textPrimary)
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.vertical, Spacing.md)
+        .sunken(in: .capsule)
+        .accessibilityElement(children: .combine)
+      }
+    }
+    .task(id: "\(model.weather.source.id) \(model.weather.place?.id ?? "")") {
+      while !Task.isCancelled {
+        report = (try? await model.weather.report()) ?? report
+        try? await Task.sleep(for: .seconds(1_800))
+      }
+    }
+  }
+}
+
+/// The dial with the time, the state in a few words and the captions.
 struct TalkStage: View {
   @Environment(AppModel.self) private var model
   let isMuted: Bool
 
   private var mood: TalkMood { TalkMood(phase: model.talk.phase, isSpeaking: model.speaker.isSpeaking) }
 
-  private var title: String {
-    if isMuted { return Strings.Talk.muted }
+  private var level: Double {
+    switch mood {
+    case .listening: Double(model.ear.level)
+    case .speaking: Double(model.speaker.player.level)
+    default: 0
+    }
+  }
 
-    if let problem = model.talk.problem { return problem.message }
-
-    return switch mood {
-    case .off: Strings.Talk.off
-    case .waiting: model.settings.language.triggerHint
+  private var state: String {
+    switch mood {
+    case .off: isMuted ? Strings.Talk.mutedShort : Strings.Talk.off
+    case .waiting: Strings.Talk.ready
     case .listening: Strings.Talk.listening
     case .thinking: Strings.Chat.thinking
     case .speaking: Strings.Talk.speaking
@@ -112,44 +175,94 @@ struct TalkStage: View {
   }
 
   private var caption: String {
+    if isMuted { return Strings.Talk.muted }
+
+    if let problem = model.talk.problem { return problem.message }
+
     switch mood {
-    case .off, .waiting: ""
-    case .listening, .thinking: model.talk.words
-    case .speaking: model.conversation.messages.last?.text ?? ""
+    case .off: return ""
+    case .waiting: return model.settings.language.triggerHint
+    case .listening, .thinking: return model.settings.showsCaptions ? model.talk.words : ""
+    case .speaking: return model.settings.showsCaptions ? model.conversation.messages.last?.text ?? "" : ""
     }
   }
 
   var body: some View {
-    VStack(spacing: 40) {
-      Spacer()
+    VStack(spacing: Spacing.xl) {
+      Dial(mode: mood.dial, level: level) {
+        VStack(spacing: Spacing.sm) {
+          Text(.now, style: .time)
+            .clockStyle()
 
-      TalkShape(mood: mood)
-        .frame(maxWidth: 320)
-        .aspectRatio(1, contentMode: .fit)
-
-      VStack(spacing: 14) {
-        Text(title)
-          .font(.headline)
-          .foregroundStyle(.white.opacity(mood == .waiting ? 0.45 : 0.75))
-
-        if model.settings.showsCaptions {
-          Text(caption)
-            .font(.title3)
-            .foregroundStyle(.white)
-            .lineLimit(5)
-            .truncationMode(.head)
+          Pill(state, isStrong: mood == .listening || mood == .speaking)
         }
       }
-      .multilineTextAlignment(.center)
-      .frame(minHeight: 150, alignment: .top)
+      .frame(maxWidth: 300)
+      .animation(.easeOut(duration: 0.12), value: level)
 
-      Spacer()
+      Text(caption)
+        .font(.title3)
+        .foregroundStyle(mood == .waiting || mood == .off ? Color.textSecondary : .textPrimary)
+        .lineLimit(5)
+        .truncationMode(.head)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, minHeight: 110, alignment: .top)
     }
-    .padding(.horizontal, 28)
-    .padding(.bottom, 60)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .contentShape(.rect)
     .animation(.smooth, value: mood)
+  }
+}
+
+struct TalkBar: View {
+  @Binding var isMuted: Bool
+  @Binding var page: TalkView.Page?
+
+  var body: some View {
+    HStack {
+      Button(Strings.Talk.chat, systemImage: "keyboard") { page = .chat }
+        .buttonStyle(SoftIconButtonStyle())
+
+      Spacer()
+
+      Button(isMuted ? Strings.Talk.unmute : Strings.Talk.mute, systemImage: isMuted ? "mic.slash.fill" : "mic.fill") {
+        isMuted.toggle()
+      }
+      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: 64))
+
+      Spacer()
+
+      Button(Strings.Chat.settings, systemImage: "gearshape") { page = .settings }
+        .buttonStyle(SoftIconButtonStyle())
+    }
+    .padding(Spacing.md)
+    .raised(in: .capsule)
+    .frame(maxWidth: 320)
+  }
+}
+
+nonisolated enum TalkMood: Equatable {
+  case off, waiting, listening, thinking, speaking
+
+  init(phase: Talk.Phase, isSpeaking: Bool) {
+    self =
+      switch phase {
+      case .off: .off
+      case .waiting: .waiting
+      case .listening: .listening
+      case .answering: isSpeaking ? .speaking : .thinking
+      }
+  }
+}
+
+extension TalkMood {
+  var dial: DialMode {
+    switch self {
+    case .off: .still
+    case .waiting: .seconds
+    case .listening: .sound(isLive: true)
+    case .thinking: .busy
+    case .speaking: .sound(isLive: false)
+    }
   }
 }
 

@@ -1,5 +1,21 @@
 #if DEBUG
-  import Foundation
+  import MiaTheme
+  import MiaUI
+  import SwiftUI
+
+  /// All states of the dial at once, for screenshots.
+  struct DialSamples: View {
+    var body: some View {
+      LazyVGrid(columns: [GridItem(), GridItem()], spacing: Spacing.xxxl) {
+        ForEach([TalkMood.waiting, .listening, .thinking, .speaking], id: \.self) { mood in
+          Dial(mode: mood.dial, level: 0.8) { Pill("\(mood)", isStrong: mood == .listening || mood == .speaking) }
+        }
+      }
+      .padding(Spacing.xxl)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Color.surface.ignoresSafeArea())
+    }
+  }
 
   /// An app state without network or Keychain, for previews and simulator screenshots.
   nonisolated final class MemoryStore: SecretStore, @unchecked Sendable {
@@ -40,6 +56,7 @@
           Model(slug: "gpt-6.3-astra", displayName: "GPT-6.3 Astra", visibility: "list"),
         ],
         messages: messages)
+      model.weather.use(WeatherPlace(id: "IDT16710/TAS_PT021", name: "Hobart", region: "Tasmania"))
       model.log.add(
         .init(
           date: .now, model: "GPT-6 Luna", role: .fast, firstText: .milliseconds(640), total: .milliseconds(1_180),

@@ -1,6 +1,6 @@
 # Mia - voice home assistant for iPhone: implementation plan
 
-Status: approved on 27.12.2026. Stage 1 is built and installed; sign-in and answers from both models were checked on an iPhone (first words: Luna 1.3 s, Astra 2.5 s).
+Status: approved on 27.12.2026. Stages 1-6 are built. What was checked and measured is in `STATUS.md`.
 
 ## 1. What it is
 
@@ -53,7 +53,9 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
    4. Conversation language.
    5. Microphone, speech and local network permissions; speech model and voice download for the chosen language.
    6. Voice test: Mia says a phrase.
-2. **Voice**: black screen, one large animated shape reacting to sound, four states (waiting, listening, thinking, speaking). Small live captions, can be hidden. Tap to interrupt. Mute button and settings button. The screen dims while waiting.
+2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), red marks follow the voice (listening), a red line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden. Tap to interrupt. Below: typed chat, microphone, settings. The screen goes dark after 90 s of waiting.
+
+   The look is soft light and shadow on one grey surface, light or dark as the phone is set. Colours, fonts and components are two local packages: `Packages/README.md`.
 3. **Settings**: conversation language, account and usage link, models and effort, tools on/off, MCP servers, Mia's character, memory, trigger phrase, log of recent requests with timings.
 
 "Like Claude Duet or ChatGPT voice" is taken as layout and feel. Screenshots of liked screens would make this exact.
@@ -109,19 +111,20 @@ Every ability is a tool with one contract:
 protocol MiaTool: Sendable {
   var name: String { get }
   var summary: String { get }        // tells the model when to use it
-  var parameters: JSONSchema { get }
-  var risk: ToolRisk { get }         // .read, .act, .confirm
-  func run(_ input: JSONValue) async throws -> ToolResult
+  var parameters: JSONValue { get }
+  func risk(of input: JSONValue) -> ToolRisk   // .read, .act, .confirm
+  func run(_ input: JSONValue) async throws -> String
 }
 ```
 
 | Source | Examples | To add a new one |
 |---|---|---|
-| MCP servers | Home Assistant now, any other later | Address in Settings, no code |
-| Built-in tools | Weather, time, timers, memory; later a stock quote | One Swift file plus a test |
+| MCP servers | Home Assistant now, any other later | A second server needs a small change, only Home Assistant has a page |
+| Built-in tools | Weather, memory, the expert; later timers and a stock quote | One Swift file plus a test |
+| Weather sources | Bureau of Meteorology (default), Home Assistant | One Swift file and one line in the list: `weather-providers.md` |
 | OpenAI web search | News, general facts | Switch in Settings, if the plan allows it |
 
-`.confirm` tools ask aloud first. Default: only opening the garage needs a «да».
+`.confirm` tools ask aloud first: opening the garage, and switching things without naming them.
 
 ## 6. Parts
 
@@ -135,7 +138,7 @@ protocol MiaTool: Sendable {
 | `Session` | State machine joining the parts, pure and fully tested |
 
 - Swift 6, SwiftUI, XcodeGen.
-- Two outside parts: `pokka-core` (Rust, Apache-2.0), built from a pinned commit into an XCFramework, and the official MCP Swift SDK.
+- One outside part: `pokka-core` (Rust, Apache-2.0), built from a pinned commit into an XCFramework. The MCP client is our own small file, `MCPClient.swift`.
 - The assistant is three plain text files, editable in Settings: `soul.md` (behaviour), `identity.md` (who she is and who the owner is) and `memory.md` (facts).
 
 ## 7. Stages
@@ -170,11 +173,11 @@ Later: interrupting by voice, stock quotes, timers, more MCP servers.
 
 ## 9. Privacy
 
-Speech is recognised on the phone. OpenAI receives the text said after the trigger, the needed home state, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Tokens never enter the repository or logs.
+Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the home devices with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Tokens never enter the repository or logs.
 
 The Russian Pokka voice comes from Google's FLEURS-R recordings (CC-BY-4.0), so the app's About page credits it.
 
 ## 10. Needed from the owner
 
 1. During stage 1: sign in to ChatGPT on the phone.
-2. During stage 4: create a separate Home Assistant access token for the app and enter it on the phone.
+2. During stage 4: a Home Assistant access token, typed on the phone or put into `.env` for a debug build. A separate token can be withdrawn without breaking anything else.

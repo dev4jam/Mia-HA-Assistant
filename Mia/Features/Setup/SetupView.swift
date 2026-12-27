@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 /// The first launch: one page per thing Mia needs. Every page can be skipped and is also in Settings.
@@ -21,18 +23,16 @@ struct SetupView: View {
         }
       }
       .safeAreaInset(edge: .bottom) {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.lg) {
           ProgressView(value: Double(step.rawValue + 1), total: Double(Step.allCases.count))
+            .progressViewStyle(SoftProgressStyle())
 
-          Button(action: next) {
-            Text(step == .microphone ? Strings.Setup.finish : Strings.Setup.next)
-              .frame(maxWidth: .infinity)
-          }
-          .buttonStyle(.borderedProminent)
-          .controlSize(.large)
+          Button(step == .microphone ? Strings.Setup.finish : Strings.Setup.next, action: next)
+            .buttonStyle(SoftButtonStyle(isStrong: true))
         }
-        .padding()
-        .background(.bar)
+        .padding(.horizontal, Spacing.xl)
+        .padding(.vertical, Spacing.lg)
+        .background(Color.surface)
       }
       .toolbar {
         if let previous = Step(rawValue: step.rawValue - 1) {
@@ -50,24 +50,12 @@ struct SetupView: View {
 }
 
 struct SetupModels: View {
-  @Environment(AppModel.self) private var model
-
   var body: some View {
-    @Bindable var settings = model.settings
-
-    Form {
-      Section {
-        Picker(Strings.Language.title, selection: $settings.language) {
-          ForEach(ConversationLanguage.allCases) { Text($0.title).tag($0) }
-        }
-      } footer: {
-        Text(Strings.Language.footer)
-      }
+    SoftPage(Strings.Setup.title) {
+      SoftSection(footer: Strings.Language.footer) { LanguageMenu() }
 
       ForEach(ModelRole.allCases) { ModelSection(role: $0) }
     }
-    .navigationTitle(Strings.Setup.title)
-    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -79,8 +67,8 @@ struct SetupMicrophone: View {
   @State private var isListening = false
 
   var body: some View {
-    Form {
-      Section {
+    SoftPage(Strings.Setup.microphone) {
+      SoftSection(footer: Strings.Setup.microphoneFooter) {
         if isListening {
           Text(heard.isEmpty ? Strings.Setup.saySomething : heard)
         } else {
@@ -89,18 +77,14 @@ struct SetupMicrophone: View {
 
         if let error {
           Text(error.message)
-            .foregroundStyle(.red)
+            .foregroundStyle(Color.live)
         }
-      } footer: {
-        Text(Strings.Setup.microphoneFooter)
       }
 
-      Section {
+      SoftSection {
         Button(Strings.Setup.tryVoice) { model.playSample() }
       }
     }
-    .navigationTitle(Strings.Setup.microphone)
-    .navigationBarTitleDisplayMode(.inline)
     .task(id: isListening) {
       guard isListening else { return }
 

@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 /// Picks where the weather comes from and for which place.
@@ -13,28 +15,22 @@ struct WeatherView: View {
   }
 
   var body: some View {
-    Form {
-      Section {
-        Picker(Strings.Weather.source, selection: source) {
-          ForEach(model.weather.sources) { Text($0.title).tag($0.id) }
-        }
+    SoftPage(Strings.Weather.title) {
+      SoftSection(footer: model.weather.source.credit) {
+        SoftMenu(Strings.Weather.source, selection: source, options: model.weather.sources.map { ($0.id, $0.title) })
 
         if model.weather.source.needsPlace {
           NavigationLink {
             WeatherPlacesView()
           } label: {
-            LabeledContent(Strings.Weather.place, value: model.weather.place?.name ?? Strings.Weather.noPlace)
+            SoftLinkLabel(Strings.Weather.place, value: model.weather.place?.name ?? Strings.Weather.noPlace)
           }
         }
-      } footer: {
-        Text(model.weather.source.credit)
       }
 
       WeatherPreview()
         .id("\(model.weather.source.id) \(model.weather.place?.id ?? "")")
     }
-    .navigationTitle(Strings.Weather.title)
-    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -45,7 +41,7 @@ struct WeatherPreview: View {
   @State private var error: WeatherError?
 
   var body: some View {
-    Section {
+    SoftSection {
       if let report {
         if let now = report.now, let temperature = now.temperature {
           LabeledContent(Strings.Weather.now) { Text(Self.degrees(temperature)) }
@@ -57,12 +53,15 @@ struct WeatherPreview: View {
           } label: {
             Text(day.start, format: .dateTime.weekday(.wide))
 
-            if let summary = day.summary { Text(summary) }
+            if let summary = day.summary {
+              Text(summary)
+                .captionStyle()
+            }
           }
         }
       } else if let error {
         Text(error.message)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(Color.textSecondary)
       } else {
         ProgressView()
       }
@@ -73,7 +72,7 @@ struct WeatherPreview: View {
     }
   }
 
-  private static func degrees(_ value: Double) -> String { "\(value.formatted(.number.precision(.fractionLength(0))))°" }
+  static func degrees(_ value: Double) -> String { "\(value.formatted(.number.precision(.fractionLength(0))))°" }
 }
 
 struct WeatherPlacesView: View {
@@ -97,7 +96,11 @@ struct WeatherPlacesView: View {
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .listRowBackground(Color.surface)
+      .listRowSeparatorTint(Color.outline)
     }
+    .listStyle(.plain)
+    .scrollContentBackground(.hidden)
     .overlay {
       if let error {
         ContentUnavailableView(error.message, systemImage: "wifi.exclamationmark")
@@ -106,8 +109,7 @@ struct WeatherPlacesView: View {
       }
     }
     .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
-    .navigationTitle(Strings.Weather.place)
-    .navigationBarTitleDisplayMode(.inline)
+    .softScreen(Strings.Weather.place)
     .task {
       do { places = try await model.weather.places() } catch { self.error = error as? WeatherError ?? .unreachable }
     }

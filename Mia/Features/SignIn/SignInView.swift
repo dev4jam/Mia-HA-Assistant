@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 struct SignInView: View {
@@ -11,19 +13,20 @@ struct SignInView: View {
     VStack(spacing: 24) {
       Spacer()
 
-      Image(systemName: "waveform")
-        .font(.largeTitle)
-        .imageScale(.large)
-        .symbolEffect(.variableColor.iterative, isActive: isWorking)
-        .accessibilityHidden(true)
+      Dial(mode: isWorking ? .busy : .seconds) {
+        Image(systemName: "waveform")
+          .font(.largeTitle)
+          .foregroundStyle(Color.textPrimary)
+      }
+      .frame(maxWidth: 240)
+      .accessibilityHidden(true)
 
       VStack(spacing: 8) {
         Text(Strings.SignIn.title)
-          .font(.largeTitle)
-          .bold()
+          .titleStyle()
 
         Text(Strings.SignIn.message)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(Color.textSecondary)
       }
 
       Spacer()
@@ -31,24 +34,21 @@ struct SignInView: View {
       if let failure {
         Text(failure)
           .font(.callout)
-          .foregroundStyle(.red)
+          .foregroundStyle(Color.live)
       }
 
       Button {
         attempts += 1
       } label: {
         Text(isWorking ? Strings.SignIn.working : Strings.SignIn.button)
-          .bold()
-          .frame(maxWidth: .infinity)
       }
-      .buttonStyle(.borderedProminent)
-      .controlSize(.extraLarge)
-      .tint(.primary)
-      .foregroundStyle(.background)
+      .buttonStyle(SoftButtonStyle(isStrong: true))
       .disabled(isWorking)
     }
     .multilineTextAlignment(.center)
-    .padding()
+    .padding(Spacing.xxl)
+    .frame(maxWidth: .infinity)
+    .background(Color.surface.ignoresSafeArea())
     .task(id: attempts) {
       if attempts > 0 { await signIn() }
     }

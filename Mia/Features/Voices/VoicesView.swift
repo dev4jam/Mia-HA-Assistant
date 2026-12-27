@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 /// Downloads, compares and deletes voices.
@@ -7,23 +9,19 @@ struct VoicesView: View {
   var body: some View {
     @Bindable var settings = model.settings
 
-    Form {
-      Section {
+    SoftPage(Strings.Voices.title) {
+      SoftSection {
         VoiceChoiceRow(id: nil, title: Strings.Voices.system, detail: Strings.Voices.systemDetail)
       }
 
       ForEach(model.voices.packs) { VoiceSection(pack: $0) }
 
-      Section {
+      SoftSection(footer: Strings.Voices.credits) {
         Toggle(Strings.Voices.mobileData, isOn: $settings.usesMobileData)
 
         Toggle(Strings.Voices.speakTyped, isOn: $settings.speaksTypedAnswers)
-      } footer: {
-        Text(Strings.Voices.credits)
       }
     }
-    .navigationTitle(Strings.Voices.title)
-    .navigationBarTitleDisplayMode(.inline)
     .onDisappear { model.speaker.stop() }
   }
 }
@@ -36,7 +34,7 @@ struct VoiceSection: View {
   private var state: VoiceStore.State { model.voices.state(of: pack) }
 
   var body: some View {
-    Section {
+    SoftSection {
       if state == .ready {
         VoiceChoiceRow(id: pack.id, title: pack.title, detail: details)
 
@@ -71,7 +69,7 @@ struct VoiceLabel: View {
 
       Text(detail)
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.textSecondary)
     }
   }
 }
@@ -97,12 +95,11 @@ struct VoiceChoiceRow: View {
 
         if isChosen {
           Image(systemName: "checkmark")
-            .foregroundStyle(.tint)
+            .foregroundStyle(Color.live)
         }
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
     .accessibilityHint(Strings.Voices.hint)
     .accessibilityAddTraits(isChosen ? .isSelected : [])
   }
@@ -125,7 +122,7 @@ struct VoiceDownloadRow: View {
       Button(Strings.Voices.pause) { model.voices.pause(pack) }
     case .failed(let error):
       Text(error.message)
-        .foregroundStyle(.red)
+        .foregroundStyle(Color.live)
       Button(Strings.Voices.retry) { model.downloadVoice(pack) }
     case .ready:
       EmptyView()

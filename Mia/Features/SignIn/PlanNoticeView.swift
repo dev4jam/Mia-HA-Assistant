@@ -1,3 +1,5 @@
+import MiaTheme
+import MiaUI
 import SwiftUI
 
 /// Shown once, after the first sign-in, as OpenAI's guidelines ask.
@@ -5,26 +7,21 @@ struct PlanNoticeView: View {
   let onConfirm: () -> Void
 
   var body: some View {
-    VStack(spacing: 16) {
+    VStack(spacing: Spacing.xl) {
       Text(Strings.Plan.title)
-        .font(.title2)
-        .bold()
+        .titleStyle()
 
       Text(Strings.Plan.message)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.textSecondary)
 
-      Button(action: onConfirm) {
-        Text(Strings.Plan.confirm)
-          .bold()
-          .frame(maxWidth: .infinity)
-      }
-      .buttonStyle(.borderedProminent)
-      .controlSize(.large)
+      Button(Strings.Plan.confirm, action: onConfirm)
+        .buttonStyle(SoftButtonStyle(isStrong: true))
 
       UsageLink()
     }
     .multilineTextAlignment(.center)
-    .padding()
+    .padding(Spacing.xxl)
+    .presentationBackground(Color.surface)
     .presentationDetents([.medium])
     .interactiveDismissDisabled()
   }

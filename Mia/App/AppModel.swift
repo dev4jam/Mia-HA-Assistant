@@ -86,6 +86,24 @@ final class AppModel {
     }
   }
 
+  #if DEBUG
+    /// `./device.sh` passes the address and the token from `.env`, so they need not be typed on the phone.
+    func connectHomeFromEnvironment() async {
+      let values = ProcessInfo.processInfo.environment
+
+      guard home.address.isEmpty, let address = values["MIA_HOME_URL"], let token = values["MIA_HOME_TOKEN"],
+        !address.isEmpty, !token.isEmpty
+      else { return }
+
+      // The first try fails while the phone still asks for access to the local network.
+      for _ in 0..<20 {
+        await home.connect(address: address, token: token)
+
+        guard case .failed = home.state, (try? await Task.sleep(for: .seconds(3))) != nil else { return }
+      }
+    }
+  #endif
+
   // MARK: - Tools
 
   /// Everything the models can do. A new ability is one more line here.

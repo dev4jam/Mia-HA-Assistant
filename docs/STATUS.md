@@ -25,7 +25,7 @@ Last update: 28.12.2026.
 | Sound | One engine for microphone and voice, in the mode of a loudspeaker call. The owner compared seven ways by ear and chose this one. The other microphone setups and the microphone test are gone. To be tried by voice from across the room |
 | English and Russian UI | Built, the screens were looked at in Russian on the simulator |
 | Sound after the trigger | The owner found the first one harsh and ringing. Since 28.12.2026 two soft notes going up, nearly pure tones, chosen by the owner out of three |
-| Speed of the voice | 10 % faster than the voice speaks by itself, at the same height (`Tempo`). On the phone the recognition read 7 of 7 sentences the same before and after. Not yet judged by ear |
+| Speed of the voice | 20 % faster than the voice speaks by itself, at the same height (`Tempo`). On the phone the recognition read 7 of 7 sentences the same before and after. Not yet judged by ear |
 | Sliders for the manner | Built: sarcasm, warmth, length of answers. The answers were compared with `-lab manner` |
 | 7. 24-hour run | First night, 27.12.2026: 8.5 hours without a gap or a failure, 199-210 MB, no heat. In the morning the first question hung, see "Waiting" below. A new run started with the fixed version on 28.12.2026 |
 

@@ -839,7 +839,7 @@
         continuation.finish()
         var plain: [Float] = []
         var fast: [Float] = []
-        var tempo = Tempo(rate: 1.1)
+        var tempo = Tempo(rate: Speaker.tempo)
         var work = 0.0
 
         for await piece in audio {

@@ -20,9 +20,10 @@ struct TempoTests {
     return pieces.reduce(into: []) { $0 += tempo.add($1) } + tempo.finish()
   }
 
-  @Test func isShorterAndNotHigher() {
-    let result = faster(voice)
-    #expect(abs(Double(voice.count) / Double(result.count) - 1.1) < 0.01)
+  @Test(arguments: [1.1, Speaker.tempo])
+  func isShorterAndNotHigher(rate: Double) {
+    let result = faster(voice, rate: rate)
+    #expect(abs(Double(voice.count) / Double(result.count) - rate) < 0.01)
 
     func waves(_ samples: [Float]) -> Double {
       Double(zip(samples, samples.dropFirst()).count { $0 < 0 && $1 >= 0 }) / Double(samples.count) * 24_000
@@ -31,8 +32,9 @@ struct TempoTests {
     #expect(abs(waves(result) - waves(voice)) < 2)
   }
 
-  @Test func hasNoHolesAndNoClicks() {
-    let result = faster(voice)
+  @Test(arguments: [1.1, Speaker.tempo])
+  func hasNoHolesAndNoClicks(rate: Double) {
+    let result = faster(voice, rate: rate)
 
     for start in stride(from: 0, to: result.count - 480, by: 480) {
       let loudness = (result[start..<start + 480].reduce(0) { $0 + $1 * $1 } / 480).squareRoot()

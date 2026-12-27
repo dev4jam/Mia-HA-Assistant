@@ -40,6 +40,9 @@ final class Speaker: Speaking {
 
   // MARK: - Interface
 
+  /// The voice by itself is a little slow for the owner.
+  nonisolated static let tempo = 1.2
+
   func begin(_ language: ConversationLanguage) {
     stop()
     let (stream, continuation) = AsyncStream.makeStream(of: String.self)
@@ -119,9 +122,6 @@ final class Speaker: Speaking {
   }
 
   // MARK: - Private
-
-  /// The owner found the voice a little slow.
-  private static let tempo = 1.1
 
   private func say(_ stream: AsyncStream<String>, language: ConversationLanguage, signal: PokkaVoice.StopSignal) async {
     for await sentence in stream {

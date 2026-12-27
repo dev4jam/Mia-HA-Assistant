@@ -1,4 +1,6 @@
 import AVFAudio
+import AlarmKit
+import EventKit
 import Foundation
 
 /// Knows where each permission stands and can show its system question.
@@ -22,6 +24,8 @@ final class SystemPermissionGate: PermissionGate {
     case .microphone: AVAudioApplication.shared.recordPermission != .undetermined
     case .localNetwork: defaults.bool(forKey: Self.networkKey)
     case .location: LocationQuestion.status != .notAsked
+    case .alarms: AlarmManager.shared.authorizationState != .notDetermined
+    case .reminders: EKEventStore.authorizationStatus(for: .reminder) != .notDetermined
     }
   }
 
@@ -32,6 +36,9 @@ final class SystemPermissionGate: PermissionGate {
     case .microphone: return AVAudioApplication.shared.recordPermission == .granted ? .granted : .turnedOff
     case .localNetwork: return await LocalNetworkCheck.run()
     case .location: return LocationQuestion.status
+    case .alarms: return AlarmManager.shared.authorizationState == .authorized ? .granted : .turnedOff
+    case .reminders:
+      return EKEventStore.authorizationStatus(for: .reminder) == .fullAccess ? .granted : .turnedOff
     }
   }
 
@@ -40,6 +47,8 @@ final class SystemPermissionGate: PermissionGate {
     case .microphone: _ = await AVAudioApplication.requestRecordPermission()
     case .localNetwork: defaults.set(true, forKey: Self.networkKey)
     case .location: await LocationQuestion().ask()
+    case .alarms: _ = try? await AlarmManager.shared.requestAuthorization()
+    case .reminders: _ = try? await EKEventStore().requestFullAccessToReminders()
     }
 
     return await status(of: permission)

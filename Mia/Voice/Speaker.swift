@@ -79,6 +79,20 @@ final class Speaker: Speaking {
     end()
   }
 
+  /// A bell and the text after it. Returns when both are over.
+  func ring(_ text: String, language: ConversationLanguage) async {
+    begin(language)
+
+    if (try? player.start()) != nil {
+      isSpeaking = true
+      player.play(Chime.samples())
+    }
+
+    add(text)
+    end()
+    await finish()
+  }
+
   /// Loads the chosen voice ahead of the first answer.
   func prepare() async { _ = await voice() }
 
@@ -97,6 +111,10 @@ final class Speaker: Speaking {
       isSpeaking = true
 
       if let voice = await voice(), !signal.isOn, await say(sentence, language, with: voice, signal) { continue }
+
+      guard !signal.isOn else { return }
+
+      await player.finish()
 
       guard !signal.isOn else { return }
 

@@ -46,7 +46,7 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
 
 ## 4. Screens
 
-0. **Permissions** (first launch, before the sign-in): microphone, local network, location, one system question per tap on Continue. Nothing is required. A refused one shows a way to the Settings app. The screen comes back until it is left with Continue, and when a permission was never asked for.
+0. **Permissions** (first launch, before the sign-in): microphone, local network, location, alarms, reminders, one system question per tap on Continue. Nothing is required. A refused one shows a way to the Settings app. The screen comes back until it is left with Continue, and when a permission was never asked for.
 1. **Setup** (first launch), one step per page, each with a live check:
    1. Conversation language, the fast and the expert model.
    2. Voice: download and sample.
@@ -54,7 +54,7 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
    4. Weather: source and place. Then straight to the voice screen, there is no separate sound check.
 2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), blue marks follow the voice (listening), a blue line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden. Tap to interrupt. Below: typed chat, microphone, settings. The screen goes dark after 90 s of waiting.
 
-   The look is soft light and shadow on one grey surface, light or dark as the phone is set. Colours, fonts and components are two local packages: `Packages/README.md`.
+   The look is soft light and shadow on one grey surface, light from sunrise to sunset and dark at night, or as the phone is set when that is switched off. The place of the weather is kept free, so nothing moves when the report fades in. Running timers are shown above the dial. Colours, fonts and components are two local packages: `Packages/README.md`.
 3. **Settings**: conversation language, account and usage link, models and effort, tools on/off, MCP servers, Mia's character, memory, trigger phrase, log of recent requests with timings.
 
 "Like Claude Duet or ChatGPT voice" is taken as layout and feel. Screenshots of liked screens would make this exact.
@@ -119,11 +119,11 @@ protocol MiaTool: Sendable {
 | Source | Examples | To add a new one |
 |---|---|---|
 | MCP servers | Home Assistant now, any other later | A second server needs a small change, only Home Assistant has a page |
-| Built-in tools | Weather, memory, the expert; later timers and a stock quote | One Swift file plus a test |
+| Built-in tools | Weather, memory, the expert, prices, timers, reminders, tasks | One Swift file plus a test |
 | Weather sources | Bureau of Meteorology (default), Home Assistant | One Swift file and one line in the list: `weather-providers.md` |
 | OpenAI web search | News, general facts | Switch in Settings, if the plan allows it |
 
-**One request per command.** The model gives the word to say («Открываю») together with the call, as the argument `confirmation`, which Home Assistant never sees. The app says it once Home Assistant reports a full success. The model is asked again only when something failed or the message also has a question.
+**One request per command.** The model gives the word to say («Открываю») together with the call, as the argument `confirmation`, which Home Assistant never sees. Timers, reminders and tasks work the same way with a short sentence. The app says it once Home Assistant reports a full success. The model is asked again only when something failed or the message also has a question.
 
 `.confirm` tools ask aloud first: opening doors, gates and locks, and switching things without naming them. The garage opens at once, by the wish of the owner.
 
@@ -156,7 +156,7 @@ Each stage ends with a build on the iPhone. Riskiest parts first.
 | 6 | Weather, memory, character | «Какая завтра погода?» works; a remembered fact survives a restart |
 | 7 | 24-hour run | No crash, no lost microphone, heat and battery logged |
 
-Later: interrupting by voice, stock quotes, timers, more MCP servers.
+Later: interrupting by voice, more MCP servers.
 
 ## 8. Risks
 
@@ -173,6 +173,8 @@ Later: interrupting by voice, stock quotes, timers, more MCP servers.
 | TV or guests trigger actions | Stage 3 | `.confirm` tools, log of actions |
 
 ## 9. Privacy
+
+With the to-do list connected, its open tasks go to OpenAI when they are asked about, and the names of its categories with every request. So do the texts of running timers and coming reminders. Binance and Yahoo see which price is asked for.
 
 Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the home devices with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Tokens never enter the repository or logs.
 

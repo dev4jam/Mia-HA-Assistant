@@ -3,7 +3,7 @@ import MiaUI
 import SwiftUI
 
 struct SettingsView: View {
-  enum Route: Hashable { case assistant, voices, home, weather }
+  enum Route: Hashable { case assistant, voices, home, weather, tasks }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -29,7 +29,13 @@ struct SettingsView: View {
             SoftLinkLabel(Strings.Weather.title, symbol: "cloud.sun", value: model.weather.place?.name)
           }
 
+          NavigationLink(value: Route.tasks) { SoftLinkLabel(Strings.Tasks.title, symbol: "checklist") }
+
           Toggle(Strings.Talk.captions, isOn: $settings.showsCaptions)
+        }
+
+        SoftSection(footer: Strings.Settings.daylightFooter) {
+          Toggle(Strings.Settings.daylight, isOn: $settings.followsDaylight)
         }
 
         ForEach(ModelRole.allCases) { ModelSection(role: $0) }
@@ -62,6 +68,7 @@ struct SettingsView: View {
         case .voices: VoicesView()
         case .home: HomeView()
         case .weather: WeatherView()
+        case .tasks: TasksView()
         }
       }
       .navigationDestination(for: PersonaFile.self) { PersonaEditor(file: $0, text: model.persona.text($0)) }
@@ -87,6 +94,8 @@ struct SettingsView: View {
       if sample == "home" { path.append(Route.home) }
 
       if sample == "weather" { path.append(Route.weather) }
+
+      if sample == "tasks" { path.append(Route.tasks) }
 
       if sample == "soul" { path.append(PersonaFile.soul) }
     #endif

@@ -64,11 +64,6 @@ nonisolated enum WeatherSky: String, Codable, CaseIterable, Sendable {
     case .cyclone: "🌀"
     }
   }
-
-  /// By the clock of the phone. Sunset is not worth a calculation here.
-  static func isNight(_ date: Date, calendar: Calendar = .current) -> Bool {
-    !(6..<20).contains(calendar.component(.hour, from: date))
-  }
 }
 
 nonisolated extension WeatherReport {

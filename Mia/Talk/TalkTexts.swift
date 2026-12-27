@@ -6,6 +6,10 @@ nonisolated struct TalkTexts: Equatable {
   let listening: String
   let thinking: String
   let speaking: String
+  let ringing: String
+  /// Said and shown when a timer is over, with what it was for.
+  let timerEnd: String
+  let reminder: String
   let off: String
   let muted: String
   let mutedHint: String
@@ -25,8 +29,19 @@ nonisolated struct TalkTexts: Equatable {
     }
   }
 
+  /// «Время вышло: макароны. Напоминаю: позвонить маме.»
+  func due(_ alerts: [Alert]) -> String {
+    alerts.map { alert in
+      let start = alert.isTimer ? timerEnd : reminder
+
+      return alert.text.isEmpty ? start + "." : "\(start): \(alert.text)."
+    }
+    .joined(separator: " ")
+  }
+
   static let russian = TalkTexts(
     hint: "Скажи «Эй, Мия»", ready: "Готова", listening: "Слушаю", thinking: "Думаю", speaking: "Говорю",
+    ringing: "Звоню", timerEnd: "Время вышло", reminder: "Напоминаю",
     off: "Не слушаю", muted: "Не слышу", mutedHint: "Микрофон выключен",
     noMicrophone: "Разреши мне микрофон в настройках телефона.", noSound: "Микрофон молчит. Пробую ещё раз.",
     noLanguage: "Этот телефон не распознаёт русскую речь.",
@@ -35,9 +50,11 @@ nonisolated struct TalkTexts: Equatable {
 
   static let english = TalkTexts(
     hint: "Say “Hey Mia”", ready: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking",
+    ringing: "Ringing", timerEnd: "Time is up", reminder: "Reminder",
     off: "Not listening", muted: "Muted", mutedHint: "The microphone is off",
     noMicrophone: "Allow the microphone for me in the Settings app.",
-    noSound: "The microphone gives no sound. Trying again.", noLanguage: "This phone does not recognize English speech.",
+    noSound: "The microphone gives no sound. Trying again.",
+    noLanguage: "This phone does not recognize English speech.",
     noSpeechFiles: "The speech files could not be downloaded. Check the internet.",
     failed: "I stopped hearing you. Trying again.")
 }

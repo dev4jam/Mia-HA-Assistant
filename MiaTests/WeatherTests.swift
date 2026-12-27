@@ -457,12 +457,6 @@ struct WeatherSkyTests {
     }
   }
 
-  @Test(arguments: [(5, true), (6, false), (19, false), (20, true), (0, true)])
-  func nightIsByTheClock(hour: Int, isNight: Bool) throws {
-    let date = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 27, hour: hour)))
-    #expect(WeatherSky.isNight(date) == isNight)
-  }
-
   @Test func whatIsMeasuredNowComesBeforeTheForecast() {
     let day = WeatherReport.Period(start: .now, summary: "Sunny.", sky: .clear)
     var report = WeatherReport(place: "Hobart", now: nil, days: [day], hours: [])

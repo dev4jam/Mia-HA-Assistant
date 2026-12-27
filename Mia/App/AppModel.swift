@@ -17,6 +17,9 @@ final class AppModel {
   let home: HomeAssistant
   let weather: WeatherService
   let location: LocationStore
+  let quotes: QuoteService
+  let alerts: AlertStore
+  let tasks: TaskList
   let ear: Ear
   let talk: Talk
   @ObservationIgnored private let runLog = RunLog()
@@ -48,9 +51,13 @@ final class AppModel {
     let location = LocationStore(defaults: defaults)
     self.location = location
     weather = WeatherService(defaults: defaults, session: session, location: location.current) { home.connection }
+    quotes = QuoteService(session: session)
+    let alerts = AlertStore(defaults: defaults)
+    self.alerts = alerts
+    tasks = TaskList(store: store, defaults: defaults, session: session)
     let conversation = Conversation(
       client: client, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
-      messages: messages)
+      alerts: alerts.text, messages: messages)
     self.conversation = conversation
     let ear = Ear()
     self.ear = ear
@@ -58,7 +65,22 @@ final class AppModel {
     talk = Talk(
       ear: ear, language: { [settings] in settings.language },
       hints: { [settings] in Hints.all(settings.language, devices: home.devices) }, answer: answerer.answer,
-      interrupt: conversation.stop, onQuiet: tools.forget)
+      interrupt: conversation.stop, onQuiet: tools.forget,
+      bell: Talk.Bell(
+        text: { [settings] in alerts.due.isEmpty ? nil : settings.language.talkTexts.due(alerts.due) },
+        time: { alerts.due.map(\.ringingTime).max() ?? 0 },
+        ring: { [settings, speaker] text in await speaker.ring(text, language: settings.language) },
+        silence: alerts.silence))
+    let talk = talk
+    alerts.start(isAudible: { talk.phase != .off }) { [settings, speaker] in
+      if talk.phase != .off { return talk.ring() }
+
+      // Nobody listens now, so it is said only once.
+      Task {
+        await speaker.ring(settings.language.talkTexts.due(alerts.due), language: settings.language)
+        alerts.silence()
+      }
+    }
     tools.use { [weak self] in self?.toolGroups ?? [] }
   }
 
@@ -85,6 +107,7 @@ final class AppModel {
       location.refresh()
       Task {
         await home.refresh()
+        await tasks.refresh()
         await speaker.prepare()
       }
     } else {
@@ -111,17 +134,46 @@ final class AppModel {
     }
   #endif
 
+  #if DEBUG
+    /// The same for the to-do list.
+    func connectTasksFromEnvironment() async {
+      let values = ProcessInfo.processInfo.environment
+
+      guard !tasks.isSet, let repository = values["MIA_TASKS_REPO"], let path = values["MIA_TASKS_PATH"],
+        let token = values["MIA_TASKS_TOKEN"], !token.isEmpty
+      else { return }
+
+      await tasks.connect(repository: repository, path: path, token: token)
+    }
+  #endif
+
   // MARK: - Tools
+
+  static let assistantSummary = """
+    Your own abilities: weather, prices, timers, reminders, the to-do list of user, memory and a stronger model.
+    """
 
   /// Everything the models can do. A new ability is one more line here.
   private var toolGroups: [ToolGroup] {
     [
       ToolGroup(name: "home", summary: "Devices, sensors and lists at home.", tools: home.tools),
       ToolGroup(
-        name: "assistant", summary: "Your own abilities: weather, memory and a stronger model.",
+        name: "assistant", summary: Self.assistantSummary,
         tools: [
-          ExpertTool(), WeatherTool(service: weather), RememberTool(persona: persona), ForgetTool(persona: persona),
-        ]),
+          ExpertTool(), WeatherTool(service: weather), QuoteTool(service: quotes), SetTimerTool(store: alerts),
+          ChangeTimerTool(store: alerts), SetReminderTool(store: alerts), CancelAlertTool(store: alerts),
+          RememberTool(persona: persona), ForgetTool(persona: persona),
+        ] + taskTools),
+    ]
+  }
+
+  /// Only when the list is connected, so that Mia does not promise what she cannot do.
+  private var taskTools: [any MiaTool] {
+    guard tasks.isSet else { return [] }
+
+    return [
+      ReadTasksTool(list: tasks), AddTaskTool(list: tasks, categories: tasks.categories),
+      CompleteTaskTool(list: tasks),
     ]
   }
 

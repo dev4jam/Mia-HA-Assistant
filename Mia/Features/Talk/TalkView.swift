@@ -19,11 +19,15 @@ struct TalkView: View {
   /// After this time without a word the screen goes dark until something happens.
   private static let timeToDim = Duration.seconds(90)
 
+  private var timers: [Alert] { model.alerts.alerts.filter(\.isTimer) }
+
   private var isOn: Bool { scenePhase != .background && page == nil && !isMuted }
 
   var body: some View {
     VStack(spacing: Spacing.xl) {
       TalkHeader()
+
+      TimerRow()
 
       Spacer(minLength: 0)
 
@@ -45,6 +49,7 @@ struct TalkView: View {
         .allowsHitTesting(false)
     }
     .animation(.smooth(duration: 1), value: isDimmed)
+    .animation(.smooth(duration: 0.5), value: timers.map(\.id))
     .statusBarHidden()
     .sheet(item: $page) { page in
       switch page {
@@ -52,7 +57,7 @@ struct TalkView: View {
       case .settings: SettingsView()
       }
     }
-    .task(id: "\(model.talk.phase) \(isOn)") { await dimLater() }
+    .task(id: "\(model.talk.phase) \(isOn) \(timers.isEmpty)") { await dimLater() }
     .onChange(of: isOn, initial: true) { model.setTalking(isOn) }
     .onDisappear { model.setTalking(false) }
   }
@@ -66,7 +71,9 @@ struct TalkView: View {
   private func dimLater() async {
     isDimmed = false
 
-    guard model.talk.phase == .waiting, (try? await Task.sleep(for: Self.timeToDim)) != nil else { return }
+    // A running timer is worth seeing from across the kitchen.
+    guard model.talk.phase == .waiting, timers.isEmpty, (try? await Task.sleep(for: Self.timeToDim)) != nil
+    else { return }
 
     isDimmed = true
   }
@@ -75,7 +82,7 @@ struct TalkView: View {
     #if DEBUG
       switch UserDefaults.standard.string(forKey: "sample") {
       case "chat": .chat
-      case "settings", "assistant", "soul", "voices", "home", "weather": .settings
+      case "settings", "assistant", "soul", "voices", "home", "weather", "tasks": .settings
       default: nil
       }
     #else
@@ -107,7 +114,7 @@ struct TalkHeader: View {
   }
 }
 
-/// Weather in one line. Not shown until there is a report.
+/// Weather in one line. Its place is kept free from the start, so nothing moves when the report comes.
 struct TalkWeather: View {
   @Environment(AppModel.self) private var model
   @State private var report: WeatherReport?
@@ -117,48 +124,51 @@ struct TalkWeather: View {
   private var temperature: Double? { report?.now?.temperature ?? report?.days.first?.highest }
 
   var body: some View {
-    // A stack and not a group: a group without content never starts its task.
-    VStack(spacing: 0) {
-      if let report, let temperature {
-        HStack(spacing: Spacing.md) {
-          VStack(alignment: .leading, spacing: 2) {
-            if report.sky == nil, let summary = report.summary {
-              Text(report.place)
-                .captionStyle()
-
-              Text(summary)
-                .headlineStyle()
-            } else {
-              Text(report.place)
-                .headlineStyle()
-            }
-          }
-          .lineLimit(1)
-
-          Spacer()
-
-          if let sky = report.sky {
-            Text(sky.emoji(isNight: WeatherSky.isNight(date)))
-              .font(Typography.title)
-              .accessibilityLabel(report.summary ?? "")
-          }
-
-          Text(WeatherPreview.degrees(temperature))
-            .font(Typography.title)
-            .foregroundStyle(Color.textPrimary)
+    WeatherLine(report: report, temperature: temperature, isNight: model.isNight(date))
+      // Only the opacity is animated, the texts are in their places at once.
+      .animation(.easeInOut(duration: 1)) { $0.opacity(temperature == nil ? 0 : 1) }
+      .accessibilityHidden(temperature == nil)
+      .task(id: "\(model.weather.source.id) \(model.weather.place?.id ?? "")") {
+        while !Task.isCancelled {
+          report = (try? await model.weather.report()) ?? report
+          try? await Task.sleep(for: .seconds(1_800))
         }
-        .padding(.horizontal, Spacing.xl)
-        .padding(.vertical, Spacing.md)
-        .sunken(in: .capsule)
-        .accessibilityElement(children: .combine)
       }
-    }
-    .task(id: "\(model.weather.source.id) \(model.weather.place?.id ?? "")") {
-      while !Task.isCancelled {
-        report = (try? await model.weather.report()) ?? report
-        try? await Task.sleep(for: .seconds(1_800))
+  }
+}
+
+/// Has the same height with and without a report.
+struct WeatherLine: View {
+  let report: WeatherReport?
+  let temperature: Double?
+  let isNight: Bool
+
+  var body: some View {
+    HStack(spacing: Spacing.md) {
+      Text(report?.place ?? " ")
+        .headlineStyle()
+
+      Spacer()
+
+      if let sky = report?.sky {
+        Text(sky.emoji(isNight: isNight))
+          .font(Typography.title)
+          .accessibilityLabel(report?.summary ?? "")
+      } else if let summary = report?.summary {
+        Text(summary)
+          .captionStyle()
       }
+
+      Text(temperature.map(WeatherPreview.degrees) ?? " ")
+        .font(Typography.title)
+        .foregroundStyle(Color.textPrimary)
     }
+    .lineLimit(1)
+    .frame(height: 36)
+    .padding(.horizontal, Spacing.xl)
+    .padding(.vertical, Spacing.md)
+    .sunken(in: .capsule)
+    .accessibilityElement(children: .combine)
   }
 }
 
@@ -171,10 +181,13 @@ struct TalkStage: View {
 
   private var texts: TalkTexts { model.settings.language.talkTexts }
 
+  /// The timers need room above the dial.
+  private var hasTimers: Bool { model.alerts.alerts.contains(where: \.isTimer) }
+
   private var level: Double {
     switch mood {
     case .listening: Double(model.ear.level)
-    case .speaking: Double(model.speaker.player.level)
+    case .speaking, .ringing: Double(model.speaker.player.level)
     default: 0
     }
   }
@@ -186,6 +199,7 @@ struct TalkStage: View {
     case .listening: texts.listening
     case .thinking: texts.thinking
     case .speaking: texts.speaking
+    case .ringing: texts.ringing
     }
   }
 
@@ -196,6 +210,7 @@ struct TalkStage: View {
 
     switch mood {
     case .off: return ""
+    case .ringing: return texts.due(model.alerts.due)
     case .waiting: return texts.hint
     case .listening, .thinking: return model.settings.showsCaptions ? model.talk.words : ""
     case .speaking: return model.settings.showsCaptions ? model.conversation.messages.last?.text ?? "" : ""
@@ -208,8 +223,11 @@ struct TalkStage: View {
         VStack(spacing: Spacing.sm) {
           Text(.now, style: .time)
             .clockStyle()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, Spacing.sm)
 
-          Pill(state, isStrong: mood == .listening || mood == .speaking)
+          Pill(state, isStrong: [.listening, .speaking, .ringing].contains(mood))
         }
       }
       .frame(maxWidth: 300)
@@ -221,10 +239,65 @@ struct TalkStage: View {
         .lineLimit(5)
         .truncationMode(.head)
         .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: 110, alignment: .top)
+        .frame(maxWidth: .infinity, minHeight: hasTimers ? 60 : 110, alignment: .top)
     }
     .contentShape(.rect)
     .animation(.smooth, value: mood)
+  }
+}
+
+/// The running timers with the time left. A tap cancels one.
+struct TimerRow: View {
+  @Environment(AppModel.self) private var model
+
+  private var timers: [Alert] { model.alerts.alerts.filter(\.isTimer) }
+
+  var body: some View {
+    if !timers.isEmpty {
+      ScrollView(.horizontal) {
+        HStack(spacing: Spacing.md) {
+          ForEach(timers) { TimerPill(timer: $0) }
+        }
+        .padding(.vertical, Spacing.xs)
+      }
+      .scrollIndicators(.hidden)
+      .scrollBounceBehavior(.basedOnSize)
+      .scrollClipDisabled()
+      .transition(.opacity)
+    }
+  }
+}
+
+struct TimerPill: View {
+  @Environment(AppModel.self) private var model
+  @State private var isAsking = false
+  let timer: Alert
+
+  var body: some View {
+    Button {
+      isAsking = true
+    } label: {
+      VStack(alignment: .leading, spacing: 2) {
+        TimelineView(.periodic(from: timer.date, by: 1)) { context in
+          Text(Alert.clock(timer.date.timeIntervalSince(context.date)))
+            .font(Typography.title)
+            .monospacedDigit()
+            .foregroundStyle(Color.textPrimary)
+        }
+
+        Text(timer.text)
+          .captionStyle()
+          .lineLimit(1)
+      }
+      .padding(.horizontal, Spacing.lg)
+      .padding(.vertical, Spacing.sm)
+      .raised(in: .capsule)
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint(Strings.Talk.cancelTimer)
+    .confirmationDialog(timer.text, isPresented: $isAsking, titleVisibility: .visible) {
+      Button(Strings.Talk.cancelTimer, role: .destructive) { _ = model.alerts.cancel([timer.number]) }
+    }
   }
 }
 
@@ -256,7 +329,7 @@ struct TalkBar: View {
 }
 
 nonisolated enum TalkMood: Equatable {
-  case off, waiting, listening, thinking, speaking
+  case off, waiting, listening, thinking, speaking, ringing
 
   init(phase: Talk.Phase, isSpeaking: Bool) {
     self =
@@ -265,6 +338,7 @@ nonisolated enum TalkMood: Equatable {
       case .waiting: .waiting
       case .listening: .listening
       case .answering: isSpeaking ? .speaking : .thinking
+      case .ringing: .ringing
       }
   }
 }
@@ -274,7 +348,7 @@ extension TalkMood {
     switch self {
     case .off: .still
     case .waiting: .seconds
-    case .listening: .sound(isLive: true)
+    case .listening, .ringing: .sound(isLive: true)
     case .thinking: .busy
     case .speaking: .sound(isLive: false)
     }

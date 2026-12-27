@@ -10,6 +10,9 @@ final class AppSettings {
   var hasFinishedSetup: Bool { didSet { defaults.set(hasFinishedSetup, forKey: "hasFinishedSetup") } }
   var showsCaptions: Bool { didSet { defaults.set(showsCaptions, forKey: "showsCaptions") } }
 
+  /// Light by day and dark by night. Off: the app looks like the phone.
+  var followsDaylight: Bool { didSet { defaults.set(followsDaylight, forKey: "followsDaylight") } }
+
   /// The voice pack in use, `nil` for Apple's voice.
   var voice: String? { didSet { defaults.set(voice, forKey: "voice") } }
   var usesMobileData: Bool { didSet { defaults.set(usesMobileData, forKey: "usesMobileData") } }
@@ -28,6 +31,7 @@ final class AppSettings {
     hasSeenPlanNotice = defaults.bool(forKey: "hasSeenPlanNotice")
     hasFinishedSetup = defaults.bool(forKey: "hasFinishedSetup")
     showsCaptions = defaults.object(forKey: "showsCaptions") as? Bool ?? true
+    followsDaylight = defaults.object(forKey: "followsDaylight") as? Bool ?? true
     voice = defaults.string(forKey: "voice")
     usesMobileData = defaults.bool(forKey: "usesMobileData")
     speaksTypedAnswers = defaults.object(forKey: "speaksTypedAnswers") as? Bool ?? true

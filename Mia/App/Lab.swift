@@ -1,4 +1,5 @@
 #if DEBUG
+  import AVFoundation
   import Foundation
 
   /// Measurements on a real phone, started with `-lab voice|ear|weather|home|brain`. Results go to `Documents/lab-*.json`.
@@ -11,8 +12,11 @@
       case "weather": await weather(model)
       case "home": await home()
       case "network": await network()
+      case "microphone": await microphone()
+      case "far": await far(model)
       case "nearest": await nearest(model)
       case "permissions": await permissions()
+      case "abilities": await abilities(model)
       case "commands": await commands(model)
       case "brain": await brain(model)
       default: return
@@ -29,8 +33,9 @@
     /// Asks the first source for its places and for a report. `-place name` picks another place.
     private static func weather(_ model: AppModel) async {
       let wanted = UserDefaults.standard.string(forKey: "place")
-      let service = WeatherService(defaults: UserDefaults(suiteName: "lab") ?? .standard, session: AppModel.makeSession())
-      { nil }
+      let service = WeatherService(
+        defaults: UserDefaults(suiteName: "lab") ?? .standard, session: AppModel.makeSession()
+      ) { nil }
 
       do {
         let clock = ContinuousClock()
@@ -83,7 +88,9 @@
         if let address = item.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) {
           var text = [CChar](repeating: 0, count: 64)
           getnameinfo(address, socklen_t(address.pointee.sa_len), &text, 64, nil, 0, NI_NUMERICHOST)
-          names.append(String(cString: item.pointee.ifa_name) + " " + String(decoding: text.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self))
+          names.append(
+            String(cString: item.pointee.ifa_name) + " "
+              + String(decoding: text.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self))
         }
 
         next = item.pointee.ifa_next
@@ -147,6 +154,243 @@
 
       write(["rows": rows, "finished": true], to: "commands")
       UserDefaults(suiteName: "lab-commands")?.removePersistentDomain(forName: "lab-commands")
+    }
+
+    /// What the microphone of this phone can do, and how loud the empty room is in every mode. Keeps no sound.
+    private static func microphone() async {
+      let session = AVAudioSession.sharedInstance()
+      var rows: [[String: Any]] = []
+      let modes: [AVAudioSession.Mode] = [.default, .measurement, .videoRecording, .spokenAudio]
+
+      for mode in modes {
+        try? session.setCategory(.playAndRecord, mode: mode, options: [.defaultToSpeaker])
+        try? session.setActive(true)
+
+        for wantsGain in [false, true] {
+          if wantsGain { try? session.setInputGain(1) }
+
+          let engine = AVAudioEngine()
+          let format = engine.inputNode.outputFormat(forBus: 0)
+          let (stream, continuation) = AsyncStream.makeStream(of: Float.self)
+          AudioLevel.tapRaw(engine.inputNode, continuation)
+          try? engine.start()
+          var levels: [Float] = []
+
+          for await level in stream {
+            levels.append(level)
+
+            if levels.count >= 25 { break }
+          }
+
+          engine.inputNode.removeTap(onBus: 0)
+          engine.stop()
+          rows.append([
+            "mode": mode.rawValue, "gain settable": session.isInputGainSettable, "gain": session.inputGain,
+            "channels": format.channelCount, "rate": format.sampleRate,
+            "quietest": levels.min() ?? -1, "middle": levels.sorted()[levels.count / 2],
+            "source": session.inputDataSource?.dataSourceName ?? "-",
+            "sources": (session.inputDataSources ?? []).map {
+              "\($0.dataSourceName) \($0.supportedPolarPatterns?.map(\.rawValue) ?? [])"
+            },
+          ])
+          write(rows, to: "microphone")
+        }
+      }
+    }
+
+    private final class NoAlarms: SystemAlarms, ReminderBook {
+      let isAllowed = false
+      func set(_ alert: Alert) async {}
+      func remove(_ id: UUID) {}
+      func add(_ text: String, at date: Date) async -> String? { "lab" }
+      func remove(_ id: String) {}
+    }
+
+    private nonisolated final class CallNotes: @unchecked Sendable {
+      private let lock = NSLock()
+      private var notes: [String] = []
+
+      func add(_ note: String) { lock.withLock { notes.append(note) } }
+
+      func take() -> [String] {
+        lock.withLock {
+          defer { notes = [] }
+
+          return notes
+        }
+      }
+    }
+
+    /// Writes down what the model asks for. With `answer` the real tool does not run.
+    private nonisolated struct NotedTool: MiaTool {
+      let tool: any MiaTool
+      let notes: CallNotes
+      var answer: String?
+
+      var name: String { tool.name }
+      var summary: String { tool.summary }
+      var parameters: JSONValue { tool.parameters }
+      func risk(of input: JSONValue) -> ToolRisk { tool.risk(of: input) }
+
+      func run(_ input: JSONValue) async throws -> String {
+        let text = (try? JSONEncoder().encode(input)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        notes.add("\(name) \(text)")
+
+        if let answer { return answer }
+
+        return try await tool.run(input)
+      }
+
+      func confirmation(of input: JSONValue, result: String) -> String? { tool.confirmation(of: input, result: result) }
+    }
+
+    /// Asks the lines of `Documents/abilities.txt`. Prices are real, timers and reminders stay in the lab, tasks and
+    /// the home are only noted.
+    private static func abilities(_ model: AppModel) async {
+      if model.library.models.isEmpty { await model.library.load() }
+
+      await model.home.refresh()
+      let text = (try? String(contentsOf: .documentsDirectory.appending(path: "abilities.txt"), encoding: .utf8)) ?? ""
+      let defaults = UserDefaults(suiteName: "lab-abilities") ?? .standard
+      defaults.removePersistentDomain(forName: "lab-abilities")
+      let none = NoAlarms()
+      let alerts = AlertStore(defaults: defaults, alarms: none, reminders: none)
+      let notes = CallNotes()
+      let tasks = "today: \n- Дом: купить лампу\n- Спорт: растяжка\ntomorrow: nothing\nlater: nothing"
+      let real: [any MiaTool] = [
+        ExpertTool(), QuoteTool(service: model.quotes), WeatherTool(service: model.weather),
+        SetTimerTool(store: alerts),
+        ChangeTimerTool(store: alerts), SetReminderTool(store: alerts), CancelAlertTool(store: alerts),
+      ]
+      let assistant: [any MiaTool] =
+        real.map { NotedTool(tool: $0, notes: notes) } + [
+          NotedTool(
+            tool: AddTaskTool(list: model.tasks, categories: ["Дом", "Спорт"]), notes: notes,
+            answer: "Added under Today."),
+          NotedTool(tool: ReadTasksTool(list: model.tasks), notes: notes, answer: tasks),
+          NotedTool(tool: CompleteTaskTool(list: model.tasks), notes: notes, answer: "Done."),
+        ]
+      let home = model.home.tools.map { NotedTool(tool: $0, notes: notes, answer: #"{"response_type":"action_done"}"#) }
+      let runner = ToolRunner()
+      runner.use {
+        [
+          ToolGroup(name: "home", summary: "Devices, sensors and lists at home.", tools: home),
+          ToolGroup(name: "assistant", summary: AppModel.assistantSummary, tools: assistant),
+        ]
+      }
+      let log = RequestLog(defaults: defaults)
+      let conversation = Conversation(
+        client: ResponsesClient(session: AppModel.makeSession(), account: model.account), settings: model.settings,
+        log: log, persona: model.persona, speaker: model.speaker, tools: runner, home: model.home, alerts: alerts.text)
+      var rows: [[String: Any]] = []
+
+      for line in text.split(separator: "\n").map(String.init) {
+        conversation.send(line, to: .fast, models: model.library.models, isSpoken: false)
+        await conversation.finish()
+        rows.append([
+          "asked": line, "answer": conversation.messages.last?.text ?? "", "calls": notes.take(),
+          "status": conversation.messages.last.map { "\($0.status)" } ?? "",
+          "first": log.entries.first?.firstText.map(seconds) ?? -1, "running": alerts.text(),
+        ])
+        write(["rows": rows], to: "abilities")
+      }
+
+      write(["rows": rows, "finished": true], to: "abilities")
+      defaults.removePersistentDomain(forName: "lab-abilities")
+    }
+
+    /// How often the trigger is seen in quiet speech with the echo and the noise of a room, and how often it is seen
+    /// where nobody has said it, without and with the training.
+    private static func far(_ model: AppModel) async {
+      let calls = [
+        "Эй, Мия, включи свет на кухне", "Эй, Мия, открой гараж", "Эй, Мия, какая завтра погода",
+        "Эй, Мия, поставь таймер на десять минут", "Эй, Мия, выключи телевизор", "Эй, Мия, сколько времени",
+      ]
+      let others = [
+        "Ты меня поняла? Поставь чайник", "Эй, милая, иди сюда", "У меня завтра встреча в банке",
+        "Премия за лучший фильм года", "Химия и физика в школе", "Эй, подожди меня", "Включи свет на кухне",
+        "Какая завтра погода", "Российская армия и флот", "Имя этого человека неизвестно", "Поставь чайник, пожалуйста",
+        "Сегодня в мире произошло много событий",
+      ]
+      var rows: [[String: Any]] = []
+
+      guard let directory = model.voices.directory(of: "full") ?? model.voices.directory(of: "mini") else { return }
+
+      var times: [String: Double] = [:]
+
+      for language in ConversationLanguage.allCases {
+        let start = ContinuousClock().now
+        let training = await TriggerTraining.shared.configuration(for: language)
+        times["\(language) \(training == nil ? "failed" : "trained")"] = seconds(
+          start.duration(to: ContinuousClock().now))
+      }
+
+      let voice = PokkaVoice()
+      try? await voice.open(directory)
+      let echoes = (0..<60).map { _ in
+        (delay: Int.random(in: 200...9_000), strength: Float.random(in: -0.25...0.25))
+      }
+
+      for text in calls + others {
+        let isCall = calls.contains(text)
+        let (audio, continuation) = AsyncStream.makeStream(of: [Float].self)
+        _ = try? await voice.speak(text, language: .russian) { continuation.yield($0) }
+        continuation.finish()
+        var dry = [Float](repeating: 0, count: 24_000)
+
+        for await piece in audio { dry += piece }
+
+        dry += [Float](repeating: 0, count: 24_000)
+        var wet = dry
+
+        for echo in echoes {
+          let strength = echo.strength * exp(-Float(echo.delay) / 3_500)
+
+          for index in echo.delay..<dry.count { wet[index] += dry[index - echo.delay] * strength }
+        }
+
+        let speech = wet.filter { abs($0) > 0.01 }
+        let loudness = (speech.reduce(0) { $0 + $1 * $1 } / Float(max(1, speech.count))).squareRoot()
+
+        for level in isCall ? [Float(0.008), 0.005, 0.003] : [0.05, 0.005] {
+          let sound = wet.map { $0 / loudness * level + Float.random(in: -0.002...0.002) }
+          // One after the other: two recognizers at once stop each other.
+          let plain = await called(sound, isTrained: false)
+          let trained = await called(sound, isTrained: true)
+          rows.append(["text": text, "call": isCall, "level": level, "plain": plain, "trained": trained])
+          write(["rows": rows, "training": times], to: "far")
+        }
+      }
+
+      write(["rows": rows, "finished": true, "training": times], to: "far")
+    }
+
+    /// "called" when a waiting Mia would react, and the phrase she hears.
+    private static func called(_ samples: [Float], isTrained: Bool) async -> [String] {
+      guard
+        let recognizer = try? await Recognizer(
+          language: .russian, hints: Trigger.hints(for: .russian), isTrained: isTrained),
+        let buffer = SoundConverter.buffer(samples, rate: PokkaVoice.sampleRate),
+        let sound = SoundConverter(from: buffer.format, to: recognizer.format)?.convert(buffer)
+      else { return ["error", ""] }
+
+      let reading = Task {
+        var tracker = PhraseTracker(mode: .waiting, now: 0)
+        var phrase = ""
+        var text = ""
+
+        for try await heard in recognizer.results {
+          for case .partial(let words) in tracker.hear(heard, now: 0) { phrase = words }
+
+          if heard.isFinal { text += heard.text }
+        }
+
+        return tracker.mode == .listening ? ["called", phrase] : ["-", text]
+      }
+      recognizer.add(sound)
+      await recognizer.finish()
+
+      return (try? await reading.value) ?? ["error", ""]
     }
 
     /// Reads the real permissions. Asks only for the local network, everything else stays as it is.

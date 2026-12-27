@@ -114,6 +114,18 @@ nonisolated enum AudioLevel {
     }
   }
 
+  #if DEBUG
+    /// The plain root mean square, for measurements.
+    static func tapRaw(_ node: AVAudioNode, _ continuation: AsyncStream<Float>.Continuation) {
+      node.installTap(onBus: 0, bufferSize: 4_800, format: nil) { buffer, _ in
+        guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+
+        let sum = (0..<Int(buffer.frameLength)).reduce(Float(0)) { $0 + samples[$1] * samples[$1] }
+        continuation.yield((sum / Float(buffer.frameLength)).squareRoot())
+      }
+    }
+  #endif
+
   /// Root mean square scaled so that ordinary speech uses the whole range.
   static func of(_ samples: some Collection<Float>) -> Float {
     guard !samples.isEmpty else { return 0 }

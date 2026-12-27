@@ -128,6 +128,8 @@ extension AppPermission {
     case .microphone: Strings.Permissions.microphone
     case .localNetwork: Strings.Permissions.localNetwork
     case .location: Strings.Permissions.location
+    case .alarms: Strings.Permissions.alarms
+    case .reminders: Strings.Permissions.reminders
     }
   }
 
@@ -136,6 +138,8 @@ extension AppPermission {
     case .microphone: Strings.Permissions.microphoneReason
     case .localNetwork: Strings.Permissions.localNetworkReason
     case .location: Strings.Permissions.locationReason
+    case .alarms: Strings.Permissions.alarmsReason
+    case .reminders: Strings.Permissions.remindersReason
     }
   }
 
@@ -144,6 +148,8 @@ extension AppPermission {
     case .microphone: "mic"
     case .localNetwork: "house"
     case .location: "location"
+    case .alarms: "alarm"
+    case .reminders: "checklist"
     }
   }
 }
@@ -166,6 +172,8 @@ extension PermissionsModel.Hint {
     case .prompt(.microphone): Strings.Permissions.hintMicrophone
     case .prompt(.localNetwork): Strings.Permissions.hintLocalNetwork
     case .prompt(.location): Strings.Permissions.hintLocation
+    case .prompt(.alarms): Strings.Permissions.hintAlarms
+    case .prompt(.reminders): Strings.Permissions.hintReminders
     case .turnedOff: Strings.Permissions.hintTurnedOff
     case .ready: Strings.Permissions.hintReady
     }
@@ -174,6 +182,7 @@ extension PermissionsModel.Hint {
 
 #if DEBUG
   #Preview {
-    PermissionsView(model: PermissionsModel(gate: SampleGate(), defaults: UserDefaults(suiteName: "sample") ?? .standard))
+    PermissionsView(
+      model: PermissionsModel(gate: SampleGate(), defaults: UserDefaults(suiteName: "sample") ?? .standard))
   }
 #endif

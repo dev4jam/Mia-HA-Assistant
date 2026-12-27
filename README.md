@@ -27,8 +27,9 @@ Work in progress: everything is built, but long and noisy real use is not tested
    | `MIA_DEVICE_ID` | Your iPhone, only for `./device.sh` | `xcrun devicectl list devices` |
    | `MIA_HOME_URL` | Optional: Home Assistant with its port | The address you open it with |
    | `MIA_HOME_TOKEN` | Optional: a long-lived access token | Home Assistant, your profile, Security |
+   | `MIA_TASKS_REPO`, `MIA_TASKS_PATH`, `MIA_TASKS_TOKEN` | Optional: the to-do list, see "Tasks" | GitHub, Settings, Developer settings, Fine-grained tokens |
 
-   The last two save typing on the phone: `./device.sh` hands them to a debug build, which keeps the token in the Keychain. You can also enter them in the app.
+   The optional ones save typing on the phone: `./device.sh` hands them to a debug build, which keeps the tokens in the Keychain. You can also enter them in the app.
 
 3. Build and start the app on the connected, unlocked iPhone:
 
@@ -57,6 +58,16 @@ Three files describe the assistant. Edit them in the app: Settings, Assistant.
 Until you do, the assistant calls you by no name. The starting character flirts and teases; change "Flirting and sarcasm" in `soul.md` if you do not want that.
 
 The repository holds only these starting texts. The rules for speaking aloud are part of the app (`Mia/Brain/Instructions.swift`) and come before these files. Your own versions stay on the phone and are sent to OpenAI with every request. To write them on the Mac, put them into `Personal/`, which git ignores, and run `./persona.sh push`. It replaces the files on the phone; `./persona.sh pull` brings them back.
+
+## Timers, reminders, prices
+
+"Set a timer for ten minutes for the pasta", "add two minutes", "how long is left?" - several timers run at once and are shown on the screen. A tap on one cancels it. When the time is up Mia rings and says what it was for, until you say "stop" or tap. While she does not listen, the alarm of the phone rings instead, if you allowed alarms.
+
+Reminders with a day and a time also go to Apple's Reminders. Prices of coins, shares and currencies need no key.
+
+## Tasks
+
+Mia can add, read and tick off tasks in a Markdown file of a GitHub repository: Settings, Tasks. The file needs headings for today, tomorrow and later (English or Russian, a date in brackets is understood) and tasks as `- [ ] text`. Use a fine-grained token for that one repository with "Contents: read and write". Every change is a commit.
 
 ## Weather
 

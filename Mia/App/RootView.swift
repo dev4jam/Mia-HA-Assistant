@@ -14,7 +14,9 @@ struct RootView: View {
       if !model.permissions.isPassed {
         PermissionsView(model: model.permissions)
       } else if isSignedIn {
-        if model.settings.hasFinishedSetup { TalkView() } else {
+        if model.settings.hasFinishedSetup {
+          TalkView()
+        } else {
           SetupView()
             .sheet(isPresented: .constant(!model.settings.hasSeenPlanNotice)) {
               PlanNoticeView { model.settings.hasSeenPlanNotice = true }
@@ -34,7 +36,10 @@ struct RootView: View {
     #if DEBUG
       // Not before the permissions screen: a connection makes the phone ask for the local network.
       .task(id: model.permissions.isPassed) {
-        if model.permissions.isPassed { await model.connectHomeFromEnvironment() }
+        if model.permissions.isPassed {
+          await model.connectTasksFromEnvironment()
+          await model.connectHomeFromEnvironment()
+        }
       }
       .task { await Lab.runIfAsked(model) }
     #endif

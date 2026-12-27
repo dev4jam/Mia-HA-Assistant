@@ -33,8 +33,10 @@
   final class SampleGate: PermissionGate {
     private var statuses: [AppPermission: AppPermission.Status] =
       UserDefaults.standard.string(forKey: "sample") == "refused"
-      ? [.microphone: .turnedOff, .localNetwork: .granted, .location: .granted]
-      : [.microphone: .granted, .localNetwork: .granted]
+      ? [
+        .microphone: .turnedOff, .localNetwork: .granted, .location: .granted, .alarms: .granted, .reminders: .granted,
+      ]
+      : [.microphone: .granted, .localNetwork: .granted, .location: .granted, .alarms: .granted]
 
     func isAsked(_ permission: AppPermission) -> Bool { statuses[permission] != nil }
 
@@ -85,7 +87,16 @@
           Model(slug: "gpt-6.3-astra", displayName: "GPT-6.3 Astra", visibility: "list"),
         ],
         messages: messages, gate: isAsking ? SampleGate() : OpenGate())
-      model.weather.use(WeatherPlace(id: "IDT16710/TAS_PT021", name: "Hobart", region: "Tasmania"))
+      let hobart = Coordinate(latitude: -42.8806, longitude: 147.325)
+      model.weather.use(
+        WeatherPlace(id: "IDT16710/TAS_PT021", name: "Hobart", region: "Tasmania", coordinate: hobart))
+      if UserDefaults.standard.string(forKey: "sample") == "timers" {
+        Task {
+          await model.alerts.addTimer(272, text: "макароны")
+          await model.alerts.addTimer(1_500, text: "пирог")
+        }
+      }
+
       model.log.add(
         .init(
           date: .now, model: "GPT-6 Luna", role: .fast, firstText: .milliseconds(640), total: .milliseconds(1_180),

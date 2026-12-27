@@ -152,7 +152,7 @@ nonisolated struct HomeTool: MiaTool {
   }
 
   func run(_ input: JSONValue) async throws -> String {
-    try await client.call(tool.name, input.setting(HomeConfirmation.key, to: nil))
+    try await client.call(tool.name, input.setting(SpokenConfirmation.key, to: nil))
   }
 
   func confirmation(of input: JSONValue, result: String) -> String? { HomeConfirmation.text(input, result: result) }
@@ -163,23 +163,18 @@ nonisolated struct HomeTool: MiaTool {
   }
 }
 
-/// The word said after a command. The model gives it together with the command, as one more argument that Home Assistant
-/// never sees. The app says it when the command has worked, which saves a second request to the model.
+/// The word said after a home command. Home Assistant never sees this argument.
 nonisolated enum HomeConfirmation {
-  static let key = "confirmation"
-
-  private static let schema: JSONValue = [
-    "type": "string",
-    "description": """
-      The one word said aloud when this has worked, see the rule about home commands. With several commands every call \
-      gets the word of its own command, and all calls go out together. Leave it empty only when user also asked a \
-      question that you still have to answer in words.
-      """,
-  ]
+  private static let schema = SpokenConfirmation.schema(
+    """
+    The one word said aloud when this has worked, see the rule about home commands. With several commands every call \
+    gets the word of its own command, and all calls go out together. Leave it empty only when user also asked a \
+    question that you still have to answer in words.
+    """)
 
   static func added(to parameters: JSONValue) -> JSONValue {
-    let properties = (parameters["properties"] ?? [:]).setting(key, to: schema)
-    let required = (parameters["required"]?.array ?? []) + [.string(key)]
+    let properties = (parameters["properties"] ?? [:]).setting(SpokenConfirmation.key, to: schema)
+    let required = (parameters["required"]?.array ?? []) + [.string(SpokenConfirmation.key)]
 
     return parameters.setting("properties", to: properties).setting("required", to: .array(required))
   }
@@ -190,11 +185,7 @@ nonisolated enum HomeConfirmation {
       answer["data"]?["failed"]?.array?.isEmpty ?? true
     else { return nil }
 
-    let word = (input[key]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-
-    guard word.contains(where: \.isLetter), word.count <= 30, word.split(separator: " ").count <= 3 else { return nil }
-
-    return word + "."
+    return SpokenConfirmation.text(input, maxWords: 3, maxLength: 30)
   }
 }
 

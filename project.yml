@@ -56,6 +56,8 @@ targets:
         NSMicrophoneUsageDescription: Mia listens for «Эй, Мия» or "Hey Mia" and recognizes speech on this phone.
         NSLocalNetworkUsageDescription: Mia talks to Home Assistant in your home network.
         NSLocationWhenInUseUsageDescription: Mia finds the weather forecast nearest to you. The coordinates stay on this phone.
+        NSAlarmKitUsageDescription: Timers ring even when Mia is closed or the phone is silent.
+        NSRemindersFullAccessUsageDescription: Mia puts what you ask to be reminded of into your list of reminders.
         NSBonjourServices: [_mia-check._tcp]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

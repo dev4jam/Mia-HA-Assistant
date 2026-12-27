@@ -22,6 +22,10 @@ Update them together with the code they describe.
 - **Models:** through the owner's ChatGPT plan (Sign in with ChatGPT, Responses API). Fast is GPT-6 Luna, Expert is GPT-6.3 Astra, both with light thinking by default.
 - **Voice:** Pokka 1.0, built-in voice `ru-f` for both languages, runs on the phone. No voice cloning.
 - **Home:** Home Assistant through its MCP server, with our own small client.
+- **Prices:** without a key, sources behind the protocol `QuoteSource`: Binance for coins, then Yahoo Finance, which is unofficial and may stop working.
+- **Timers and reminders:** `AlertStore` keeps them. Mia rings herself while she listens, otherwise the alarm of the phone (AlarmKit) does. Reminders also go to Apple's Reminders.
+- **Tasks:** one Markdown file in a GitHub repository of the owner. Every change is a commit; on a conflict the file is read again.
+- **Theme:** light from sunrise to sunset, worked out on the phone from its place. A setting, on by default.
 - **Weather:** sources behind the protocol `WeatherProvider`. The Bureau of Meteorology is the default.
 - **Character:** `soul.md`, `identity.md` and `memory.md`, edited in Settings, Assistant. Unchanged files come from the app.
 - **Languages:** the app's UI is English only, except `TalkTexts`: the hint and the state on the voice screen follow the conversation language. The conversation language (Russian or English) is a setting.
@@ -30,14 +34,17 @@ Update them together with the code they describe.
 
 | Folder | Role |
 |---|---|
+| `Mia/Alerts` | Timers and reminders: store, tools, alarms of the phone, the bell |
+| `Mia/Quotes` | Prices of coins, shares and currencies |
+| `Mia/Tasks` | The to-do list on GitHub: file format, access, tools |
 | `Mia/Account` | Sign-in, tokens, Keychain |
 | `Mia/Brain` | Models, requests, streaming, conversation, instructions |
 | `Mia/Permissions` | What the app asks the phone for, and the rules of the first screen |
-| `Mia/Location` | Where the phone is; remembers the last coordinates |
+| `Mia/Location` | Where the phone is, with the last coordinates; whether the sun is up |
 | `Mia/Core` | Settings and the log of answer times |
-| `Mia/Ear` | Microphone, recognition, the trigger |
+| `Mia/Ear` | Microphone, recognition, the trigger and the training of the recognizer for it |
 | `Mia/Talk` | The voice conversation from trigger to answer, and the log of long runs |
-| `Mia/Tools` | What the models can do: home, memory, expert; the rule about what needs a yes |
+| `Mia/Tools` | What the models can do: home, memory, expert, words said after a call; the rule about what needs a yes |
 | `Mia/Voice` | Speaking, the voices and their download |
 | `Mia/Weather` | Weather sources and the weather tool |
 | `Mia/Features` | Screens, made from `MiaUI` components |
@@ -74,4 +81,4 @@ Never put names, e-mail addresses, device ids, home addresses, Home Assistant en
 - `./test.sh` runs every test on the simulator. Every bug gets a failing test first.
 - `cargo test --release --lib` in `Voice` tests the voice library (Rust is in `~/.cargo/bin`, set `CARGO_TARGET_DIR=../build/voice`).
 - `Voice/build.sh` rebuilds the voice library, `./device.sh` puts the app on the phone.
-- Debug builds take `-sample permissions|refused|signin|setup|talk|dials|chat|settings|assistant|soul|voices|home|weather` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.
+- Debug builds take `-sample permissions|refused|signin|setup|talk|dials|chat|settings|assistant|soul|voices|home|weather|tasks|timers` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.

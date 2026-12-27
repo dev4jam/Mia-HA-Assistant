@@ -49,14 +49,15 @@ struct PermissionsTests {
     #expect(gate.requests == [.microphone, .localNetwork])
     #expect(model.hint == .prompt(.location))
 
-    await model.proceed()
-    #expect(gate.requests == [.microphone, .localNetwork, .location])
+    for _ in 0..<3 { await model.proceed() }
+
+    #expect(gate.requests == [.microphone, .localNetwork, .location, .alarms, .reminders])
     #expect(model.hint == .ready)
     #expect(!model.isPassed)
 
     await model.proceed()
     #expect(model.isPassed)
-    #expect(gate.requests.count == 3)
+    #expect(gate.requests.count == 5)
   }
 
   @Test func nothingIsAskedBeforeTheFirstTap() async {
@@ -77,7 +78,7 @@ struct PermissionsTests {
     gate.answers = [.microphone: .turnedOff, .localNetwork: .unclear]
     let model = await makeModel()
 
-    for _ in 0..<3 { await model.proceed() }
+    for _ in 0..<5 { await model.proceed() }
 
     #expect(model.hint == .turnedOff)
 
@@ -103,7 +104,9 @@ struct PermissionsTests {
   }
 
   @Test func changeInSettingsIsSeen() async {
-    gate.statuses = [.microphone: .turnedOff, .localNetwork: .granted, .location: .granted]
+    gate.statuses = [
+      .microphone: .turnedOff, .localNetwork: .granted, .location: .granted, .alarms: .granted, .reminders: .granted,
+    ]
     let model = await makeModel()
     #expect(model.hint == .turnedOff)
 
@@ -116,7 +119,7 @@ struct PermissionsTests {
     gate.answers = [.microphone: .turnedOff]
     let model = await makeModel()
 
-    for _ in 0..<4 { await model.proceed() }
+    for _ in 0..<6 { await model.proceed() }
 
     #expect(PermissionsModel(gate: gate, defaults: defaults).isPassed)
   }
@@ -126,7 +129,7 @@ struct PermissionsTests {
     await model.proceed()
     #expect(!PermissionsModel(gate: gate, defaults: defaults).isPassed)
 
-    for _ in 0..<3 { await model.proceed() }
+    for _ in 0..<5 { await model.proceed() }
 
     #expect(PermissionsModel(gate: gate, defaults: defaults).isPassed)
 
@@ -139,7 +142,8 @@ struct LocalNetworkVerdictTests {
   private let start = Date(timeIntervalSince1970: 0)
 
   private func status(
-    _ verdict: inout LocalNetworkVerdict, found: Bool = false, denied: Bool = false, active: Bool = true, at time: Double
+    _ verdict: inout LocalNetworkVerdict, found: Bool = false, denied: Bool = false, active: Bool = true,
+    at time: Double
   ) -> AppPermission.Status? {
     verdict.status(isFound: found, isDenied: denied, isActive: active, now: start.addingTimeInterval(time))
   }

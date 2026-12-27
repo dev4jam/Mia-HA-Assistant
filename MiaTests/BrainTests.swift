@@ -146,6 +146,11 @@ struct InstructionsTests {
     #expect(without.contains(Instructions.noHome))
   }
 
+  @Test func tellsAboutRunningTimers() {
+    #expect(Instructions.text(persona: "", alerts: "1 | timer", language: .russian, now: .now).contains("\n1 | timer"))
+    #expect(Instructions.text(persona: "", language: .russian, now: .now).contains("TIMERS AND REMINDERS\nNone."))
+  }
+
   @Test func nameTheLanguageAndTheLocalTime() throws {
     let zone = try #require(TimeZone(identifier: "Asia/Tokyo"))
     let date = Date(timeIntervalSince1970: 1_798_322_400)  // 26.12.2026 22:00 UTC
@@ -169,11 +174,13 @@ struct SettingsTests {
     #expect(settings.model(for: .fast) == nil)
     #expect(settings.effort(for: .expert) == .low)
     #expect(!settings.hasSeenPlanNotice)
+    #expect(settings.followsDaylight)
 
     settings.language = .english
     settings.setModel("m", for: .fast)
     settings.setEffort(.high, for: .expert)
     settings.hasSeenPlanNotice = true
+    settings.followsDaylight = false
     let reopened = AppSettings(defaults: emptyDefaults(name))
 
     #expect(reopened.language == .english)
@@ -182,6 +189,7 @@ struct SettingsTests {
     #expect(reopened.effort(for: .expert) == .high)
     #expect(reopened.effort(for: .fast) == .low)
     #expect(reopened.hasSeenPlanNotice)
+    #expect(!reopened.followsDaylight)
   }
 
   @Test func logKeepsTheLatestFifty() {

@@ -32,6 +32,8 @@ nonisolated enum Instructions {
     no name of user, no jokes. If it did not work, say that in one short sentence. If the message also asks for \
     something else, add the answer to it.
     - The time and the date are at the end of this text. Answer from there, no tool knows them.
+    - Running timers and coming reminders are listed at the end too, with the time left at this moment. Answer from \
+    there. Say the time left roughly: "about four minutes".
     - Names of devices are given in several languages. Use the exact name from the list in tool calls.
     """
 
@@ -39,7 +41,8 @@ nonisolated enum Instructions {
   static let noHome = "The home is not connected. If asked to control something, say so and point to Settings."
 
   static func text(
-    persona: String, devices: String = "", language: ConversationLanguage, now: Date, timeZone: TimeZone = .current
+    persona: String, devices: String = "", alerts: String = "", language: ConversationLanguage, now: Date,
+    timeZone: TimeZone = .current
   ) -> String {
     let style = Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().time(includingFractionalSeconds: false)
     let weekday = now.formatted(
@@ -55,6 +58,9 @@ nonisolated enum Instructions {
 
       LANGUAGE
       Always answer in \(language.nameForModel), even if a message is in another language.
+
+      TIMERS AND REMINDERS
+      \(alerts.isEmpty ? "None." : "Number | kind | what for | time:\n" + alerts)
 
       NOW
       \(weekday), \(now.formatted(style)), \(timeZone.identifier).

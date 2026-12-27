@@ -16,6 +16,8 @@ nonisolated enum EarError: Error, Equatable {
 nonisolated struct Heard: Equatable, Sendable {
   let text: String
   let isFinal: Bool
+  /// Other ways to read the same sound. The trigger is short and unusual, so it is often only here.
+  var others: [String] = []
 }
 
 /// Speech to text on the phone. One object is one continuous session.
@@ -26,14 +28,20 @@ nonisolated final class Recognizer: Sendable {
   private let input: AsyncStream<AnalyzerInput>.Continuation
 
   /// Downloads the speech files when they are missing. `hints` are words to expect.
-  init(language: ConversationLanguage, hints: [String]) async throws {
+  init(language: ConversationLanguage, hints: [String], isTrained: Bool = true) async throws {
     guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: language.locale) else {
       throw EarError.languageNotSupported
     }
 
+    var content: Set<DictationTranscriber.ContentHint> = [.farField]
+
+    if isTrained, let training = await TriggerTraining.shared.configuration(for: language) {
+      content.insert(.customizedLanguage(modelConfiguration: training))
+    }
+
     let transcriber = DictationTranscriber(
-      locale: locale, contentHints: [.farField], transcriptionOptions: [.punctuation],
-      reportingOptions: [.volatileResults, .frequentFinalization], attributeOptions: [])
+      locale: locale, contentHints: content, transcriptionOptions: [.punctuation],
+      reportingOptions: [.volatileResults, .frequentFinalization, .alternativeTranscriptions], attributeOptions: [])
     self.transcriber = transcriber
 
     do {
@@ -59,7 +67,11 @@ nonisolated final class Recognizer: Sendable {
   }
 
   var results: some AsyncSequence<Heard, any Error> {
-    transcriber.results.map { Heard(text: String($0.text.characters), isFinal: $0.isFinal) }
+    transcriber.results.map { result in
+      Heard(
+        text: String(result.text.characters), isFinal: result.isFinal,
+        others: result.alternatives.map { String($0.characters) })
+    }
   }
 
   func add(_ buffer: sending AVAudioPCMBuffer) { input.yield(AnalyzerInput(buffer: buffer)) }

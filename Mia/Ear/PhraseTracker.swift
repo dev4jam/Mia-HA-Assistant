@@ -28,6 +28,8 @@ nonisolated struct PhraseTracker: Sendable {
   // MARK: - Properties
 
   private(set) var mode: Mode
+  /// The trigger was heard, also when it was not needed.
+  private(set) var isCalled = false
   private let timing: Timing
   /// Final text of the current phrase, or the last words before a trigger.
   private var settled = ""
@@ -47,14 +49,16 @@ nonisolated struct PhraseTracker: Sendable {
     current = heard.text
     var events: [Event] = []
 
-    if mode == .waiting, let command = Trigger.command(in: settled + " " + current) {
+    if mode == .waiting, let command = Trigger.command(in: heard, after: settled) {
       mode = .listening
+      isCalled = true
       settled = ""
       current = command
       lastChange = now
       events.append(.called)
-    } else if mode == .listening, settled.isEmpty, let command = Trigger.command(in: current) {
+    } else if mode == .listening, settled.isEmpty, let command = Trigger.command(in: heard) {
       // The same words come again until they are final, each time with the trigger.
+      isCalled = true
       current = command
     }
 

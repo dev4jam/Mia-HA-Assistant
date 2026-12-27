@@ -40,6 +40,7 @@ final class Conversation {
   @ObservationIgnored private let speaker: Speaking
   @ObservationIgnored private let tools: ToolRunner
   @ObservationIgnored private let home: HomeAssistant
+  @ObservationIgnored private let alerts: () -> String
   @ObservationIgnored private var task: Task<Void, Never>?
 
   /// Older messages are not sent, which keeps answers quick.
@@ -51,7 +52,8 @@ final class Conversation {
 
   init(
     client: ResponsesClient, settings: AppSettings, log: RequestLog, persona: Persona, speaker: Speaking,
-    tools: ToolRunner, home: HomeAssistant, messages: [ChatMessage] = []
+    tools: ToolRunner, home: HomeAssistant, alerts: @escaping () -> String = { "" },
+    messages: [ChatMessage] = []
   ) {
     self.client = client
     self.settings = settings
@@ -60,6 +62,7 @@ final class Conversation {
     self.speaker = speaker
     self.tools = tools
     self.home = home
+    self.alerts = alerts
     self.messages = messages
   }
 
@@ -178,7 +181,8 @@ final class Conversation {
     let request = ModelRequest(
       model: model.slug,
       instructions: Instructions.text(
-        persona: persona.prompt, devices: home.devices, language: settings.language, now: .now),
+        persona: persona.prompt, devices: home.devices, alerts: alerts(), language: settings.language,
+        now: .now),
       input: run.input,
       tools: RequestTools.json(groups.filter { !$0.tools.isEmpty }, hasWebSearch: settings.usesWebSearch),
       effort: settings.effort(for: run.role))

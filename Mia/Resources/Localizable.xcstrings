@@ -540,6 +540,28 @@
         }
       }
     },
+    "permissions.alarms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarms"
+          }
+        }
+      }
+    },
+    "permissions.alarmsReason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So that timers ring when Mia is closed."
+          }
+        }
+      }
+    },
     "permissions.allowed": {
       "extractionState": "manual",
       "localizations": {
@@ -547,6 +569,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allowed"
+          }
+        }
+      }
+    },
+    "permissions.hintAlarms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, the phone asks about alarms."
           }
         }
       }
@@ -591,6 +624,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "All set."
+          }
+        }
+      }
+    },
+    "permissions.hintReminders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, the phone asks about reminders."
           }
         }
       }
@@ -701,6 +745,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue"
+          }
+        }
+      }
+    },
+    "permissions.reminders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        }
+      }
+    },
+    "permissions.remindersReason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To remind you on all your devices."
           }
         }
       }
@@ -980,6 +1046,28 @@
         }
       }
     },
+    "settings.daylight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme by daylight"
+          }
+        }
+      }
+    },
+    "settings.daylightFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light from sunrise to sunset, dark at night, worked out on the phone from its location. When this is off, Mia follows the theme of the phone."
+          }
+        }
+      }
+    },
     "settings.done": {
       "extractionState": "manual",
       "localizations": {
@@ -1255,6 +1343,17 @@
         }
       }
     },
+    "talk.cancelTimer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel this timer"
+          }
+        }
+      }
+    },
     "talk.captions": {
       "extractionState": "manual",
       "localizations": {
@@ -1306,6 +1405,149 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn the microphone on"
+          }
+        }
+      }
+    },
+    "tasks.badAddress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter owner/name, the path of the file and a token."
+          }
+        }
+      }
+    },
+    "tasks.badToken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub did not accept the token, or it may not write to this repository."
+          }
+        }
+      }
+    },
+    "tasks.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A to-do list in Markdown in a GitHub repository, with headings for today, tomorrow and later. Use a fine-grained token for this repository only, with read and write access to its contents. It is kept in the Keychain of this phone."
+          }
+        }
+      }
+    },
+    "tasks.needs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every change is a commit. Open tasks are sent to OpenAI when you ask about them."
+          }
+        }
+      }
+    },
+    "tasks.noToday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file has no heading for today."
+          }
+        }
+      }
+    },
+    "tasks.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no such file, or the token may not see the repository."
+          }
+        }
+      }
+    },
+    "tasks.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected. Open tasks for today: %@"
+          }
+        }
+      }
+    },
+    "tasks.path": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
+    "tasks.repository": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository"
+          }
+        }
+      }
+    },
+    "tasks.server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub answered with an error: %@"
+          }
+        }
+      }
+    },
+    "tasks.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks"
+          }
+        }
+      }
+    },
+    "tasks.token": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub token"
+          }
+        }
+      }
+    },
+    "tasks.unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub did not answer. Check the internet."
           }
         }
       }

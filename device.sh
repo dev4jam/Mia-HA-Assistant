@@ -11,6 +11,8 @@ xcodebuild -project Mia.xcodeproj -scheme Mia -destination "platform=iOS,id=$MIA
   { grep "error:" build/device.log | sort -u; exit 1; }
 xcrun devicectl device install app --device "$MIA_DEVICE_ID" build/device/Build/Products/Debug-iphoneos/Mia.app |
   grep -iE "installed|error"
-# A debug build connects to Home Assistant with these once and keeps the token in the phone's Keychain.
+# A debug build connects to Home Assistant and the to-do list with these once and keeps the tokens in the phone's Keychain.
 export DEVICECTL_CHILD_MIA_HOME_URL="$MIA_HOME_URL" DEVICECTL_CHILD_MIA_HOME_TOKEN="$MIA_HOME_TOKEN"
+export DEVICECTL_CHILD_MIA_TASKS_REPO="$MIA_TASKS_REPO" DEVICECTL_CHILD_MIA_TASKS_PATH="$MIA_TASKS_PATH" \
+  DEVICECTL_CHILD_MIA_TASKS_TOKEN="$MIA_TASKS_TOKEN"
 xcrun devicectl device process launch --terminate-existing --device "$MIA_DEVICE_ID" "$MIA_BUNDLE_ID" -- "$@" | tail -1

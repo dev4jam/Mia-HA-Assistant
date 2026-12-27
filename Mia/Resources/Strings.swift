@@ -183,6 +183,17 @@ nonisolated enum Strings {
 
     static var done: String { String(localized: "settings.done", defaultValue: "Done") }
 
+    static var daylight: String { String(localized: "settings.daylight", defaultValue: "Theme by daylight") }
+
+    static var daylightFooter: String {
+      String(
+        localized: "settings.daylightFooter",
+        defaultValue: """
+          Light from sunrise to sunset, dark at night, worked out on the phone from its \
+          location. When this is off, Mia follows the theme of the phone.
+          """)
+    }
+
     static var webSearch: String { String(localized: "settings.webSearch", defaultValue: "Web search") }
 
     static var webSearchFooter: String {
@@ -282,6 +293,8 @@ nonisolated enum Strings {
 
     static var captions: String { String(localized: "talk.captions", defaultValue: "Show captions") }
 
+    static var cancelTimer: String { String(localized: "talk.cancelTimer", defaultValue: "Cancel this timer") }
+
     static var tapHint: String { String(localized: "talk.tapHint", defaultValue: "Tap to talk or to interrupt") }
   }
 
@@ -322,6 +335,34 @@ nonisolated enum Strings {
       String(
         localized: "permissions.hintLocation",
         defaultValue: "Next, the phone asks about your location.")
+    }
+
+    static var alarms: String { String(localized: "permissions.alarms", defaultValue: "Alarms") }
+
+    static var alarmsReason: String {
+      String(
+        localized: "permissions.alarmsReason",
+        defaultValue: "So that timers ring when Mia is closed.")
+    }
+
+    static var reminders: String { String(localized: "permissions.reminders", defaultValue: "Reminders") }
+
+    static var remindersReason: String {
+      String(
+        localized: "permissions.remindersReason",
+        defaultValue: "To remind you on all your devices.")
+    }
+
+    static var hintAlarms: String {
+      String(
+        localized: "permissions.hintAlarms",
+        defaultValue: "Next, the phone asks about alarms.")
+    }
+
+    static var hintReminders: String {
+      String(
+        localized: "permissions.hintReminders",
+        defaultValue: "Next, the phone asks about reminders.")
     }
 
     static var hintMicrophone: String {
@@ -365,6 +406,69 @@ nonisolated enum Strings {
     static var finish: String { String(localized: "setup.finish", defaultValue: "Start talking") }
 
     static var back: String { String(localized: "setup.back", defaultValue: "Back") }
+  }
+
+  enum Tasks {
+    static var title: String { String(localized: "tasks.title", defaultValue: "Tasks") }
+
+    static var repository: String { String(localized: "tasks.repository", defaultValue: "Repository") }
+
+    static var path: String { String(localized: "tasks.path", defaultValue: "File") }
+
+    static var token: String { String(localized: "tasks.token", defaultValue: "GitHub token") }
+
+    static var footer: String {
+      String(
+        localized: "tasks.footer",
+        defaultValue: """
+          A to-do list in Markdown in a GitHub repository, with headings for today, tomorrow \
+          and later. Use a fine-grained token for this repository only, with read and write access to its contents. It is kept in the Keychain of this phone.
+          """)
+    }
+
+    static var needs: String {
+      String(
+        localized: "tasks.needs",
+        defaultValue: "Every change is a commit. Open tasks are sent to OpenAI when you ask about them.")
+    }
+
+    static var badAddress: String {
+      String(
+        localized: "tasks.badAddress",
+        defaultValue: "Enter owner/name, the path of the file and a token.")
+    }
+
+    static var badToken: String {
+      String(
+        localized: "tasks.badToken",
+        defaultValue: "GitHub did not accept the token, or it may not write to this repository.")
+    }
+
+    static var notFound: String {
+      String(
+        localized: "tasks.notFound",
+        defaultValue: "There is no such file, or the token may not see the repository.")
+    }
+
+    static var noToday: String {
+      String(
+        localized: "tasks.noToday",
+        defaultValue: "The file has no heading for today.")
+    }
+
+    static var unreachable: String {
+      String(
+        localized: "tasks.unreachable",
+        defaultValue: "GitHub did not answer. Check the internet.")
+    }
+
+    static func open(_ detail: String) -> String {
+      String(localized: "tasks.open", defaultValue: "Connected. Open tasks for today: \(detail)")
+    }
+
+    static func server(_ detail: String) -> String {
+      String(localized: "tasks.server", defaultValue: "GitHub answered with an error: \(detail)")
+    }
   }
 
   enum Weather {

@@ -18,9 +18,45 @@ struct TriggerTests {
     #expect(Trigger.command(in: text) == command)
   }
 
-  @Test(arguments: ["", "Мия спит", "эй, милая", "Эй, а где Мия", "мимия", "премия", "Академия", "Мумия вернулась", "Heya, Maria"])
+  @Test(arguments: [
+    "", "Мия спит", "эй, милая", "Эй, а где Мия", "мимия", "премия", "Академия", "Мумия вернулась", "Heya, Maria",
+  ])
   func ignoresOtherSpeech(text: String) {
     #expect(Trigger.command(in: text) == nil)
+  }
+}
+
+struct QuietTriggerTests {
+  private func heard(_ text: String, _ others: String...) -> Heard { Heard(text: text, isFinal: false, others: others) }
+
+  @Test func otherReadingsCount() {
+    #expect(Trigger.command(in: heard("Какая погода", "Ты какая погода", "Эй, Мия, какая погода")) == "какая погода")
+    #expect(Trigger.command(in: heard("Эй, Мия, открой", "Эй, милая")) == "открой")
+    #expect(Trigger.command(in: heard("Какая погода", "Какая погода?")) == nil)
+    #expect(Trigger.command(in: heard("Мия, открой"), after: "вот. Эй,") == "открой")
+  }
+
+  @Test(arguments: ["Ты Мия включи свет", "Siri, Мия, включи свет", "ты мия, включи свет"])
+  func quietCallsCountAtTheStart(text: String) { #expect(Trigger.command(in: heard(text)) == "включи свет") }
+
+  @Test(arguments: ["Ты меня поняла", "а ты, Мия, где", "Мия, включи свет", "Siri, включи свет", "И Мия тоже", "ты"])
+  func theRestDoesNot(text: String) { #expect(Trigger.command(in: heard(text)) == nil) }
+
+  @Test func theTrainingStartsWithTheTrigger() {
+    for language in ConversationLanguage.allCases {
+      let phrases = TriggerTraining.phrases(language)
+
+      #expect(phrases.count > 10 && Set(phrases).count == phrases.count)
+      #expect(phrases.allSatisfy { Trigger.command(in: $0) != nil })
+    }
+  }
+
+  @Test func theTrackerNoticesACallItDidNotNeed() {
+    var tracker = PhraseTracker(mode: .listening, now: 0)
+    _ = tracker.hear(heard("ещё пять минут"), now: 1)
+    #expect(!tracker.isCalled)
+    _ = tracker.hear(heard("Эй, Мия, ещё пять минут"), now: 1.1)
+    #expect(tracker.isCalled)
   }
 }
 

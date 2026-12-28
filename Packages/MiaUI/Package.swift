@@ -8,5 +8,6 @@ let package = Package(
   products: [.library(name: "MiaUI", targets: ["MiaUI"])],
   dependencies: [.package(path: "../MiaTheme")],
   targets: [
-    .target(name: "MiaUI", dependencies: ["MiaTheme"], swiftSettings: [.defaultIsolation(MainActor.self)])
+    .target(name: "MiaUI", dependencies: ["MiaTheme"], swiftSettings: [.defaultIsolation(MainActor.self)]),
+    .testTarget(name: "MiaUITests", dependencies: ["MiaUI"]),
   ])

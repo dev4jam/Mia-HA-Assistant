@@ -296,6 +296,20 @@ struct TalkCaption: View {
   @Environment(AppModel.self) private var model
   let isMuted: Bool
 
+  /// What the user says stands here from the first word until the answer.
+  private var isHearing: Bool {
+    !isMuted && model.talk.problem == nil && [.listening, .thinking].contains(model.mood)
+  }
+
+  private var words: String {
+    guard model.settings.showsCaptions else { return "" }
+
+    // Every writing ends with a full stop, also in the middle of a phrase. It would come and go all the time.
+    let isGoingOn = model.mood == .listening && model.talk.words.hasSuffix(".")
+
+    return isGoingOn ? String(model.talk.words.dropLast()) : model.talk.words
+  }
+
   private var text: String {
     let texts = Strings.Speech(model.settings.language)
 
@@ -304,24 +318,31 @@ struct TalkCaption: View {
     if let problem = model.talk.problem { return texts.problem(problem) }
 
     switch model.mood {
-    case .off: return ""
+    case .off, .listening, .thinking: return ""
     case .ringing: return texts.due(model.alerts.due)
     case .waiting: return texts.hint
-    case .listening, .thinking: return model.settings.showsCaptions ? model.talk.words : ""
     case .speaking: return model.settings.showsCaptions ? model.conversation.messages.last?.text ?? "" : ""
     }
   }
 
   var body: some View {
-    Text(text)
-      .scaledFont(.title3)
-      .foregroundStyle(model.mood == .waiting || model.mood == .off ? Color.textSecondary : .textPrimary)
-      .lineLimit(3)
-      // Long answers show their last lines.
-      .truncationMode(.head)
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      .animation(.smooth, value: model.mood)
+    ZStack(alignment: .top) {
+      if isHearing {
+        LiveText(words)
+          .transition(.opacity)
+      } else {
+        Text(text)
+          .foregroundStyle(model.mood == .waiting || model.mood == .off ? Color.textSecondary : .textPrimary)
+          .lineLimit(3)
+          // Long answers show their last lines.
+          .truncationMode(.head)
+          .multilineTextAlignment(.center)
+          .transition(.opacity)
+      }
+    }
+    .scaledFont(.title3)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .animation(.smooth, value: model.mood)
   }
 }
 

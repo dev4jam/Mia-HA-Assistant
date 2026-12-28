@@ -121,6 +121,8 @@
         }
       }
 
+      if UserDefaults.standard.string(forKey: "sample") == "hearing" { Task { await hear(model) } }
+
       model.log.add(
         .init(
           date: .now, model: "GPT-6 Luna", role: .fast, firstText: .milliseconds(640), total: .milliseconds(1_180),
@@ -131,6 +133,38 @@
           isSuccess: false))
 
       return model
+    }
+
+    /// Phrases as the writer has them, piece by piece, with a word that is put right.
+    private static func hear(_ model: AppModel) async {
+      let phrases = [
+        ["Запиши.", "Запиши на завтра.", "Запиши на завтра забрать.", "Запиши на завтра забрать по сыну.",
+          "Запиши на завтра забрать посылку и.", "Запиши на завтра забрать посылку и купить молоко."],
+        ["Remind me.", "Remind me on Friday.", "Remind me on Friday to pay the.",
+          "Remind me on Friday to pay the internet bill, and then.",
+          "Remind me on Friday to pay the internet bill, and then turn off the lights.",
+          "Remind me on Friday to pay the internet bill, and then turn off the lights in the living room and.",
+          "Remind me on Friday to pay the internet bill, and then turn off the lights in the living room and close the "
+            + "garage before it starts to rain."],
+      ]
+      try? await Task.sleep(for: .seconds(3))
+      model.setTalking(false)
+
+      while !Task.isCancelled {
+        for phrase in phrases {
+          model.talk.pretend(.listening, "")
+          try? await Task.sleep(for: .seconds(1))
+
+          for text in phrase {
+            model.talk.pretend(.listening, text)
+            try? await Task.sleep(for: .milliseconds(480))
+          }
+
+          try? await Task.sleep(for: .seconds(1))
+          model.talk.pretend(.answering, phrase.last ?? "")
+          try? await Task.sleep(for: .seconds(2))
+        }
+      }
     }
 
     static var sampleMessages: [ChatMessage] {

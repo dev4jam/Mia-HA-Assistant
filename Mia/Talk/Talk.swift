@@ -140,6 +140,15 @@ final class Talk {
     if problem != nil, phase == .waiting || phase == .listening { run(.waiting) }
   }
 
+  #if DEBUG
+    /// Shows this as if it was heard, for samples of the screen.
+    func pretend(_ phase: Phase, _ words: String) {
+      problem = nil
+      self.phase = phase
+      self.words = words
+    }
+  #endif
+
   /// Interrupts an answer, starts listening without the trigger, or stops listening.
   func tap() {
     switch phase {

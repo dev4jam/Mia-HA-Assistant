@@ -3,7 +3,7 @@
 | Package | What is in it |
 |---|---|
 | `MiaTheme` | Colours, fonts, distances, radii and heights |
-| `MiaUI` | Components made from them: page, section, buttons, toggle, menu, segments, progress, pill, dial |
+| `MiaUI` | Components made from them: page, section, buttons, toggle, menu, segments, progress, pill, dial, text that is being heard |
 
 Three levels, each uses only the one before:
 

@@ -126,3 +126,4 @@ schemes:
       targets:
         - MiaTests
         - package: MiaTheme/MiaThemeTests
+        - package: MiaUI/MiaUITests

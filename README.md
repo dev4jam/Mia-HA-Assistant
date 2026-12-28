@@ -121,3 +121,7 @@ Colours, fonts and components are two local packages, see `Packages/README.md`.
 
 - `./test.sh` runs the tests on the simulator
 - `./commit.sh "message"` commits only when it finds no keys or personal details. Put your own words to look for, one pattern per line, into `.private-words`
+
+## Licence
+
+MIT, see `LICENSE`: take it, change it, make it yours. The parts from others keep their own licences: the voice engine [Pokka](https://huggingface.co/bgub/pokka), which `Voice/pokka-ios.patch` changes, is Apache-2.0, and the speech recognition GigaAM is MIT. Neither model is in this repository, the app downloads them.

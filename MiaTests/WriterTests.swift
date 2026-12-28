@@ -31,8 +31,9 @@ struct RecentSoundTests {
 
   @Test func findsSoundByTime() {
     var sound = RecentSound()
-    sound.add([Float](repeating: 1, count: second))
-    sound.add([Float](repeating: 2, count: second))
+    let session = sound.begin()
+    sound.add([Float](repeating: 1, count: second), of: session)
+    sound.add([Float](repeating: 2, count: second), of: session)
 
     #expect(sound.since(1) == [Float](repeating: 2, count: second))
     #expect(sound.since(-1).count == 2 * second)
@@ -41,12 +42,29 @@ struct RecentSoundTests {
 
   @Test func forgetsWhatIsOldAndKeepsTheTime() {
     var sound = RecentSound()
+    let session = sound.begin()
 
-    for value in 0..<200 { sound.add([Float](repeating: Float(value), count: second)) }
+    for value in 0..<200 { sound.add([Float](repeating: Float(value), count: second), of: session) }
 
     #expect(sound.since(0).count <= 90 * second)
     #expect(sound.since(199) == [Float](repeating: 199, count: second))
     #expect(sound.since(180).first == 180)
+  }
+}
+
+extension RecentSoundTests {
+  /// On 28.12.2026 a text dictated minutes before was taken for the next thing said to Mia.
+  @Test func anotherListeningKnowsNothingOfTheOneBefore() {
+    var sound = RecentSound()
+    let old = sound.begin()
+    sound.add([1, 2, 3], of: old)
+    let new = sound.begin()
+
+    #expect(sound.since(0).isEmpty)
+    sound.add([4], of: old)
+    #expect(sound.since(0).isEmpty)
+    sound.add([5], of: new)
+    #expect(sound.since(0) == [5])
   }
 }
 
@@ -100,6 +118,24 @@ struct PhraseWriterTests {
 struct WrittenPhraseTests {
   private func tracker(_ mode: PhraseTracker.Mode = .listening) -> PhraseTracker {
     PhraseTracker(mode: mode, now: 0, timing: .init(pause: 1, openPause: 2, patience: 8), isWritten: true)
+  }
+
+  @Test(arguments: ["Okay.", "Ohh.", "Mm-hmm.", "Да.", "Oh. Okay."])
+  func aMadeUpWordInAQuietRoomIsNotAPhrase(text: String) {
+    var tracker = tracker(.listening)
+    #expect(tracker.write(text, time: 1) == nil)
+    #expect(tracker.write(text, time: 3) == nil)
+    #expect(tracker.tick(now: 3) == nil)
+    #expect(tracker.tick(now: 8.1) == .silence)
+  }
+
+  @Test func aShortAnswerCountsWhenTheRecognitionHeardSomethingToo() {
+    var tracker = tracker(.listening)
+    #expect(tracker.write("Да.", time: 1) == nil)
+    _ = tracker.hear(Heard(text: "Да", isFinal: true), now: 1.2)
+    #expect(tracker.write("Да.", time: 1.4) == .partial("Да."))
+    _ = tracker.write("Да.", time: 2.5)
+    #expect(tracker.tick(now: 2.5) == .phrase("Да."))
   }
 
   @Test func endsWhenNothingNewWasWritten() {

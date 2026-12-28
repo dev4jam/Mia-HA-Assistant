@@ -58,7 +58,8 @@ struct TalkTests {
   private let log = Log()
 
   private func talk(
-    _ ear: StubEar, writer: StubWriter? = nil, renewal: Double = 600, answers: Bool = true, answerTime: Duration = .zero
+    _ ear: StubEar, writer: StubWriter? = nil, renewal: Double = 600, answers: Bool = true, isAsking: Bool = false,
+    answerTime: Duration = .zero
   )
     -> Talk
   {
@@ -73,7 +74,7 @@ struct TalkTests {
         try? await Task.sleep(for: answerTime)
 
         return answers
-      }, interrupt: { [log] in log.interruptions += 1 }, cue: { [log] in log.cues += 1 },
+      }, isAsking: { isAsking }, interrupt: { [log] in log.interruptions += 1 }, cue: { [log] in log.cues += 1 },
       onQuiet: { [log] in log.quiet += 1 })
   }
 
@@ -205,6 +206,17 @@ struct TalkTests {
 
     #expect(log.asked.isEmpty)
     #expect(log.quiet == 1)
+    talk.stop()
+  }
+
+  @Test(arguments: [(false, ["привет"]), (true, ["привет", "Хорошо"])])
+  func okayIsOnlyAnsweredAfterAQuestion(isAsking: Bool, asked: [String]) async {
+    let ear = StubEar([.hears("Эй, Мия, привет"), .hears("Хорошо")])
+    let talk = talk(ear, isAsking: isAsking)
+    talk.start()
+    await wait { ear.count == 3 && talk.phase == .waiting }
+
+    #expect(log.asked == asked)
     talk.stop()
   }
 
@@ -432,6 +444,12 @@ struct TalkTests {
 
   @Test(arguments: ["", "Мия", "стоп музыка", "спасибо, а ещё закрой шторы", "you"])
   func notGoodbye(text: String) { #expect(!Goodbye.isAll(of: text)) }
+
+  @Test(arguments: ["Okay.", "Хорошо, спасибо", "ладно", "Понял, Мия"])
+  func receipt(text: String) { #expect(Goodbye.isReceipt(text)) }
+
+  @Test(arguments: ["", "да", "Окей, включи свет", "стоп", "хорошо, а завтра"])
+  func notReceipt(text: String) { #expect(!Goodbye.isReceipt(text)) }
 
   @Test func hintsHaveTheNamesOfDevices() {
     #expect(

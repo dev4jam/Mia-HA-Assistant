@@ -109,6 +109,9 @@ nonisolated struct PhraseTracker: Sendable {
       text = ""
     }
 
+    // In a quiet room the writer makes up an "Okay." or a "Mm-hmm." Then the recognition has nothing at all.
+    if !SpokenText.hasWords(settled + current), Self.mayBeNoise(text) { text = "" }
+
     lastWriting = time
 
     if SpokenText.hasWords(text), versions.insert(text.lowercased().filter { $0.isLetter || $0.isNumber }).inserted {
@@ -146,6 +149,15 @@ nonisolated struct PhraseTracker: Sendable {
   }
 
   // MARK: - Private
+
+  private static let murmurs: Set = ["oh", "ohh", "okay", "ok", "mm", "mmm", "hm", "hmm", "uh", "um", "huh", "yeah"]
+
+  /// One word or a murmur. The writer makes up nothing longer from noise.
+  private static func mayBeNoise(_ text: String) -> Bool {
+    let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }
+
+    return words.count <= 1 || words.allSatisfy { murmurs.contains(String($0)) }
+  }
 
   private static func join(_ first: String, _ second: String) -> String {
     [first, second]

@@ -44,8 +44,21 @@ nonisolated struct RecentSound: Sendable {
 
   private var samples: [Float] = []
   private var dropped = 0
+  private var session = 0
 
-  mutating func add(_ piece: [Float]) {
+  /// Forgets everything. The number belongs to the listening that begins now.
+  mutating func begin() -> Int {
+    samples = []
+    dropped = 0
+    session += 1
+
+    return session
+  }
+
+  /// The last piece of a listening that is over must not get into the next one.
+  mutating func add(_ piece: [Float], of session: Int) {
+    guard session == self.session else { return }
+
     samples += piece
 
     // Not every time, because everything behind moves up.

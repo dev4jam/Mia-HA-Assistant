@@ -819,9 +819,20 @@
         : stride(from: 0, to: speech.count - slot / 2, by: slot).map {
           Array(speech[$0..<min($0 + slot, speech.count)])
         }
+      // Talk that is not for Mia, then a call with a question, then only the noise of a room.
+      let isRoom = UserDefaults.standard.string(forKey: "list") == "room"
+
+      if isRoom {
+        let noise = { (seconds: Double) in
+          (0..<Int(seconds * LogMel.rate)).map { _ in Float.random(in: -0.005...0.005) }
+        }
+        tape.pieces = [speech.prefix(5 * slot) + speech.suffix(slot) + noise(20), noise(20), noise(20)]
+      }
+
       let count = tape.pieces.count
       let talk = Talk(
-        ear: Ear(tape), writer: isOld ? nil : model.writer, pace: Talk.Pace(phrase: .init(patience: 3), renewal: 5),
+        ear: Ear(tape), writer: isOld ? nil : model.writer,
+        pace: Talk.Pace(phrase: .init(patience: 3), renewal: isRoom ? 90 : 5),
         language: { .russian }, hints: { model.hints },
         answer: { text in
           let wait = (tape.end.duration(to: .now) / .seconds(1)).formatted(.number.precision(.fractionLength(1)))
@@ -837,7 +848,7 @@
 
       if !chosen { talk.start() }
 
-      talk.tap()
+      if !isRoom { talk.tap() }
 
       for _ in 0..<150 where !tape.pieces.isEmpty || talk.phase == .listening {
         try? await Task.sleep(for: .seconds(1))

@@ -94,6 +94,7 @@ final class AppModel {
       ear: ear, writer: writer, language: { [settings] in settings.language },
       hints: { [settings, todos] in Hints.all(settings.language, home: home.hints, tasks: todos.hints) },
       answer: answerer.answer,
+      isAsking: { conversation.messages.last { $0.role == .assistant }?.text.contains("?") == true },
       interrupt: conversation.stop,
       cue: { [speaker, session, home, settings, library] in
         speaker.cue()

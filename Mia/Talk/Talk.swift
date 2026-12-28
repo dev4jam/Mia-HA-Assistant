@@ -77,6 +77,7 @@ final class Talk {
   @ObservationIgnored private let language: () -> ConversationLanguage
   @ObservationIgnored private let hints: () -> [String]
   @ObservationIgnored private let answer: (String) async -> Bool
+  @ObservationIgnored private let isAsking: () -> Bool
   @ObservationIgnored private let interrupt: () -> Void
   @ObservationIgnored private let cue: () -> Void
   @ObservationIgnored private let onQuiet: () -> Void
@@ -86,11 +87,12 @@ final class Talk {
   // MARK: - Initialization
 
   /// `answer` returns when the answer has been said, `false` when there is none. `cue` is the sound for "I am
-  /// listening", it comes at once when the trigger is heard. `onQuiet` marks the end of a conversation.
+  /// listening", it comes at once when the trigger is heard. `isAsking`: her last answer was a question. `onQuiet` marks the end of a conversation.
   init(
     ear: Listening, writer: Writing? = nil, pace: Pace = Pace(), language: @escaping () -> ConversationLanguage,
     hints: @escaping () -> [String] = { [] }, answer: @escaping (String) async -> Bool,
-    interrupt: @escaping () -> Void, cue: @escaping () -> Void = {}, onQuiet: @escaping () -> Void, bell: Bell = Bell()
+    isAsking: @escaping () -> Bool = { false }, interrupt: @escaping () -> Void, cue: @escaping () -> Void = {},
+    onQuiet: @escaping () -> Void, bell: Bell = Bell()
   ) {
     self.ear = ear
     self.writer = writer
@@ -98,6 +100,7 @@ final class Talk {
     self.language = language
     self.hints = hints
     self.answer = answer
+    self.isAsking = isAsking
     self.interrupt = interrupt
     self.cue = cue
     self.onQuiet = onQuiet
@@ -189,7 +192,8 @@ final class Talk {
       if case .failure = outcome {} else { failuresInARow = 0 }
 
       switch outcome {
-      case .phrase(let text, _) where Goodbye.isAll(of: text):
+      case .phrase(let text, _) where Goodbye.isAll(of: text) || (Goodbye.isReceipt(text) && !isAsking()):
+        Trace.note("talk", "needs no answer: \(text)")
         mode = .waiting
       case .phrase(let text, _):
         phase = .answering
@@ -318,11 +322,16 @@ final class Talk {
 
       writing = Task {
         let phrase = PhraseWriter(writer, from: start, sound: ear.sound)
+        var last: String?
 
         while !Task.isCancelled {
           let time = now()
           let text = await phrase.text()
           continuation.yield(.written(text, time))
+
+          if let text, text != last { Trace.note("writer", text) }
+
+          last = text
 
           if text == nil { return }
 
@@ -344,6 +353,9 @@ final class Talk {
       switch signal {
       case .heard(let piece):
         problem = nil
+
+        // What is said before the trigger stays out of the log.
+        if tracker.mode == .listening { Trace.note("phone", piece.text) }
 
         for event in tracker.hear(piece, now: now()) {
           if event == .called {
@@ -408,6 +420,11 @@ nonisolated enum Goodbye {
   private static let words: Set = [
     "стоп", "хватит", "спасибо", "отмена", "всё", "все", "мия", "stop", "thanks", "thank", "you", "mia", "cancel",
   ]
+  /// "I have heard it": after an answer nobody expects one more.
+  private static let receipts: Set = [
+    "окей", "ок", "ладно", "хорошо", "понял", "поняла", "понятно", "ясно", "отлично", "ok", "okay", "fine", "great",
+    "good",
+  ]
   private static let empty: Set = ["мия", "mia", "you"]
 
   /// One of these anywhere stops a bell: nobody says them by chance while it rings.
@@ -432,6 +449,13 @@ nonisolated enum Goodbye {
   }
 
   private static func split(_ text: String) -> [String] { text.lowercased().split { !$0.isLetter }.map(String.init) }
+
+  static func isReceipt(_ text: String) -> Bool {
+    let said = split(text)
+
+    return !said.isEmpty && said.count <= 3 && said.allSatisfy { receipts.contains($0) || words.contains($0) }
+      && said.contains(where: receipts.contains)
+  }
 
   static func isAll(of text: String) -> Bool {
     let said = split(text)

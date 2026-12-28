@@ -45,12 +45,14 @@ final class Ear: Listening {
     let (stream, continuation) = AsyncThrowingStream.makeStream(of: Heard.self)
     let previous = running
     previous?.cancel()
+    // What was said before is over. Otherwise the first seconds would still be read from the old sound.
+    let session = recent.begin()
     let task = Task {
       await previous?.value
 
       do {
         try Task.checkCancellation()
-        try await run(language, hints) { continuation.yield($0) }
+        try await run(language, hints, session) { continuation.yield($0) }
         continuation.finish()
       } catch {
         continuation.finish(throwing: error)
@@ -67,7 +69,8 @@ final class Ear: Listening {
   // MARK: - Private
 
   private func run(
-    _ language: ConversationLanguage, _ hints: [String], onHeard: @escaping @MainActor @Sendable (Heard) -> Void
+    _ language: ConversationLanguage, _ hints: [String], _ session: Int,
+    onHeard: @escaping @MainActor @Sendable (Heard) -> Void
   )
     async throws
   {
@@ -88,7 +91,7 @@ final class Ear: Listening {
         // The first part that ends takes the others with it.
         try await withThrowingTaskGroup(of: Void.self) { group in
           group.addTask { try await self.read(recognizer, onHeard) }
-          group.addTask { try await self.feed(sounds, to: recognizer) }
+          group.addTask { try await self.feed(sounds, to: recognizer, session) }
           group.addTask { try await self.watch() }
 
           defer { group.cancelAll() }
@@ -113,11 +116,10 @@ final class Ear: Listening {
     throw EarError.failed
   }
 
-  private func feed(_ sounds: AsyncStream<Sound>, to recognizer: Recognizer) async throws {
+  private func feed(_ sounds: AsyncStream<Sound>, to recognizer: Recognizer, _ session: Int) async throws {
     var converter: SoundConverter?
     var plain: SoundConverter?
     let format = AVAudioFormat(standardFormatWithSampleRate: LogMel.rate, channels: 1)
-    recent = RecentSound()
 
     for await sound in sounds {
       lastSound = .now
@@ -130,7 +132,7 @@ final class Ear: Listening {
       if plain == nil, let format { plain = SoundConverter(from: buffer.format, to: format) }
 
       if let piece = plain?.convert(buffer), let data = piece.floatChannelData?[0] {
-        recent.add(Array(UnsafeBufferPointer(start: data, count: Int(piece.frameLength))))
+        recent.add(Array(UnsafeBufferPointer(start: data, count: Int(piece.frameLength))), of: session)
       }
 
       if let converted = converter?.convert(buffer) {

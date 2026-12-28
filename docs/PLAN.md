@@ -6,7 +6,7 @@ Status: approved on 27.12.2026. Stages 1-6 are built. What was checked and measu
 
 A full-screen voice app on a charging iPhone. You say «Эй, Мия», it answers aloud in Russian or English with the Pokka voice `ru-f`, controls the home through Home Assistant or Apple Home, and passes harder questions to a stronger model. Personal use only.
 
-- Trigger: «Эй, Мия». A short soft sound says that it was heard; the command may follow at once, without waiting. After an answer it keeps listening for 8 seconds, so a follow-up needs no trigger.
+- Trigger: «Эй, Мия» or "Hey Mia", fixed in the code (`wake-word.md`). A short soft sound says that it was heard; the command may follow at once, without waiting. After an answer it keeps listening for 8 seconds, so a follow-up needs no trigger.
 - Answers: one or two spoken sentences.
 - App UI in English and Russian, by the language of the device. Only the words Mia says on the voice screen (hint, state, problems with hearing) are in the conversation language. Conversation language is a setting: Russian (default) or English.
 
@@ -14,18 +14,23 @@ A full-screen voice app on a charging iPhone. You say «Эй, Мия», it answe
 
 ```mermaid
 flowchart LR
-    A[Microphone] --> B[DictationTranscriber ru, on device]
+    A[Microphone] --> B[DictationTranscriber, on device]
     B --> C{Эй, Мия?}
     C -->|No| D[Text dropped]
-    C -->|Yes| E[Fast model]
-    E -->|Home, weather| F[Tools]
-    F --> E
-    E -->|Hard question| G[GPT-6.3 Astra, Light]
-    E --> H[Pokka ru-f, on device]
+    C -->|Yes| W[GigaAM writes the phrase, on device]
+    W --> S{Understood on the phone?}
+    S -->|Home, tasks, timers, reminders| F[Tools]
+    S -->|Something to look up| E[Fast model]
+    S -->|Everything else| G[Expert model]
+    E <--> F
+    G <--> F
+    E -->|Hard question| G
+    F --> H[Pokka ru-f, on device]
+    E --> H
     G --> H
 ```
 
-The fast model both routes and acts: it calls home tools itself and calls `ask_expert` for a real conversation. That saves one network round trip compared with a separate classifier. While the expert is thinking, Mia says a short filler phrase.
+The phone decides first. A plain command such as "turn the fan off" is found by its words (`HomeCommand`). Apple's model on the phone sorts the rest (`AppleSorter`), and `LocalRequest` checks every word of it, so home, tasks, timers and simple reminders need no model of the network. A lookup goes to the fast model, which calls the tools itself and hands a hard question over with `ask_expert`. Everything else goes straight to the expert. Without Apple Intelligence the fast model gets what the words alone do not settle. While a model of the network thinks, Mia says a short filler phrase.
 
 ## 3. Models (through the ChatGPT plan)
 
@@ -34,7 +39,7 @@ The fast model both routes and acts: it calls home tools itself and calls `ask_e
 | Fast | GPT-6 Luna, low effort | "Fast and affordable model for easier tasks" in the model catalog |
 | Expert | GPT-6.3 Astra, Light (`low`) | The owner's choice |
 
-Both are changeable in Settings. The list comes from `GET /v1/models` for the signed-in account. Seen in the Codex catalog; the app route may show a different list. Checked with one Russian home phrase: all four tested models (5.6 Luna, 6 Luna, 6 Sol, 6.3 Astra) routed it correctly. Real speed is still unmeasured, because the check ran through Codex, which adds its own overhead.
+Both are changeable in Settings. The list comes from `GET /v1/models` for the signed-in account. Seen in the Codex catalog; the app route may show a different list. Checked with one Russian home phrase: all four tested models (5.6 Luna, 6 Luna, 6 Sol, 6.3 Astra) routed it correctly. The real speed on the phone is in `STATUS.md`.
 
 **Sign in with ChatGPT** ([docs](https://developers.openai.com/siwc/token-sharing-open-source)):
 
@@ -49,26 +54,26 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
 0. **Permissions** (first launch, before the sign-in): microphone, local network, location, alarms, notifications, one system question per tap on Continue. Nothing is required. A refused one shows a way to the Settings app. The screen comes back until it is left with Continue, and when a permission was never asked for.
 1. **Setup** (first launch), one step per page, each with a live check:
    1. Conversation language, the fast and the expert model.
-   2. Voice: download and sample.
+   2. Voice: download and sample, and the download of the speech recognition.
    3. Home Assistant: address and access token, then "Connected, N tools".
    4. Weather: source and place. Then straight to the voice screen, there is no separate sound check.
-2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), blue marks follow the voice (listening), a blue line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden. Tap to interrupt. Below: typed chat, to-do list, microphone, reminders, settings. The two lists can be read and changed by hand. She does not listen while the chat, a list or the settings are open on the screen. The screen goes dark after 90 s of waiting.
+2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), blue marks follow the voice (listening), a blue line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden; the words of the user come out of a mist one by one. Tap to interrupt. Below: typed chat, to-do list, microphone, reminders, settings. The two lists can be read and changed by hand. She does not listen while the chat, a list or the settings are open on the screen. The screen goes dark after 90 s of waiting.
 
    The look is soft light and shadow on one grey surface, light from sunrise to sunset and dark at night, or as the phone is set when that is switched off. The place of the weather is kept free, so nothing moves when the report fades in. Running timers are shown under the words, above the buttons; that place is always kept free too, so the dial never moves. All timers end on a whole second and change together with the dot. While a bell rings, the same place says how to stop it.
 
    One layout serves every screen: iPhone, both screens of an iPhone Duo, also half folded, and iPad in any window, upright or on its side. `TalkPlan` decides by the room alone: one column; the dial beside the words; or, when it is low, with the buttons standing at the side. On the outer screen of a Duo the buttons use the strip beside the camera, and nothing lies on the fold. Colours, fonts and components are two local packages: `Packages/README.md`.
    **In the background** she goes on listening, with other apps open or the screen locked, until she is muted or the app is closed. A Live Activity shows the state and the next timer; answers and lasting problems also come as notifications. A phone call takes the microphone, afterwards she starts again.
-3. **Settings**: conversation language, account and usage link, models and effort, tools on/off, MCP servers, Mia's character, memory, trigger phrase, log of recent requests with timings.
+3. **Settings**: conversation language, the assistant (character, memory, sliders), voice and speech recognition, home, weather, Claude, captions, theme by daylight, both models with their effort, web search, log of recent requests with timings, account. There is no setting for the trigger phrase, for single tools or for more MCP servers.
 
-"Like Claude Duet or ChatGPT voice" is taken as layout and feel. Screenshots of liked screens would make this exact.
+"Like Claude Duet or ChatGPT voice" is taken as layout and feel.
 
 ### Conversation language
 
-One switch changes everything that depends on the language. Each language is a `LanguageProfile`, so a third one can be added later.
+One switch changes everything that depends on the language (`ConversationLanguage`). A third one needs its own words in `Trigger`, `TriggerTraining` and the lists of words that requests are read with.
 
 | Part | Russian | English |
 |---|---|---|
-| Trigger | DictationTranscriber `ru_RU` | DictationTranscriber `en_US` |
+| What finds the trigger | DictationTranscriber `ru_RU` | DictationTranscriber `en_US` |
 | What is said after it | GigaAM v4, both languages at once | the same |
 | Trigger | «Эй, Мия» | "Hey Mia" |
 | Voice | Pokka `ru-f` | The same voice, Pokka `ru-f` |
@@ -121,6 +126,8 @@ protocol MiaTool: Sendable {
 }
 ```
 
+The rest of the contract has defaults: what the app says itself after a success, what it asks before a call that needs a yes, and whether the result must stay on the device (`Mia/Tools/Tool.swift`).
+
 | Source | Examples | To add a new one |
 |---|---|---|
 | MCP servers | Home Assistant now, any other later | A second server needs a small change, only Home Assistant has a page |
@@ -131,18 +138,20 @@ protocol MiaTool: Sendable {
 
 **One request per command.** The model gives the word to say («Открываю») together with the call, as the argument `confirmation`, which Home Assistant never sees. Timers, reminders and tasks work the same way with a short sentence. The app says it once Home Assistant reports a full success. The model is asked again only when something failed or the message also has a question.
 
-`.confirm` tools ask aloud first: opening doors, gates and locks, and switching things without naming them. The garage opens at once, by the wish of the owner.
+`.confirm` tools ask aloud first: opening doors, gates and locks, switching things without naming them, and deleting the whole to-do list. The garage opens at once, by the wish of the owner.
 
 ## 6. Parts
 
 | Module | Job |
 |---|---|
-| `Ear` | Audio session, DictationTranscriber, trigger detection, end of phrase |
-| `Brain` | Responses API client, model choice, tool loop, history |
+| `Ear` | DictationTranscriber, trigger, GigaAM, end of phrase |
+| `Brain` | Sorting on the phone, clients for OpenAI and Claude, model choice, tool loop, history |
 | `Tools` | Registry, MCP client, built-in tools |
 | `Voice` | Pokka through a small Rust library, length check for short phrases, sentence queue, Apple voice until the download is done |
 | `Account` | Sign-in, refresh, Keychain |
-| `Session` | State machine joining the parts, pure and fully tested |
+| `Talk` | The conversation from the trigger to the answer, joining the parts |
+
+The full list of folders is in `AGENTS.md`.
 
 - Swift 6, SwiftUI, XcodeGen.
 - One outside part: `pokka-core` (Rust, Apache-2.0), built from a pinned commit into an XCFramework. The MCP client is our own small file, `MCPClient.swift`.
@@ -188,7 +197,7 @@ With Apple Home nothing about the home is sent: no names, rooms, states or resul
 
 The to-do list, timers and reminders are stored only on the phone. Tasks go to OpenAI when they are asked about or changed by voice, the texts of running timers and coming reminders with every request. Answers may be shown as notifications while the app is not open, also on the locked screen if the phone allows it. Binance and Yahoo see which price is asked for.
 
-Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the devices of Home Assistant with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Debug builds keep the latest dialogs in a file on the phone. Tokens never enter the repository or logs.
+Speech is recognised on the phone. OpenAI receives the text said after the trigger, the names of the devices of Home Assistant with every request, their states only when they are looked up, `soul.md`, `identity.md` and `memory.md`. Text without the trigger is never stored or sent. Debug builds keep the latest dialogs and a detailed log of what was heard after the trigger in files on the phone; `./device.sh` makes such a build. Tokens never enter the repository or logs.
 
 The last coordinates are kept on the phone and used to find the nearest place of the weather source and the name of the suburb. Apple's maps get them, rounded to about a hundred metres, to find that name. The bureau is asked for whole states and does not learn the place. The provider of the model gets the name of the suburb with every request while "Use my location" is on, never the coordinates.
 

@@ -36,6 +36,8 @@ Work in progress: everything is built, but long and noisy real use is not tested
    ./device.sh
    ```
 
+4. On the phone go through the setup and download the voice (Pokka, 497 MB, or Mini, 162 MB) and the speech recognition (GigaAM, 483 MB). Without them Mia speaks and listens with Apple's, and understands only the chosen language.
+
 To work in Xcode, run `./generate.sh` and open `Mia.xcodeproj`. Run it again after every change of `.env` or `project.yml`, and after adding files. The simulator needs no `.env`.
 
 ## Make the assistant yours
@@ -58,6 +60,10 @@ Until you do, the assistant calls you by no name. The starting character flirts 
 
 The repository holds only these starting texts. The rules for speaking aloud are part of the app (`Mia/Brain/Instructions.swift`) and come before these files. Your own versions stay on the phone and are sent to the maker of the chosen model with every request. To write them on the Mac, put them into `Personal/`, which git ignores, and run `./persona.sh push`. It replaces the files on the phone; `./persona.sh pull` brings them back.
 
+## Another wake word
+
+Mia answers to «Эй, Мия» and "Hey Mia". There is no setting for it: the words are in the code, and every step is in `docs/wake-word.md`. You can give that file to your AI assistant together with the phrase you want. The name the assistant calls itself is separate, it is in `identity.md`.
+
 ## Timers, reminders, prices
 
 "Set a timer for ten minutes for the pasta", "add two minutes", "how long is left?" - several timers run at once and are shown on the screen. A tap on one cancels it. When the time is up Mia rings and says what it was for, until you say "stop" or tap. She listens for it all the time, also while the bell sounds. While she does not listen, the alarm of the phone rings instead, if you allowed alarms.
@@ -66,7 +72,7 @@ Reminders have a day and a time and come as a notification, a tap on it opens Mi
 
 ## To-do list
 
-"Write down for tomorrow: buy bread", "what do I have today?", "the bread is bought", "move it to Friday". The list button shows the same tasks, to change by hand: for the future, tomorrow, today, and everything that is done, the latest first. Everything stays on this device: no account and no copy elsewhere, so deleting the app deletes the list.
+"Write down for tomorrow: buy bread", "what do I have today?", "the bread is bought", "move it to Friday". The list button shows the same tasks, to change by hand: for the future, tomorrow, today, and everything that is done, the latest first. Before she deletes the whole list Mia asks. Everything stays on this device: no account and no copy elsewhere, so deleting the app deletes the list.
 
 ## Home
 
@@ -75,6 +81,8 @@ Choose one system in Settings, Home:
 - **Home Assistant** needs the Model Context Protocol Server integration and an access token. The names of your devices are sent to the model with every request.
 - **Apple Home** needs only your permission. Names, rooms and states stay on the device: the model learns what you said, Mia finds the lamp and answers by herself. It works while Mia is open on the screen. Doors and locks ask for a "yes" first.
 
+Simple requests about the home, tasks, timers and reminders are understood on the phone when it has Apple Intelligence, without a model of the network.
+
 ## Claude
 
 Settings, Claude takes an API key from the [Claude Console](https://platform.claude.com/settings/keys). Its models then stand in the menus of the fast and the expert role. The key is billed by use; a Claude subscription does not work in other apps.
@@ -82,6 +90,10 @@ Settings, Claude takes an API key from the [Claude Console](https://platform.cla
 ## In the background
 
 Mia goes on listening while another app is open or the screen is locked. The phone shows the orange dot of the microphone all that time, and it costs battery. Mute her or close the app to stop it. Answers come aloud and as a notification, and a Live Activity shows whether she listens.
+
+## Logs on the phone
+
+`./device.sh` installs a debug build. It keeps the latest 100 dialogs and a detailed log of what was said after the wake word in the app's own folder on the phone, to find mistakes. They are sent nowhere. A release build does not write them.
 
 ## Weather
 

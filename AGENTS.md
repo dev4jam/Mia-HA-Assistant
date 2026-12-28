@@ -11,6 +11,7 @@ Mia is a personal voice assistant for one person's iPhone, iPhone Duo or iPad (i
 | `README.md` | Setup for a new computer, including `.env` |
 | `docs/STATUS.md` | **Read first.** What is done, what was measured, the next steps, phones and signing |
 | `docs/PLAN.md` | The specification: requirements, architecture, stages with their "done when", risks, privacy |
+| `docs/wake-word.md` | How to change «Эй, Мия» |
 | `docs/weather-providers.md` | How to add a weather source |
 | `docs/IDEAS.md` | Looked into for later: Apple Weather, full-duplex speech models |
 | `Packages/README.md` | How the look is organised |
@@ -21,6 +22,8 @@ Update them together with the code they describe.
 ## Main decisions
 
 - **Models:** through the owner's ChatGPT plan (Sign in with ChatGPT, Responses API). Fast is GPT-6 Luna, Expert is GPT-6.3 Astra, both with light thinking by default. Claude is the second provider, with the owner's own API key: its models stand in the same two menus, `ModelRouter` sends each question to the right company. The sign-in to ChatGPT stays necessary.
+- **Hearing:** Apple's recognition listens for the trigger, GigaAM v4 (Core ML, downloaded) writes what comes after it, in Russian and English at once.
+- **On the phone first:** `HomeCommand` and `LocalBrain` do what is understood in full without the network. `LocalRequest` checks every word, because Apple's model alone is not to be trusted. In doubt a model of the network gets the request.
 - **Voice:** Pokka 1.0, built-in voice `ru-f` for both languages, runs on the phone. No voice cloning.
 - **Home:** systems behind the protocol `HomeProvider`, exactly one is in use (`HomeService`, Settings, Home). Home Assistant through its MCP server, with our own small client, or Apple Home through HomeKit.
 - **Apple Home stays on the device:** the model gets only what the user said and calls `apple_home`. `AppleMatcher` finds the device, `LocalChooser` asks Apple's model on the phone when several fit, the app says the result itself. Neither names nor states nor results are ever sent (`staysOnDevice`, `ChatMessage.shared`), `AppleHomePrivacyTests` watches over it.
@@ -44,12 +47,12 @@ Update them together with the code they describe.
 | `Mia/Sound` | The sound engine and the player |
 | `MiaActivity`, `Shared` | The Live Activity, and what the app and it have in common |
 | `Mia/Account` | Sign-in, tokens, Keychain |
-| `Mia/Brain` | Models, requests, streaming, conversation, instructions |
+| `Mia/Brain` | Models, requests, streaming, conversation, instructions; sorting requests on the phone |
 | `Mia/Permissions` | What the app asks the phone for, and the rules of the first screen |
 | `Mia/Location` | Where the phone is, with the last coordinates; whether the sun is up |
 | `Mia/Home` | The systems that run the home: Home Assistant, Apple Home |
-| `Mia/Core` | Settings and the log of answer times |
-| `Mia/Ear` | Microphone, recognition, the trigger and the training of the recognizer for it |
+| `Mia/Core` | Settings, the log of answer times, network sessions, limits for every wait |
+| `Mia/Ear` | Recognition, the trigger and the training of the recognizer for it, the end of a phrase |
 | `Mia/Talk` | The voice conversation from trigger to answer, and the log of long runs |
 | `Mia/Tools` | The protocol of all tools, the MCP client, memory, expert, words said after a call; the rule about what needs a yes |
 | `Mia/Voice` | Speaking, the voices and their download |
@@ -88,4 +91,4 @@ Never put names, e-mail addresses, device ids, home addresses, Home Assistant en
 - `./test.sh` runs every test on the simulator. Every bug gets a failing test first.
 - `cargo test --release --lib` in `Voice` tests the voice library (Rust is in `~/.cargo/bin`, set `CARGO_TARGET_DIR=../build/voice`).
 - `Voice/build.sh` rebuilds the voice library, `./device.sh` puts the app on the phone.
-- Debug builds take `-sample permissions|refused|signin|setup|talk|dials|chat|settings|assistant|soul|voices|home|weather|tasks|timers` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.
+- Debug builds take `-sample permissions|refused|signin|setup|talk|hearing|dials|chat|settings|assistant|soul|voices|home|apple|weather|claude|tasks|reminders|timers` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.

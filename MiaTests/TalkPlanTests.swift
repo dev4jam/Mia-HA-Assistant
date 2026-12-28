@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import Mia
@@ -10,10 +11,12 @@ nonisolated struct Room: Sendable, CustomTestStringConvertible {
   var leading: CGFloat = 0
   var trailing: CGFloat = 0
   var fold: CGRect?
+  var panel: HorizontalEdge?
 
   var testDescription: String { name }
   var plan: TalkPlan {
-    TalkPlan(size: CGSize(width: width, height: height), leading: leading, trailing: trailing, fold: fold)
+    TalkPlan(size: CGSize(width: width, height: height), leading: leading, trailing: trailing, fold: fold,
+      panel: panel)
   }
 
   var parts: TalkPlan.Parts {
@@ -29,11 +32,11 @@ nonisolated struct Room: Sendable, CustomTestStringConvertible {
     Room(name: "Duo closed", width: 466, height: 644, trailing: 84),
     Room(name: "Duo closed on its side", width: 678, height: 432, trailing: 84),
     Room(name: "Duo closed on the other side", width: 678, height: 432, leading: 84),
-    Room(name: "Duo open", width: 951, height: 635),
+    Room(name: "Duo open", width: 951, height: 635, panel: .trailing),
     Room(name: "Duo open upright", width: 669, height: 917),
     Room(
       name: "Duo half open like a book", width: 951, height: 635,
-      fold: CGRect(x: 455.5, y: 0, width: 40, height: 669)),
+      fold: CGRect(x: 455.5, y: 0, width: 40, height: 669), panel: .trailing),
     Room(
       name: "Duo half open like a laptop", width: 669, height: 917,
       fold: CGRect(x: 0, y: 455.5, width: 669, height: 40)),
@@ -70,11 +73,12 @@ struct TalkPlanTests {
 
   /// Only the buttons may stand in the strip beside the outer screen, and not over the camera in its corner.
   @Test(arguments: Room.all) func theSidesAreKeptFree(_ room: Room) {
-    let safe = room.leading...(room.width - room.trailing)
+    let plan = room.plan
+    let safe = plan.leading...(room.width - plan.trailing)
 
     #expect(room.parts.all.dropLast().allSatisfy { safe.contains($0.minX) && safe.contains($0.maxX) })
 
-    if abs(room.leading - room.trailing) > 1 {
+    if abs(plan.leading - plan.trailing) > 1 {
       #expect(!safe.contains(room.parts.bar.midX))
       #expect(room.parts.bar.minY >= 84 && room.parts.bar.maxY <= room.height - 84)
     }
@@ -99,7 +103,27 @@ struct TalkPlanTests {
 
   /// The outer screen of an iPhone Duo has its buttons in the strip in every direction, so they never change places.
   @Test func theStripKeepsItsOrder() {
-    for room in Room.all[2...4] { #expect(room.plan.isBarSmall && room.plan.barItems.first == .chat) }
+    for room in Room.all[2...4] { #expect(room.plan.isBarSmall) }
+
+    for room in Room.all[2...5] { #expect(room.plan.barItems.first == .chat) }
+  }
+
+  /// The open iPhone Duo has its buttons in the panel at the side, as large and as far apart as on an iPhone.
+  @Test func theOpenScreenHasTheRowAtItsSide() {
+    let room = Room.all[5]
+    let bar = room.parts.bar
+
+    #expect(room.plan.isBarVertical && !room.plan.isBarSmall && bar.size == CGSize(width: 88, height: 360))
+    #expect(bar.minX > room.width - 104 && bar.maxX < room.width && abs(bar.midY - room.height / 2) < 1)
+    // Upright there is no panel at the side, whatever the system says.
+    #expect(!TalkPlan(size: CGSize(width: 669, height: 917), panel: .trailing).isBarVertical)
+  }
+
+  /// The system keeps room at the side only for a moment after the start. Nothing may jump then.
+  @Test func theRoomOfTheSystemChangesNothing() {
+    let size = CGSize(width: 951, height: 635)
+
+    #expect(TalkPlan(size: size, trailing: 84, panel: .trailing) == TalkPlan(size: size, panel: .trailing))
   }
 
   @Test func aVeryLowWindowGetsTheSmallRow() {

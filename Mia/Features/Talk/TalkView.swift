@@ -31,38 +31,40 @@ struct TalkView: View {
   private var isOn: Bool { !isMuted && (page?.isQuiet != true || scenePhase != .active) }
 
   var body: some View {
-    GeometryReader { area in
-      // The plan gets the whole width, because the row of buttons may stand beside the safe area.
-      let sides = area.safeAreaInsets
-      let width = area.size.width + sides.leading + sides.trailing
-      let plan = TalkPlan(
-        size: CGSize(width: width, height: area.size.height), leading: sides.leading, trailing: sides.trailing,
-        fold: area.fold?.offsetBy(dx: sides.leading, dy: 0))
+    PanelReader { panel in
+      GeometryReader { area in
+        // The plan gets the whole width, because the row of buttons may stand beside the safe area.
+        let sides = area.safeAreaInsets
+        let width = area.size.width + sides.leading + sides.trailing
+        let plan = TalkPlan(
+          size: CGSize(width: width, height: area.size.height), leading: sides.leading, trailing: sides.trailing,
+          fold: area.fold?.offsetBy(dx: sides.leading, dy: 0), panel: panel)
 
-      TalkLayout(plan: plan) {
-        TalkHeader(isCompact: plan.hasCompactHeader)
+        TalkLayout(plan: plan) {
+          TalkHeader(isCompact: plan.hasCompactHeader)
 
-        Button(action: tap) { TalkDial(isMuted: isMuted) }
-          .buttonStyle(.plain)
-          .accessibilityHint(Strings.Talk.tapHint)
+          Button(action: tap) { TalkDial(isMuted: isMuted) }
+            .buttonStyle(.plain)
+            .accessibilityHint(Strings.Talk.tapHint)
 
-        TalkCaption(isMuted: isMuted)
-          .contentShape(.rect)
-          .onTapGesture(perform: tap)
+          TalkCaption(isMuted: isMuted)
+            .contentShape(.rect)
+            .onTapGesture(perform: tap)
 
-        TalkExtras()
+          TalkExtras()
 
-        TalkBar(isMuted: $isMuted, page: $page, plan: plan)
+          TalkBar(isMuted: $isMuted, page: $page, plan: plan)
+        }
+        .environment(\.sizeFactor, plan.factor)
+        .animation(.smooth, value: plan)
+        // A bell is ended by a tap anywhere.
+        .contentShape(.rect)
+        .onTapGesture {
+          if model.talk.phase == .ringing { tap() }
+        }
+        .frame(width: width, height: area.size.height)
+        .offset(x: -sides.leading)
       }
-      .environment(\.sizeFactor, plan.factor)
-      .animation(.smooth, value: plan)
-      // A bell is ended by a tap anywhere.
-      .contentShape(.rect)
-      .onTapGesture {
-        if model.talk.phase == .ringing { tap() }
-      }
-      .frame(width: width, height: area.size.height)
-      .offset(x: -sides.leading)
     }
     .background(Color.surface.ignoresSafeArea())
     .overlay {
@@ -429,6 +431,8 @@ struct TalkBar: View {
   @Binding var page: TalkView.Page?
   let plan: TalkPlan
 
+  private var factor: CGFloat { plan.isBarVertical ? 1 : plan.factor }
+
   var body: some View {
     let layout = plan.isBarVertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
 
@@ -439,7 +443,7 @@ struct TalkBar: View {
         if item != plan.barItems.last { Spacer(minLength: Spacing.xs) }
       }
     }
-    .padding(plan.isBarSmall ? Spacing.sm : Spacing.md * plan.factor)
+    .padding(plan.isBarSmall ? Spacing.sm : Spacing.md * factor)
     .raised(in: .capsule)
     .frame(width: plan.bar.width, height: plan.bar.height)
   }
@@ -453,7 +457,7 @@ struct TalkBar: View {
       Button(isMuted ? Strings.Talk.unmute : Strings.Talk.mute, systemImage: isMuted ? "mic.slash.fill" : "mic.fill") {
         isMuted.toggle()
       }
-      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: (plan.isBarSmall ? 54 : 64) * plan.factor))
+      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: (plan.isBarSmall ? 54 : 64) * factor))
     case .reminders: button(Strings.Reminders.title, "bell", .reminders)
     case .settings: button(Strings.Chat.settings, "gearshape", .settings)
     }
@@ -461,7 +465,7 @@ struct TalkBar: View {
 
   private func button(_ title: String, _ symbol: String, _ target: TalkView.Page) -> some View {
     Button(title, systemImage: symbol) { page = target }
-      .buttonStyle(SoftIconButtonStyle(size: (plan.isBarSmall ? 44 : 50) * plan.factor))
+      .buttonStyle(SoftIconButtonStyle(size: (plan.isBarSmall ? 44 : 50) * factor))
   }
 }
 

@@ -132,7 +132,13 @@ final class Speaker: Speaking {
 
       if let voice = await voice(), !signal.isOn, await say(sentence, language, with: voice, signal) { continue }
 
-      guard !signal.isOn, (try? player.start()) != nil else { return }
+      guard !signal.isOn else { return }
+
+      guard (try? player.start()) != nil else {
+        isSpeaking = false
+
+        return
+      }
 
       await play(system.speak(sentence, language: language), signal)
     }

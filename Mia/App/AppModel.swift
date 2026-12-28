@@ -174,6 +174,11 @@ final class AppModel {
 
   /// The phone stays awake while Mia listens.
   func setTalking(_ isOn: Bool) {
+    #if DEBUG
+      // A sample is only a picture. In the simulator it would take the microphone and the speaker of the Mac.
+      if isOn, UserDefaults.standard.string(forKey: "sample") != nil { return talk.pretend(.waiting, "") }
+    #endif
+
     UIApplication.shared.isIdleTimerDisabled = isOn
 
     if isOn {

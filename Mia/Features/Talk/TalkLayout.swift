@@ -41,10 +41,10 @@ nonisolated struct TalkPlan: Equatable {
   var isBarVertical: Bool { shape == .low || strip != nil }
 
   /// The strip beside the outer screen of an iPhone Duo has less room, and its camera needs some of it.
-  var isBarSmall: Bool { strip != nil || (shape == .low && inner.height < 310) }
+  var isBarSmall: Bool { shape != .wide && strip != nil || (shape == .low && inner.height < 310) }
 
   var bar: CGSize {
-    if isBarSmall { return CGSize(width: 68, height: 264) }
+    if isBarSmall { return CGSize(width: 70, height: 264) }
 
     return isBarVertical
       ? CGSize(width: 88, height: min(360, inner.height))
@@ -57,17 +57,23 @@ nonisolated struct TalkPlan: Equatable {
   }
 
   private static let largest: CGFloat = 1.6
+  /// Room for a row of full size with the same space on both sides.
+  private static let panel: CGFloat = 104
   private static let edge = CGSize(width: 24, height: 14)
 
   private var gap: CGFloat { (size.height < 700 ? 10 : 16) * factor }
 
-  init(size: CGSize, leading: CGFloat = 0, trailing: CGFloat = 0, fold: CGRect? = nil) {
+  /// `panel` is the side where the system puts its own bars upright. On the inner screen of an iPhone Duo it keeps 84
+  /// points there right after the start and none later, so the plan always takes its own room.
+  init(
+    size: CGSize, leading: CGFloat = 0, trailing: CGFloat = 0, fold: CGRect? = nil, panel: HorizontalEdge? = nil
+  ) {
     self.size = size
-    self.leading = leading
-    self.trailing = trailing
     self.fold = fold
     let isWide = if let fold { fold.height > fold.width } else { size.width > size.height }
     shape = !isWide ? .tall : size.height < 540 ? .low : .wide
+    self.leading = shape == .wide && panel == .leading ? Self.panel : leading
+    self.trailing = shape == .wide && panel == .trailing ? Self.panel : trailing
 
     let room =
       switch shape {
@@ -107,7 +113,7 @@ nonisolated struct TalkPlan: Equatable {
       height: max(0, size.height - Self.edge.height * 2))
   }
 
-  /// The outer screen of an iPhone Duo keeps one side free for its camera and for buttons. Ours stand there too.
+  /// The side of an iPhone Duo that is kept free for buttons, and on the outer screen for its camera. Ours stand there.
   private var strip: CGRect? {
     guard abs(leading - trailing) >= 68 else { return nil }
 
@@ -129,7 +135,7 @@ nonisolated struct TalkPlan: Equatable {
   }
 
   /// What the vertical buttons take from the other parts.
-  private var barRoom: CGFloat { strip == nil ? (isBarSmall ? 68 : 88) + gap : 0 }
+  private var barRoom: CGFloat { strip == nil ? (isBarSmall ? 70 : 88) + gap : 0 }
   private var lowDial: CGFloat { max(0, min(inner.height, (inner.width - barRoom) * 0.48)) }
 
   private func tall(_ header: CGFloat) -> Parts {
@@ -170,9 +176,16 @@ nonisolated struct TalkPlan: Equatable {
     var parts = Parts()
     parts.dial = Self.square(min(left.width, left.height, 360 * factor), in: left)
     parts.header = CGRect(x: x, y: inner.minY, width: columnWidth, height: header)
-    parts.bar = CGRect(
-      x: right.midX - bar.width / 2, y: inner.maxY - bar.height, width: bar.width, height: bar.height)
-    parts.extras = CGRect(x: x, y: parts.bar.minY - gap - extras, width: columnWidth, height: extras)
+
+    if let strip {
+      parts.bar = Self.centered(bar, in: strip)
+      parts.extras = CGRect(x: x, y: inner.maxY - extras, width: columnWidth, height: extras)
+    } else {
+      parts.bar = CGRect(
+        x: right.midX - bar.width / 2, y: inner.maxY - bar.height, width: bar.width, height: bar.height)
+      parts.extras = CGRect(x: x, y: parts.bar.minY - gap - extras, width: columnWidth, height: extras)
+    }
+
     parts.caption = Self.middle(caption, x, columnWidth, from: parts.header.maxY, to: parts.extras.minY)
 
     return parts
@@ -231,5 +244,22 @@ extension GeometryProxy {
   /// Where the screen is folded right now. Nothing on a flat screen.
   var fold: CGRect? {
     if #available(iOS 27.1, *) { reservedRegions(kind: .division).first(where: \.isActive)?.frame } else { nil }
+  }
+}
+
+/// Gives its content the side where the system would put its bars upright, if there is one.
+struct PanelReader<Content: View>: View {
+  @ViewBuilder let content: (HorizontalEdge?) -> Content
+
+  var body: some View {
+    if #available(iOS 27.1, *) { EdgeReader(content: content) } else { content(nil) }
+  }
+
+  @available(iOS 27.1, *)
+  private struct EdgeReader: View {
+    @Environment(\.toolbarVerticalEdge) private var edge
+    let content: (HorizontalEdge?) -> Content
+
+    var body: some View { content(edge) }
   }
 }

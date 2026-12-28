@@ -118,6 +118,11 @@ final class SoundEngine {
 
   private func build(_ purpose: Purpose) throws {
     close()
+    #if DEBUG
+      // Tests must not talk through the speaker of the Mac, nor listen to its room.
+      if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { throw EarError.noSound }
+    #endif
+
     // Other programs may go on playing. In the background only a recording that does not share can be started.
     let isShared = purpose == .playing || UIApplication.shared.applicationState != .background
     let session = AVAudioSession.sharedInstance()

@@ -58,4 +58,14 @@ struct AnswererTests {
       #expect(english.contains { $0.isASCII && $0.isLetter } && !english.contains("screen"))
     }
   }
+
+  /// On 29.12.2026 the owner heard a voice from the Mac: these tests said "One moment, checking" aloud.
+  @Test func testsMakeNoSound() async {
+    #expect(throws: EarError.noSound) { try SoundEngine().player() }
+
+    let speaker = AppModel.sample().speaker
+    speaker.say("Hello.", language: .english)
+    await speaker.finish()
+    #expect(!speaker.isSpeaking)
+  }
 }

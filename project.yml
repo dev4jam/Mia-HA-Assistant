@@ -9,7 +9,8 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
-    SWIFT_EMIT_LOC_STRINGS: YES
+    # Xcode would add every spoken phrase to the catalog a second time, under its English text. New texts go there by hand.
+    SWIFT_EMIT_LOC_STRINGS: NO
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     DEVELOPMENT_TEAM: ${MIA_TEAM_ID}

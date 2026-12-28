@@ -132,6 +132,8 @@
 
       if UserDefaults.standard.string(forKey: "sample") == "hearing" { Task { await hear(model) } }
 
+      if UserDefaults.standard.string(forKey: "sample") == "saying" { Task { await say(model) } }
+
       model.log.add(
         .init(
           date: .now, model: "GPT-6 Luna", role: .fast, firstText: .milliseconds(640), total: .milliseconds(1_180),
@@ -172,6 +174,31 @@
           try? await Task.sleep(for: .seconds(1))
           model.talk.pretend(.answering, phrase.last ?? "")
           try? await Task.sleep(for: .seconds(2))
+        }
+      }
+    }
+
+    /// Answers as they are said, a short one and a long one.
+    private static func say(_ model: AppModel) async {
+      let answers = [
+        "Открываю.",
+        "Секунду, смотрю. Дождь начнётся после 15:00 и закончится к вечеру. Зонт лучше взять, ветер слабый.",
+        "Three or four runs a week are enough. Every day is a sure way to an injury, because the tendons need about 48 "
+          + "hours to recover. Start with twenty minutes at a pace that lets you talk, add ten percent a week, and keep "
+          + "one day for strength. If something hurts for more than two days, stop and rest until it is gone.",
+      ]
+      try? await Task.sleep(for: .seconds(3))
+      model.setTalking(false)
+
+      while !Task.isCancelled {
+        for answer in answers {
+          model.talk.pretend(.answering, "")
+          try? await Task.sleep(for: .seconds(1))
+          model.speaker.pretend(answer)
+          try? await Task.sleep(for: .seconds(Double(answer.count) / 14 + 1.5))
+          model.speaker.stop()
+          model.talk.pretend(.listening, "")
+          try? await Task.sleep(for: .seconds(1))
         }
       }
     }

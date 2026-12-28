@@ -312,6 +312,11 @@ struct TalkCaption: View {
     return isGoingOn ? String(model.talk.words.dropLast()) : model.talk.words
   }
 
+  /// What Mia says comes word by word as well.
+  private var isSaying: Bool {
+    !isMuted && model.talk.problem == nil && model.mood == .speaking
+  }
+
   private var text: String {
     let texts = Strings.Speech(model.settings.language)
 
@@ -322,10 +327,9 @@ struct TalkCaption: View {
     if let failure = model.answerer.failure, model.mood != .ringing { return failure }
 
     switch model.mood {
-    case .off, .listening, .thinking: return ""
+    case .off, .listening, .thinking, .speaking: return ""
     case .ringing: return texts.due(model.alerts.due)
     case .waiting: return texts.hint
-    case .speaking: return model.settings.showsCaptions ? model.conversation.messages.last?.text ?? "" : ""
     }
   }
 
@@ -333,6 +337,9 @@ struct TalkCaption: View {
     ZStack(alignment: .top) {
       if isHearing {
         LiveText(words)
+          .transition(.opacity)
+      } else if isSaying {
+        LiveText(model.settings.showsCaptions ? model.speaker.said : "")
           .transition(.opacity)
       } else {
         Text(text)

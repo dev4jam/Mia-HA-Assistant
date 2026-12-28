@@ -19,6 +19,8 @@ final class Speaker: Speaking {
   // MARK: - Properties
 
   private(set) var isSpeaking = false
+  /// The words of the answer up to the one that is being said.
+  private(set) var said = ""
   let player: AudioPlayer
 
   @ObservationIgnored private let voices: VoiceStore
@@ -29,6 +31,9 @@ final class Speaker: Speaking {
   @ObservationIgnored private var sentences: AsyncStream<String>.Continuation?
   @ObservationIgnored private var task: Task<Void, Never>?
   @ObservationIgnored private var signal = PokkaVoice.StopSignal()
+  @ObservationIgnored private var words = SaidWords()
+  @ObservationIgnored private var showing: Task<Void, Never>?
+  @ObservationIgnored private let start = ContinuousClock.now
 
   // MARK: - Initialization
 
@@ -50,6 +55,7 @@ final class Speaker: Speaking {
     sentences = continuation
     splitter = SentenceSplitter()
     self.signal = signal
+    showWords()
     task = Task { await say(stream, language: language, signal: signal) }
   }
 
@@ -72,6 +78,8 @@ final class Speaker: Speaking {
     task = nil
     player.stop()
     system.stop()
+    showing?.cancel()
+    showing = nil
     isSpeaking = false
   }
 
@@ -129,6 +137,7 @@ final class Speaker: Speaking {
 
       isSpeaking = true
       Trace.note("says", sentence)
+      words.begin(sentence)
 
       if let voice = await voice(), !signal.isOn, await say(sentence, language, with: voice, signal) { continue }
 
@@ -149,6 +158,7 @@ final class Speaker: Speaking {
 
     if !signal.isOn {
       player.stop()
+      showing?.cancel()
       isSpeaking = false
     }
   }
@@ -177,12 +187,55 @@ final class Speaker: Speaking {
 
     for await samples in audio where !signal.isOn { play(tempo.add(samples)) }
 
-    if !signal.isOn { play(tempo.finish()) }
+    guard !signal.isOn else { return }
+
+    play(tempo.finish())
+    words.complete()
   }
 
   private func play(_ samples: [Float]) {
-    if !samples.isEmpty { player.play(samples) }
+    guard !samples.isEmpty else { return }
+
+    player.play(samples)
+    words.add(sound: Double(samples.count) / PokkaVoice.sampleRate, at: now)
   }
+
+  private var now: Double { start.duration(to: .now) / .seconds(1) }
+
+  /// Lets the words appear as they are said, until the answer is over.
+  private func showWords() {
+    words = SaidWords()
+    said = ""
+    showing?.cancel()
+    showing = Task { [weak self] in
+      while !Task.isCancelled {
+        self?.showNext()
+        try? await Task.sleep(for: .milliseconds(60))
+      }
+    }
+  }
+
+  private func showNext() {
+    let text = words.text(at: now)
+
+    if text != said { said = text }
+  }
+
+  #if DEBUG
+    /// Shows an answer without a sound, for screenshots.
+    func pretend(_ text: String) {
+      stop()
+      showWords()
+      isSpeaking = true
+      let sentences = splitter.add(text) + [splitter.finish()].compactMap(\.self)
+
+      for sentence in sentences {
+        words.begin(sentence)
+        words.add(sound: Double(sentence.count) / 14, at: now)
+        words.complete()
+      }
+    }
+  #endif
 
   private func voice() async -> PokkaVoice? {
     guard let id = settings.voice, let directory = voices.directory(of: id) else {

@@ -69,6 +69,9 @@ nonisolated struct RecentSound: Sendable {
     }
   }
 
+  /// In seconds since the first piece, also when that is forgotten.
+  var end: Double { Double(dropped + samples.count) / LogMel.rate }
+
   /// `start` is in seconds since the first piece.
   func since(_ start: Double) -> [Float] {
     Array(samples.dropFirst(max(0, Int(max(0, start) * LogMel.rate) - dropped)))
@@ -77,14 +80,19 @@ nonisolated struct RecentSound: Sendable {
 
 /// One phrase while it is being said. The model reads 30 seconds at most, so what is longer is put together.
 final class PhraseWriter {
+  /// A phrase that begins now is not older. The recognition may put a call into one piece with a minute of murmurs, and
+  /// where the memory does not reach, all of it was read again each time.
+  private static let reach = 10.0
+
   private let writer: Writing
   private let sound: (Double) -> [Float]
   private var start: Double
   private var settled: [String] = []
 
-  init(_ writer: Writing, from start: Double, sound: @escaping (Double) -> [Float]) {
+  /// `end`: how many seconds of sound there are at this moment.
+  init(_ writer: Writing, from start: Double, end: Double, sound: @escaping (Double) -> [Float]) {
     self.writer = writer
-    self.start = start
+    self.start = max(start, end - Self.reach)
     self.sound = sound
   }
 

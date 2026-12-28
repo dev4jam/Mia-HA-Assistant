@@ -9,6 +9,8 @@ protocol Listening: AnyObject {
   func listen(_ language: ConversationLanguage, hints: [String]) -> AsyncThrowingStream<Heard, any Error>
   /// The sound itself at 16 kHz, from this many seconds after the start of listening.
   func sound(since start: Double) -> [Float]
+  /// How many seconds of sound there are since the start of listening.
+  var soundEnd: Double { get }
 }
 
 /// Where the sound comes from: the microphone, or a recording in a lab.
@@ -65,6 +67,8 @@ final class Ear: Listening {
   }
 
   func sound(since start: Double) -> [Float] { recent.since(start) }
+
+  var soundEnd: Double { recent.end }
 
   // MARK: - Private
 

@@ -10,6 +10,7 @@ private final class StubEar: Listening {
   private var steps: [Step]
   private(set) var count = 0
   var level: Float = 0
+  let soundEnd = 0.0
   /// Where the sound of a phrase was asked for.
   private(set) var starts: [Double] = []
 

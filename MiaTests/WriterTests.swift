@@ -49,6 +49,7 @@ struct RecentSoundTests {
     #expect(sound.since(0).count <= 90 * second)
     #expect(sound.since(199) == [Float](repeating: 199, count: second))
     #expect(sound.since(180).first == 180)
+    #expect(sound.end == 200)
   }
 }
 
@@ -90,16 +91,30 @@ struct PhraseWriterTests {
     #expect(PhraseWriter.cut(Array(samples.prefix(26 * second))) == nil)
 
     let sound = samples
-    let writer = PhraseWriter(Counter(), from: 0) { Array(sound.dropFirst(Int($0 * LogMel.rate))) }
+    let writer = PhraseWriter(Counter(), from: 0, end: 0) { Array(sound.dropFirst(Int($0 * LogMel.rate))) }
     #expect(await writer.text() == "20 20")
     // The first part is not written again.
     #expect(await writer.text() == "20 20")
   }
 
+  /// On 28.12.2026 a call was in one piece with murmurs from more than a minute before. Every writing read all of the
+  /// memory again and put the murmurs in front once more.
+  @Test func aCallAtTheEndOfALongPieceIsNotReadFromTheBeginningOfIt() async {
+    var sound = RecentSound()
+    let session = sound.begin()
+
+    for _ in 0..<100 { sound.add([Float](repeating: 0.1, count: second), of: session) }
+
+    let writer = PhraseWriter(Counter(), from: 5, end: sound.end) { sound.since($0) }
+    #expect(await writer.text() == "10")
+    sound.add([Float](repeating: 0.1, count: 2 * second), of: session)
+    #expect(await writer.text() == "12")
+  }
+
   @Test func saysWhenTheModelDoesNotWork() async {
     let counter = Counter()
     counter.fails = true
-    #expect(await PhraseWriter(counter, from: 0) { _ in [1] }.text() == nil)
+    #expect(await PhraseWriter(counter, from: 0, end: 0) { _ in [1] }.text() == nil)
   }
 
   @Test func isNotReadyWithoutTheDownload() async {

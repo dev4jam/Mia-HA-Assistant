@@ -325,7 +325,7 @@ final class Talk {
       guard let writer else { return }
 
       writing = Task {
-        let phrase = PhraseWriter(writer, from: start, sound: ear.sound)
+        let phrase = PhraseWriter(writer, from: start, end: ear.soundEnd, sound: ear.sound)
         var last: String?
 
         while !Task.isCancelled {

@@ -2,7 +2,7 @@
 
 Read this first when you continue the work. Update it at the end of every session. The specification is `PLAN.md`.
 
-Last update: 28.12.2026.
+Last update: 29.12.2026.
 
 ## Where we are
 
@@ -35,6 +35,7 @@ Last update: 28.12.2026.
 | OpenAI says nothing | On 28.12.2026 a command failed after 25 s: two requests in a row got no answer and no error. Now a second and a third request go out after 4 s each while the earlier ones may still answer, it ends after 16 s, and the connections are opened as soon as the trigger is heard |
 | The network of the app got stuck | On 28.12.2026 no request of the app opened a connection for five hours, to any address, while other programs on the phone had a network. A new start of the app cured it; why it happened is not known. Now all requests go through `WebSession`, which replaces the session of the system as soon as a request stays without an answer. Checked on the phone with a first session that led nowhere: the first question got through on a new one after 4 s. The real case has not come back yet. When it does, look for `[web]` in the detailed log: how long the session lived, its last answer, open files, requests still running, and after two silent sessions in a row whether a connection without `URLSession` works |
 | Words from before the call | On 28.12.2026 a text dictated minutes before was sent as a question: each listening began to read before the old sound was thrown away. Now the sound is forgotten when a listening begins, and a late piece of the old one is refused (`RecentSound.begin`) |
+| Murmurs read again and again | On 28.12.2026 the recognition of the phone put a call into one piece with murmurs from more than a minute before. The sound of the beginning was gone from memory, so every writing read all of it again: 1.2 s instead of 0.4-0.6 s. Since 29.12.2026 a phrase begins at most 10 s before the call (`PhraseWriter`) |
 | "Okay." that nobody said | GigaAM writes "Okay." or "Oh." for plain noise (93 of 168 samples of made-up noise). One word or a murmur counts only when the recognition of the phone heard something as well. A real "okay" after an answer ends the conversation without a word, unless Mia has asked something. `-lab talk -list room` checks both |
 | Detailed log | Debug builds write everything into `Documents/trace.log` (`Trace`): what was heard after the trigger, every request with its times and errors, tools, what Mia says, changes of the network. What is said before the trigger is not noted, keys are masked. 5 MB, then a new file, the one before is kept. Release builds do not have it |
 | Dialogs for debugging | Debug builds keep the latest 100 dialogs in `Documents/dialog.json` on the phone, with what the tools were asked. Release builds do not |
@@ -164,5 +165,12 @@ On the phone (iPhone 16 Pro Max, `-lab giga`, `-lab talk`):
 - The first start after an installation prepares the model for 15 s, later starts need no time. Until then the recognition of the phone is used. Once after an installation the lab did not start at all, which did not happen again.
 - All 16 phrases came through the whole hearing with the meaning right. Mia had the phrase 1.7 s after the last word on average, with the recognition of the phone 1.6 s.
 - The trigger is still found by the recognition of the phone.
+
+### Both readings of a phrase, 29.12.2026
+
+The phone has a second reading of every phrase, the one of Apple. The idea was to give both to the model. Measured and not built:
+
+- The 16 phrases of the owner through the model of the phone and `LocalRequest`: the 9 Russian ones lead to the same action with either reading, also where GigaAM has a wrong ending. In 5 of the 7 others the reading of Apple loses the request.
+- 40 Russian commands in a voice of the Mac, each clean, with echo and noise, and with more noise (GigaAM and Apple's recognition on the Mac, without the training for the trigger). All words right: GigaAM 38, 31 and 11 of 40, Apple 39, 11 and 1. Apple alone was right once in 120, and in noise it sometimes had another meaning: "10" instead of "9", "7" instead of "50".
 
 Not checked: a long day with it, heat, other people talking or the TV.

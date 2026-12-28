@@ -12,7 +12,9 @@ nonisolated struct WeatherTool: MiaTool {
 
   func run(_ input: JSONValue) async throws -> String {
     do {
-      return try await WeatherText.json(service.report())
+      let known = try await service.known()
+
+      return WeatherText.json(known.report, loaded: known.date)
     } catch WeatherError.noPlace {
       return "Error: no place is chosen. Ask user to pick one in Settings, Weather, or to allow the location."
     } catch WeatherError.tooFar {
@@ -27,8 +29,13 @@ nonisolated struct WeatherTool: MiaTool {
 
 /// The report as short JSON with local weekdays, so that "tomorrow" is easy to find.
 nonisolated enum WeatherText {
-  static func json(_ report: WeatherReport, timeZone: TimeZone = .current) -> String {
+  /// `loaded` tells the model how old a report is that was loaded long ago.
+  static func json(_ report: WeatherReport, timeZone: TimeZone = .current, loaded: Date? = nil) -> String {
     var result: [String: JSONValue] = ["place": .string(report.place)]
+
+    if let loaded, -loaded.timeIntervalSinceNow > 7_200 {
+      result["loaded_hours_ago"] = .number((-loaded.timeIntervalSinceNow / 3_600).rounded())
+    }
 
     if let now = report.now {
       result["now"] = object([

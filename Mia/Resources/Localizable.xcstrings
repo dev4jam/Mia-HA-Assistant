@@ -3418,6 +3418,23 @@
         }
       }
     },
+    "speech.busy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model is not available right now. Try again in a minute."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель сейчас недоступна. Попробуй через минуту."
+          }
+        }
+      }
+    },
     "speech.cancelled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3431,6 +3448,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отменила."
+          }
+        }
+      }
+    },
+    "speech.cutOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The answer was cut off. Ask again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответ оборвался. Спроси ещё раз."
           }
         }
       }
@@ -3465,23 +3499,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перестала слышать. Пробую ещё раз."
-          }
-        }
-      }
-    },
-    "speech.failure" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That did not work. The details are on the screen."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не получилось. Подробности на экране."
           }
         }
       }
@@ -3707,6 +3724,23 @@
         }
       }
     },
+    "speech.noAccess" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I have no access to the model. Check the account in Settings."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет доступа к модели. Проверь аккаунт в настройках."
+          }
+        }
+      }
+    },
     "speech.noLanguage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3724,6 +3758,23 @@
         }
       }
     },
+    "speech.noLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The limit of your plan is used up."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лимит подписки закончился."
+          }
+        }
+      }
+    },
     "speech.noMicrophone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3737,6 +3788,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разреши мне микрофон в Настройках."
+          }
+        }
+      }
+    },
+    "speech.noNetwork" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The network is not available."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеть недоступна."
           }
         }
       }
@@ -3843,6 +3911,23 @@
         }
       }
     },
+    "speech.refused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model does not want to answer this."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель не хочет на это отвечать."
+          }
+        }
+      }
+    },
     "speech.reminder" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3924,6 +4009,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Привет, я Мия. Свет на кухне включила, а гараж уже закрыт."
+          }
+        }
+      }
+    },
+    "speech.serverError" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model answered with an error."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель ответила ошибкой."
           }
         }
       }

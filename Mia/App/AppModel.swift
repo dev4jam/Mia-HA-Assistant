@@ -27,6 +27,7 @@ final class AppModel {
   let ear: Ear
   @ObservationIgnored let writer: Writer
   let talk: Talk
+  let answerer: Answerer
   /// A notification about a reminder was tapped.
   var wantsReminders = false
   @ObservationIgnored let sound: SoundEngine
@@ -94,6 +95,7 @@ final class AppModel {
     let writer = Writer { [voices] in voices.directory(of: VoicePack.writer.id) }
     self.writer = writer
     let answerer = Answerer(conversation: conversation, speaker: speaker, library: library)
+    self.answerer = answerer
     talk = Talk(
       ear: ear, writer: writer, language: { [settings] in settings.language },
       hints: { [settings, todos] in Hints.all(settings.language, home: home.hints, tasks: todos.hints) },

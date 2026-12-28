@@ -11,6 +11,19 @@ nonisolated extension Strings.Speech {
     }
   }
 
+  /// Said and shown when there is no answer.
+  func failure(_ error: BrainError) -> String {
+    switch error {
+    case .network: noNetwork
+    case .usageLimit, .noCredit: noLimit
+    case .signedOut, .badKey, .notEligible, .noModel: noAccess
+    case .tooManyRequests, .unavailable: busy
+    case .refused: refused
+    case .interrupted: cutOff
+    case .notSaved, .api: serverError
+    }
+  }
+
   /// «Время вышло: макароны. Напоминаю: позвонить маме.»
   func due(_ alerts: [Alert]) -> String {
     alerts.map { alert in

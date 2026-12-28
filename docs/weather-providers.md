@@ -9,7 +9,7 @@ Written for a person or an AI assistant who adds a source to this app. Nothing o
 | `WeatherProvider` | Protocol: gives a `WeatherReport` for one place |
 | `WeatherPlaces` | Protocol: lists the places to choose from. Only for sources that need a choice |
 | `WeatherSource` | Name, credit and how to make the two above. `WeatherSource.all` is the list in Settings, the first one is the default |
-| `WeatherService` | Remembers the chosen source and place, finds the place nearest to the phone, keeps the last report for 15 minutes |
+| `WeatherService` | Remembers the chosen source and place, finds the place nearest to the phone, keeps the last report, also over a new start of the app, so that an answer does not wait for the source |
 | `WeatherTool` | Gives the report to the model as text |
 
 The service, the tool and the screens know only the protocols. Nothing asks which source it is.
@@ -29,7 +29,8 @@ The service, the tool and the screens know only the protocols. Nothing asks whic
 - Errors: `.unreachable` when the server does not answer, `.unreadable` when the answer makes no sense, `.notConnected` when something else has to be set up first.
 - Give every period, and `now` if the source has it, its `sky` (`WeatherSky`). The main screen draws it as an emoji next to the temperature. For a state that does not fit leave it empty: the words of the source are shown instead.
 - Give every `WeatherPlace` its `coordinate` when the source knows it. Then the app finds the nearest place by itself, up to 300 km away. Without coordinates the user picks one.
-- Use only `context.session` for requests. It keeps nothing on disk.
+- Use only `context.session` for requests, and `context.file` for files of an FTP server: `URLSession` must not load those, see `Mia/Core/FTP.swift`. Neither keeps anything on disk. `WeatherService` keeps the last report.
+- Throw `WeatherError.unreachable` when the server does not answer. The last forecast is used then.
 - Send the server as little as possible: a place, never the name of the user, the home or the devices.
 - A source with an access key keeps the key in the Keychain and asks for it in Settings. Never write a key into the code.
 - Read the conditions of the source and name its owner in `credit`.

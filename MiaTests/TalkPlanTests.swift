@@ -18,12 +18,8 @@ nonisolated struct Room: Sendable, CustomTestStringConvertible {
 
   var parts: TalkPlan.Parts {
     let header: CGFloat = plan.hasCompactHeader ? 70 : 170
-    let bar =
-      plan.isBarVertical ? CGSize(width: 68, height: 264) : CGSize(width: min(360, plan.columnWidth), height: 88)
 
-    return plan.parts(
-      header: header * plan.factor,
-      bar: plan.isBarVertical ? bar : CGSize(width: min(360 * plan.factor, plan.columnWidth), height: 88 * plan.factor))
+    return plan.parts(header: header * plan.factor)
   }
 
   /// Sizes measured on the simulator.
@@ -89,6 +85,26 @@ struct TalkPlanTests {
       Room.all.map(\.plan.shape) == [
         .tall, .low, .tall, .low, .low, .wide, .tall, .wide, .tall, .tall, .wide, .wide, .tall, .tall,
       ])
+  }
+
+  /// The row stands at the same edge of the phone, so it must be as long, and its buttons in the same places.
+  @Test func aTurnedPhoneKeepsItsRowOfButtons() {
+    let upright = Room.all[0].plan
+    let turned = Room.all[1].plan
+
+    #expect(abs(upright.bar.width - turned.bar.height) <= 1 && upright.bar.height == turned.bar.width)
+    #expect(!turned.isBarSmall && turned.barItems == upright.barItems.reversed())
+    #expect(upright.barItems.first == .chat && turned.barItems.last == .chat)
+  }
+
+  /// The outer screen of an iPhone Duo has its buttons in the strip in every direction, so they never change places.
+  @Test func theStripKeepsItsOrder() {
+    for room in Room.all[2...4] { #expect(room.plan.isBarSmall && room.plan.barItems.first == .chat) }
+  }
+
+  @Test func aVeryLowWindowGetsTheSmallRow() {
+    let plan = TalkPlan(size: CGSize(width: 700, height: 310))
+    #expect(plan.isBarSmall && plan.parts(header: 100).bar.maxY <= 310)
   }
 
   /// Folding and unfolding must not make things jump.

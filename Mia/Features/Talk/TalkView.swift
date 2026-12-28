@@ -52,7 +52,7 @@ struct TalkView: View {
 
         TalkExtras()
 
-        TalkBar(isMuted: $isMuted, page: $page, isVertical: plan.isBarVertical)
+        TalkBar(isMuted: $isMuted, page: $page, plan: plan)
       }
       .environment(\.sizeFactor, plan.factor)
       .animation(.smooth, value: plan)
@@ -171,7 +171,7 @@ struct TalkHeader: View {
     .task(id: "\(model.weather.source.id) \(model.weather.place?.id ?? "") \(model.weatherPlace ?? "")") {
       while !Task.isCancelled {
         report = (try? await model.weather.report()) ?? report
-        try? await Task.sleep(for: .seconds(1_800))
+        try? await Task.sleep(for: WeatherService.pace)
       }
     }
   }
@@ -317,6 +317,8 @@ struct TalkCaption: View {
 
     if let problem = model.talk.problem { return texts.problem(problem) }
 
+    if let failure = model.answerer.failure, model.mood != .ringing { return failure }
+
     switch model.mood {
     case .off, .listening, .thinking: return ""
     case .ringing: return texts.due(model.alerts.due)
@@ -423,44 +425,43 @@ struct TimerPill: View {
 }
 
 struct TalkBar: View {
-  @Environment(\.sizeFactor) private var factor
   @Binding var isMuted: Bool
   @Binding var page: TalkView.Page?
-  let isVertical: Bool
+  let plan: TalkPlan
 
   var body: some View {
-    let layout = isVertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+    let layout = plan.isBarVertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
 
     layout {
-      button(Strings.Talk.chat, "bubble.left.and.bubble.right", .chat)
+      ForEach(plan.barItems, id: \.self) { item in
+        button(item)
 
-      Spacer(minLength: Spacing.xs)
+        if item != plan.barItems.last { Spacer(minLength: Spacing.xs) }
+      }
+    }
+    .padding(plan.isBarSmall ? Spacing.sm : Spacing.md * plan.factor)
+    .raised(in: .capsule)
+    .frame(width: plan.bar.width, height: plan.bar.height)
+  }
 
-      button(Strings.Tasks.title, "checklist", .tasks)
-
-      Spacer(minLength: Spacing.xs)
-
+  @ViewBuilder
+  private func button(_ item: TalkPlan.BarItem) -> some View {
+    switch item {
+    case .chat: button(Strings.Talk.chat, "bubble.left.and.bubble.right", .chat)
+    case .tasks: button(Strings.Tasks.title, "checklist", .tasks)
+    case .microphone:
       Button(isMuted ? Strings.Talk.unmute : Strings.Talk.mute, systemImage: isMuted ? "mic.slash.fill" : "mic.fill") {
         isMuted.toggle()
       }
-      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: (isVertical ? 54 : 64) * factor))
-
-      Spacer(minLength: Spacing.xs)
-
-      button(Strings.Reminders.title, "bell", .reminders)
-
-      Spacer(minLength: Spacing.xs)
-
-      button(Strings.Chat.settings, "gearshape", .settings)
+      .buttonStyle(SoftIconButtonStyle(isStrong: !isMuted, size: (plan.isBarSmall ? 54 : 64) * plan.factor))
+    case .reminders: button(Strings.Reminders.title, "bell", .reminders)
+    case .settings: button(Strings.Chat.settings, "gearshape", .settings)
     }
-    .padding(isVertical ? Spacing.sm : Spacing.md * factor)
-    .raised(in: .capsule)
-    .frame(maxWidth: isVertical ? nil : 360 * factor, maxHeight: isVertical ? 264 : nil)
   }
 
   private func button(_ title: String, _ symbol: String, _ target: TalkView.Page) -> some View {
     Button(title, systemImage: symbol) { page = target }
-      .buttonStyle(SoftIconButtonStyle(size: (isVertical ? 44 : 50) * factor))
+      .buttonStyle(SoftIconButtonStyle(size: (plan.isBarSmall ? 44 : 50) * plan.factor))
   }
 }
 

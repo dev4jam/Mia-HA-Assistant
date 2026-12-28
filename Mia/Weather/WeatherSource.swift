@@ -6,6 +6,8 @@ nonisolated struct WeatherContext: Sendable {
   let place: WeatherPlace?
   /// The connection to Home Assistant, when there is one.
   let home: HomeConnection?
+  /// Loads a file of an FTP server. `URLSession` must not do that, see `FTP`.
+  var file: @Sendable (URL) async throws -> Data = { try await FTP.data(from: $0) }
 }
 
 /// One line in the list of weather sources: how it is called and how it is made.

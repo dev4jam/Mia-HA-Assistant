@@ -3,8 +3,8 @@ import Foundation
 nonisolated extension WeatherSource {
   static let bureauOfMeteorology = WeatherSource(
     id: "bom", title: Strings.Weather.bureau, credit: Strings.Weather.bureauCredit,
-    makePlaces: { BureauOfMeteorology(session: $0.session, place: $0.place) },
-    makeProvider: { BureauOfMeteorology(session: $0.session, place: $0.place) })
+    makePlaces: { BureauOfMeteorology(file: $0.file, place: $0.place) },
+    makeProvider: { BureauOfMeteorology(file: $0.file, place: $0.place) })
 }
 
 /// Reads the public files of the Australian weather bureau: http://www.bom.gov.au/catalogue/anon-ftp.shtml
@@ -26,7 +26,7 @@ nonisolated struct BureauOfMeteorology: WeatherProvider, WeatherPlaces {
     State(name: "Northern Territory", forecast: "IDD10207", observations: "IDD60920"),
   ]
 
-  let session: WebSession
+  let file: @Sendable (URL) async throws -> Data
   let place: WeatherPlace?
 
   // MARK: - Interface
@@ -89,7 +89,16 @@ nonisolated struct BureauOfMeteorology: WeatherProvider, WeatherPlaces {
       throw WeatherError.unreadable
     }
 
-    do { return try await session.data(from: url).0 } catch { throw WeatherError.unreachable }
+    do {
+      let data = try await file(url)
+      Trace.note("weather", "\(path): \(data.count) bytes")
+
+      return data
+    } catch {
+      Trace.note("weather", "\(path): \(error)")
+
+      throw WeatherError.unreachable
+    }
   }
 }
 

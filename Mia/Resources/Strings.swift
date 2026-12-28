@@ -1233,8 +1233,20 @@ nonisolated enum Strings {
       return SpokenWords.spelled(text.split { !$0.isLetter && !$0.isNumber }.map(String.init)).joined(separator: " ")
     }
 
-    /// Said when there is no answer.
-    var failure: String { text("speech.failure", defaultValue: "That did not work. The details are on the screen.") }
+    // Said and shown when there is no answer.
+    var noNetwork: String { text("speech.noNetwork", defaultValue: "The network is not available.") }
+
+    var noLimit: String { text("speech.noLimit", defaultValue: "The limit of your plan is used up.") }
+
+    var noAccess: String { text("speech.noAccess", defaultValue: "I have no access to the model. Check the account in Settings.") }
+
+    var busy: String { text("speech.busy", defaultValue: "The model is not available right now. Try again in a minute.") }
+
+    var refused: String { text("speech.refused", defaultValue: "The model does not want to answer this.") }
+
+    var cutOff: String { text("speech.cutOff", defaultValue: "The answer was cut off. Ask again.") }
+
+    var serverError: String { text("speech.serverError", defaultValue: "The model answered with an error.") }
 
     /// Stands in the history that a model gets, in the place of what must not leave the phone.
     var appleShared: String {

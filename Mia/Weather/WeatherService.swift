@@ -32,10 +32,27 @@ final class WeatherService {
     }
     set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.anchorKey(source)) }
   }
-  @ObservationIgnored private var last: (report: WeatherReport, date: Date)?
+  @ObservationIgnored private var last: Saved? {
+    didSet { defaults.set(last.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.lastKey) }
+  }
 
-  /// Sources update a few times a day, measurements more often.
-  private static let freshness: TimeInterval = 900
+  /// The last report, also after a new start of the app.
+  private struct Saved: Codable {
+    let report: WeatherReport
+    let date: Date
+    let source: String
+    let place: WeatherPlace?
+  }
+
+  /// The main screen loads the weather this often, and the answers of Mia come from what it has loaded.
+  static let pace: Duration = .seconds(900)
+  /// Shorter than the pace, so that every round brings something new.
+  private static let freshness: TimeInterval = 600
+  /// An answer needs no newer report than this.
+  private static let answerAge: TimeInterval = 7_200
+  /// When the source cannot be reached, a forecast is still good for so long. What was measured then is not.
+  private static let forecastAge: TimeInterval = 86_400
+  private static let lastKey = "weatherLast"
   private static let followsKey = "weatherFollowsLocation"
   /// Kilometres. A shorter move does not change the place, a longer way to it makes its weather useless.
   private static let move: Double = 3
@@ -65,6 +82,8 @@ final class WeatherService {
     let follows = defaults.object(forKey: Self.followsKey) as? Bool ?? (place == nil)
     defaults.set(follows, forKey: Self.followsKey)
     followsLocation = follows
+    let saved = defaults.data(forKey: Self.lastKey).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+    last = saved.flatMap { $0.source == source.id && $0.place == place ? $0 : nil }
   }
 
   // MARK: - Interface
@@ -90,8 +109,19 @@ final class WeatherService {
   }
 
   /// The weather of the nearest place the source knows. It carries the name of where the phone really is.
-  func report() async throws -> WeatherReport {
-    var report = try await sourceReport()
+  func report() async throws -> WeatherReport { named(try await sourceReport(isForAnswer: false).report) }
+
+  /// For an answer: what is known already, without waiting for the source, and when it was loaded.
+  func known() async throws -> (report: WeatherReport, date: Date) {
+    let saved = try await sourceReport(isForAnswer: true)
+
+    return (named(saved.report), saved.date)
+  }
+
+  // MARK: - Private
+
+  private func named(_ report: WeatherReport) -> WeatherReport {
+    var report = report
 
     if followsLocation, source.needsPlace, let locality = locality() {
       report.place = locality.name
@@ -102,24 +132,38 @@ final class WeatherService {
     return report
   }
 
-  // MARK: - Private
-
-  private func sourceReport() async throws -> WeatherReport {
+  private func sourceReport(isForAnswer: Bool) async throws -> Saved {
     if followsLocation, source.needsPlace { try await findPlace() }
 
-    if let last, now().timeIntervalSince(last.date) < Self.freshness { return last.report }
+    if let last, age(of: last) < (isForAnswer ? Self.answerAge : Self.freshness) { return last }
 
     if source.needsPlace, place == nil { throw WeatherError.noPlace }
 
     let id = source.id
     let place = place
-    let report = try await source.makeProvider(context).report()
 
-    // The user may have picked another source in the meantime.
-    if id == source.id, place == self.place { last = (report, now()) }
+    do {
+      let new = Saved(report: try await source.makeProvider(context).report(), date: now(), source: id, place: place)
 
-    return report
+      // The user may have picked another source in the meantime.
+      if id == source.id, place == self.place { last = new }
+
+      return new
+    } catch WeatherError.unreachable {
+      guard let last, id == source.id, place == self.place, age(of: last) < Self.forecastAge else {
+        throw WeatherError.unreachable
+      }
+
+      guard age(of: last) >= Self.answerAge else { return last }
+
+      var report = last.report
+      report.now = nil
+
+      return Saved(report: report, date: last.date, source: id, place: place)
+    }
   }
+
+  private func age(of saved: Saved) -> TimeInterval { now().timeIntervalSince(saved.date) }
 
   /// Moves to the place nearest to the phone. Keeps the old one when the location or the list is not available.
   private func findPlace() async throws {

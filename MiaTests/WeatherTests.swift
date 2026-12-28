@@ -27,7 +27,8 @@ struct WeatherContractTests {
 
     return WeatherContext(
       session: session, place: Self.places[source.id],
-      home: HomeConnection(base: base, request: HomeRequest(session: session, token: "t")))
+      home: HomeConnection(base: base, request: HomeRequest(session: session, token: "t")),
+      file: { try await session.data(from: $0).0 })
   }
 
   @Test(arguments: WeatherSource.all.map(\.id))
@@ -78,7 +79,9 @@ struct BureauOfMeteorologyTests {
   {
     let server = StubProtocol.Server { request, _ in answer(request.url) }
 
-    return BureauOfMeteorology(session: StubProtocol.session(for: server), place: place)
+    let session = StubProtocol.session(for: server)
+
+    return BureauOfMeteorology(file: { try await session.data(from: $0).0 }, place: place)
   }
 
   @Test func readsTheForecastAndTheNearestStation() async throws {
@@ -155,17 +158,25 @@ struct WeatherServiceTests {
     let count: Counter
 
     func report() async throws -> WeatherReport {
+      if count.isDown { throw WeatherError.unreachable }
+
       count.add()
 
-      return WeatherReport(place: "Here", days: [], hours: [])
+      return WeatherReport(place: "Here", now: .init(temperature: 20), days: [.init(start: .now)], hours: [])
     }
   }
 
   private nonisolated final class Counter: @unchecked Sendable {
     private let lock = NSLock()
     private var number = 0
+    private var isBroken = false
 
     var value: Int { lock.withLock { number } }
+
+    var isDown: Bool {
+      get { lock.withLock { isBroken } }
+      set { lock.withLock { isBroken = newValue } }
+    }
 
     func add() { lock.withLock { number += 1 } }
   }
@@ -235,6 +246,75 @@ struct WeatherServiceTests {
     service.use(sources[1])
     _ = try await service.report()
     #expect(count.value == 3)
+  }
+
+  /// The main screen loads the weather, and Mia answers from that without asking the source.
+  @Test func anAnswerDoesNotWaitForTheSource() async throws {
+    var time = Date.now
+    let service = service { time }
+    service.use(place)
+    _ = try await service.report()
+
+    time += 7_100
+    #expect(try await service.known().report.place == "Here")
+    #expect(count.value == 1)
+
+    time += 200
+    let known = try await service.known()
+    #expect(count.value == 2 && known.date == time)
+  }
+
+  @Test func everyRoundOfTheScreenLoadsSomethingNew() async throws {
+    var time = Date.now
+    let service = service { time }
+    service.use(place)
+    _ = try await service.report()
+    // A report takes a while itself, so it is a little younger than the pace.
+    time += WeatherService.pace / .seconds(1) - 10
+    _ = try await service.report()
+    #expect(count.value == 2)
+  }
+
+  @Test func theReportOutlivesANewStart() async throws {
+    let defaults = emptyDefaults()
+    let first = service(defaults)
+    first.use(place)
+    _ = try await first.report()
+
+    #expect(try await service(defaults).known().report.place == "Here")
+    #expect(count.value == 1)
+
+    // Not the one of another place.
+    first.use(WeatherPlace(id: "2", name: "There", region: ""))
+    _ = try await service(defaults).known()
+    #expect(count.value == 2)
+  }
+
+  /// This is how it was on 29.12.2026: the forecast of an hour before was thrown away, and nothing was said about rain.
+  @Test func withoutTheSourceTheLastForecastIsUsedForADay() async throws {
+    var time = Date.now
+    let service = service { time }
+    service.use(place)
+    _ = try await service.report()
+    count.isDown = true
+
+    time += 3_600
+    #expect(try await service.report().now != nil)
+
+    time += 10_800
+    let old = try await service.known()
+    #expect(old.report.days.count == 1 && old.report.now == nil)
+    #expect(time.timeIntervalSince(old.date) == 14_400)
+
+    time += 86_400
+    await #expect(throws: WeatherError.unreachable) { try await service.known() }
+  }
+
+  @Test func theModelLearnsTheAgeOfAnOldReport() {
+    let report = WeatherReport(place: "Here", days: [], hours: [])
+
+    #expect(!WeatherText.json(report, loaded: .now.addingTimeInterval(-3_600)).contains("loaded"))
+    #expect(WeatherText.json(report, loaded: .now.addingTimeInterval(-14_400)).contains(#""loaded_hours_ago":4"#))
   }
 
   @Test func writesShortTextForTheModel() throws {

@@ -35,7 +35,26 @@ nonisolated struct TalkPlan: Equatable {
   /// Date and weather in one row when there is little height for the dial.
   var hasCompactHeader: Bool { shape == .tall && (fold != nil || (size.height < 700 && strip == nil)) }
 
+  /// The five things in the row of buttons, as they stand from left to right.
+  enum BarItem: CaseIterable { case chat, tasks, microphone, reminders, settings }
+
   var isBarVertical: Bool { shape == .low || strip != nil }
+
+  /// The strip beside the outer screen of an iPhone Duo has less room, and its camera needs some of it.
+  var isBarSmall: Bool { strip != nil || (shape == .low && inner.height < 310) }
+
+  var bar: CGSize {
+    if isBarSmall { return CGSize(width: 68, height: 264) }
+
+    return isBarVertical
+      ? CGSize(width: 88, height: min(360, inner.height))
+      : CGSize(width: min(360 * factor, columnWidth), height: 88 * factor)
+  }
+
+  /// A phone on its side has the same row at the same edge, only turned: what was on the left is at the bottom.
+  var barItems: [BarItem] {
+    shape == .low && strip == nil ? BarItem.allCases.reversed() : BarItem.allCases
+  }
 
   private static let largest: CGFloat = 1.6
   private static let edge = CGSize(width: 24, height: 14)
@@ -68,11 +87,11 @@ nonisolated struct TalkPlan: Equatable {
     }
   }
 
-  func parts(header: CGFloat, bar: CGSize) -> Parts {
+  func parts(header: CGFloat) -> Parts {
     switch shape {
-    case .tall: tall(header, bar)
-    case .wide: wide(header, bar)
-    case .low: low(header, bar)
+    case .tall: tall(header)
+    case .wide: wide(header)
+    case .low: low(header)
     }
   }
 
@@ -110,10 +129,10 @@ nonisolated struct TalkPlan: Equatable {
   }
 
   /// What the vertical buttons take from the other parts.
-  private var barRoom: CGFloat { strip == nil ? 68 + gap : 0 }
+  private var barRoom: CGFloat { strip == nil ? (isBarSmall ? 68 : 88) + gap : 0 }
   private var lowDial: CGFloat { max(0, min(inner.height, (inner.width - barRoom) * 0.48)) }
 
-  private func tall(_ header: CGFloat, _ bar: CGSize) -> Parts {
+  private func tall(_ header: CGFloat) -> Parts {
     let x = inner.midX - columnWidth / 2
     var parts = Parts()
     parts.header = CGRect(x: x, y: inner.minY, width: columnWidth, height: header)
@@ -146,7 +165,7 @@ nonisolated struct TalkPlan: Equatable {
     return parts
   }
 
-  private func wide(_ header: CGFloat, _ bar: CGSize) -> Parts {
+  private func wide(_ header: CGFloat) -> Parts {
     let x = right.midX - columnWidth / 2
     var parts = Parts()
     parts.dial = Self.square(min(left.width, left.height, 360 * factor), in: left)
@@ -159,7 +178,7 @@ nonisolated struct TalkPlan: Equatable {
     return parts
   }
 
-  private func low(_ header: CGFloat, _ bar: CGSize) -> Parts {
+  private func low(_ header: CGFloat) -> Parts {
     let x = inner.minX + lowDial + gap
     var parts = Parts()
     parts.dial = CGRect(x: inner.minX, y: inner.midY - lowDial / 2, width: lowDial, height: lowDial)
@@ -200,9 +219,8 @@ nonisolated struct TalkLayout: Layout {
     guard subviews.count == 5 else { return }
 
     let header = subviews[0].sizeThatFits(ProposedViewSize(width: plan.columnWidth, height: nil)).height
-    let bar = subviews[4].sizeThatFits(ProposedViewSize(width: plan.columnWidth, height: plan.size.height))
 
-    for (view, part) in zip(subviews, plan.parts(header: header, bar: bar).all) {
+    for (view, part) in zip(subviews, plan.parts(header: header).all) {
       view.place(
         at: CGPoint(x: bounds.minX + part.minX, y: bounds.minY + part.minY), proposal: ProposedViewSize(part.size))
     }

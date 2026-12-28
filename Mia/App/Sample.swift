@@ -121,6 +121,15 @@
         }
       }
 
+      if UserDefaults.standard.string(forKey: "sample") == "offline" {
+        Task {
+          try? await Task.sleep(for: .seconds(3))
+          model.setTalking(false)
+          model.talk.pretend(.waiting, "")
+          model.answerer.show(.network)
+        }
+      }
+
       if UserDefaults.standard.string(forKey: "sample") == "hearing" { Task { await hear(model) } }
 
       model.log.add(

@@ -1,12 +1,21 @@
 import Foundation
+import Observation
 
 /// Gets a spoken phrase answered aloud.
+@Observable
 final class Answerer {
   private let conversation: Conversation
   private let speaker: Speaking
   private let library: ModelLibrary
+  /// Why there was no answer, for the screen. It goes away after a while.
+  private(set) var failure: String?
+  @ObservationIgnored private let failureTime: Duration
+  @ObservationIgnored private var fading: Task<Void, Never>?
 
-  init(conversation: Conversation, speaker: Speaking, library: ModelLibrary) {
+  init(
+    conversation: Conversation, speaker: Speaking, library: ModelLibrary, failureTime: Duration = .seconds(60)
+  ) {
+    self.failureTime = failureTime
     self.conversation = conversation
     self.speaker = speaker
     self.library = library
@@ -14,22 +23,38 @@ final class Answerer {
 
   /// Returns when the answer has been said. `false` means that something went wrong and Mia said so.
   func answer(_ text: String) async -> Bool {
+    fading?.cancel()
+    failure = nil
+
     if library.models.isEmpty { await library.load() }
 
     conversation.send(Misheard.corrected(text), to: .fast, models: library.models, isSpoken: true)
     await conversation.finish()
     await speaker.finish()
 
-    guard case .failed = conversation.messages.last?.status else { return true }
+    guard case .failed(let error) = conversation.messages.last?.status else { return true }
 
     guard !Task.isCancelled else { return false }
 
     speaker.begin(conversation.language)
-    speaker.add(Strings.Speech(conversation.language).failure)
+    speaker.add(show(error))
     speaker.end()
     await speaker.finish()
 
     return false
+  }
+
+  /// Puts the reason on the screen and gives the words to say.
+  @discardableResult
+  func show(_ error: BrainError) -> String {
+    let text = Strings.Speech(conversation.language).failure(error)
+    failure = text
+    fading?.cancel()
+    fading = Task { [weak self, failureTime] in
+      if (try? await Task.sleep(for: failureTime)) != nil { self?.failure = nil }
+    }
+
+    return text
   }
 }
 

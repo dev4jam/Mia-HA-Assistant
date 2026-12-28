@@ -80,7 +80,7 @@ struct TodosView: View {
       opened = todo
     }
     // A long swipe only changes the state: nothing is deleted by accident.
-    .swipeActions(edge: .leading) {
+    .swipeActions(edge: .trailing) {
       Group {
         Button(
           isDone ? Strings.Tasks.today : Strings.Tasks.done, systemImage: isDone ? "arrow.uturn.backward" : "checkmark"

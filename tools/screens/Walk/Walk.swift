@@ -75,7 +75,7 @@ final class Walk: XCTestCase {
     app.activate()
   }
 
-  /// A swipe to the right shows two actions: one changes the state of the task, the other deletes it at once.
+  /// A swipe to the left shows two actions under the right thumb: one changes the state of the task, the other deletes it at once.
   @MainActor func testSwipesOnTasks() throws {
     let env = ProcessInfo.processInfo.environment
     XCUIDevice.shared.orientation = .portrait
@@ -85,8 +85,8 @@ final class Walk: XCTestCase {
 
     let row = { (text: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
     let swipe = { (text: String, distance: CGFloat) in
-      let start = row(text).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
-      start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: distance, dy: 0)))
+      let start = row(text).coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+      start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -distance, dy: 0)))
       sleep(1)
     }
     let shoot = { (name: String) in

@@ -193,3 +193,19 @@ final class StubSpeaker: Speaking {
   func stop() { log.append("stop") }
   func finish() async {}
 }
+
+/// Stands for the model of the phone. Without steps there is none.
+actor StubSorter: LocalSorting {
+  private let steps: [LocalStep]?
+  private(set) var asked: [String] = []
+
+  init(_ steps: [LocalStep]? = nil) { self.steps = steps }
+
+  func prepare() async {}
+
+  func sort(_ text: String, isQuestion: Bool) async -> [LocalStep]? {
+    asked.append(text)
+
+    return steps
+  }
+}

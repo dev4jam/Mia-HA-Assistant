@@ -18,15 +18,16 @@ nonisolated extension ConversationLanguage {
   /// The language of the answer that is being made, for tools that say something themselves.
   @TaskLocal static var current: ConversationLanguage?
 
-  /// The language of a message, `nil` when a single word or a number does not tell.
+  /// The language of a message: the one that most of its words are in. A single English word may be a name, so it does not
+  /// tell, and neither does a number.
   static func of(_ text: String) -> ConversationLanguage? {
-    if text.contains(where: { ("а"..."я").contains($0.lowercased()) || $0.lowercased() == "ё" }) {
-      .russian
-    } else if text.split(whereSeparator: { !$0.isLetter && $0 != "'" }).count > 1 {
-      .english
-    } else {
-      nil
-    }
+    let words = text.lowercased().split { !$0.isLetter && $0 != "'" }
+    let russian = words.count { word in word.contains { ("а"..."я").contains($0) || $0 == "ё" } }
+    let english = words.count - russian
+
+    if russian > 0, russian >= english { return .russian }
+
+    return english > 1 ? .english : nil
   }
 }
 
@@ -101,7 +102,8 @@ nonisolated enum Instructions {
       \(home.isEmpty ? noHome : home)
 
       LANGUAGE
-      Always answer in \(language.nameForModel), even if a message is in another language.
+      Think in English. Always answer in \(language.nameForModel), the language of most of the request, even if some of \
+      its words are in another one.
       """
     let place = whereabouts.isEmpty ? "" : " User is in \(whereabouts). Use it for \"here\" and \"near me\"."
     let current = """

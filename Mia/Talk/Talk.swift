@@ -192,9 +192,13 @@ final class Talk {
       if case .failure = outcome {} else { failuresInARow = 0 }
 
       switch outcome {
-      case .phrase(let text, _) where Goodbye.isAll(of: text) || (Goodbye.isReceipt(text) && !isAsking()):
-        Trace.note("talk", "needs no answer: \(text)")
+      case .phrase(let text, _) where Goodbye.isAll(of: text):
+        Trace.note("talk", "the end: \(text)")
         mode = .waiting
+      case .phrase(let text, _) where Goodbye.isReceipt(text) && !isAsking():
+        // Just human talk. She says and does nothing and goes on listening for a while.
+        Trace.note("talk", "needs no answer: \(text)")
+        mode = .listening
       case .phrase(let text, _):
         phase = .answering
         words = text
@@ -420,10 +424,17 @@ nonisolated enum Goodbye {
   private static let words: Set = [
     "стоп", "хватит", "спасибо", "отмена", "всё", "все", "мия", "stop", "thanks", "thank", "you", "mia", "cancel",
   ]
-  /// "I have heard it": after an answer nobody expects one more.
+  /// «Окей», «да», «молодец»: without a question before they ask for nothing.
   private static let receipts: Set = [
-    "окей", "ок", "ладно", "хорошо", "понял", "поняла", "понятно", "ясно", "отлично", "ok", "okay", "fine", "great",
-    "good",
+    "окей", "ок", "ладно", "хорошо", "понял", "поняла", "понятно", "ясно", "отлично", "да", "ага", "угу", "молодец",
+    "умница", "умничка", "супер", "класс", "классно", "круто", "здорово", "прекрасно", "замечательно", "прикольно",
+    "правильно", "верно", "точно", "договорились", "принято", "годится", "ok", "okay", "fine", "great", "good", "yes",
+    "yeah", "yep", "nice", "cool", "awesome", "perfect", "right", "alright", "sure", "excellent", "wonderful",
+  ]
+  /// May stand beside them.
+  private static let beside: Set = [
+    "ну", "вот", "и", "ты", "у", "меня", "моя", "какая", "очень", "просто", "так", "все", "девочка", "хорошая", "well",
+    "very", "girl", "job", "it", "that", "is", "s", "oh", "ой", "о", "а",
   ]
   private static let empty: Set = ["мия", "mia", "you"]
 
@@ -453,8 +464,8 @@ nonisolated enum Goodbye {
   static func isReceipt(_ text: String) -> Bool {
     let said = split(text)
 
-    return !said.isEmpty && said.count <= 3 && said.allSatisfy { receipts.contains($0) || words.contains($0) }
-      && said.contains(where: receipts.contains)
+    return said.count <= 5 && said.contains(where: receipts.contains)
+      && said.allSatisfy { receipts.contains($0) || words.contains($0) || beside.contains($0) }
   }
 
   static func isAll(of text: String) -> Bool {

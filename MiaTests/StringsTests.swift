@@ -29,8 +29,9 @@ struct StringsTests {
       [
         speech.hint, speech.ready, speech.listening, speech.thinking, speech.speaking, speech.ringing,
         speech.ringingHint, speech.timerEnd, speech.reminder, speech.off, speech.muted, speech.mutedHint,
-        speech.filler, speech.failure, speech.sample,
-      ] + problems.map(speech.problem)
+        speech.failure, speech.sample, speech.tomorrow, speech.taskDone, speech.taskDeleted, speech.cancelled,
+        speech.noTimers, speech.atHour(9), speech.timeLeft(90), speech.tasks([]),
+      ] + speech.thinkingFillers + speech.lookupFillers + problems.map(speech.problem)
     }
     let hasLatin = { (text: String) in text.contains { $0.isASCII && $0.isLetter } }
 

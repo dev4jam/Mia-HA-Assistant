@@ -70,6 +70,9 @@ final class Conversation {
   @ObservationIgnored private let home: HomeService
   @ObservationIgnored private let alerts: () -> String
   @ObservationIgnored private let whereabouts: () -> String?
+  /// What the phone can do by itself. Without it everything goes to a model.
+  @ObservationIgnored private let local: LocalBrain?
+  @ObservationIgnored private let fillers = Fillers()
   @ObservationIgnored private var task: Task<Void, Never>?
 
   /// Older messages are not sent, which keeps answers quick.
@@ -82,7 +85,7 @@ final class Conversation {
   init(
     client: any ModelClient, settings: AppSettings, log: RequestLog, persona: Persona, speaker: Speaking,
     tools: ToolRunner, home: HomeService, alerts: @escaping () -> String = { "" },
-    whereabouts: @escaping () -> String? = { nil },
+    whereabouts: @escaping () -> String? = { nil }, local: LocalBrain? = nil,
     messages: [ChatMessage] = []
   ) {
     self.client = client
@@ -95,6 +98,7 @@ final class Conversation {
     self.home = home
     self.alerts = alerts
     self.whereabouts = whereabouts
+    self.local = local
     self.messages = messages
   }
 
@@ -220,10 +224,13 @@ final class Conversation {
         }
       }
 
+      if !isComplete, role == .fast { isComplete = await runLocally(&run, history, onText: say) }
+
+      // The user hears at once that this takes a while.
+      if !isComplete, isSpoken { speaker.add(fillers.next(isLookup: run.role == .fast, language) + " ") }
+
       for _ in 0..<Self.maxRounds where !isComplete {
-        isComplete = try await round(&run, models: models, onText: say, onSecret: whisper) {
-          if isSpoken { speaker.add(Strings.Speech(language).filler + " ") }
-        }
+        isComplete = try await round(&run, models: models, onText: say, onSecret: whisper)
       }
 
       if !isComplete { throw BrainError.interrupted }
@@ -231,7 +238,11 @@ final class Conversation {
       outcome = Self.status(for: error)
     }
 
-    if isSpoken { speaker.end() }
+    if isSpoken {
+      speaker.end()
+      // For the next request, while this answer is being said.
+      if let local { Task { await local.prepare() } }
+    }
 
     Trace.note("answer", "\(outcome): \(messages.last { $0.id == answerID }?.text ?? "")")
     Trace.note("answer", "steps: \(Steps.current?.list.joined(separator: ", ") ?? "")")
@@ -246,6 +257,52 @@ final class Conversation {
         actions: run.actions.isEmpty ? nil : run.actions, steps: Steps.current?.list))
   }
 
+  /// Does on the phone what the phone understands in full. Otherwise it chooses the model: measured on 28.12.2026, the
+  /// fast one looks things up 2-5 s sooner, but a question it only hands over, which costs 2 s.
+  private func runLocally(_ run: inout Run, _ history: [ChatTurn], onText: (String) -> Void) async -> Bool {
+    guard let local, let text = history.last?.content else { return false }
+
+    // An answer to a question of Mia means nothing by itself.
+    if history.dropLast().last?.content.hasSuffix("?") == true {
+      run.role = .expert
+
+      return false
+    }
+
+    switch await Steps.measure("local", { await local.understand(text, language) }) {
+    case .unknown, .lookup: return false
+    case .hard:
+      run.role = .expert
+
+      return false
+    case .say(let text):
+      onText(text)
+
+      return true
+    case .calls(let calls):
+      var confirmations: [String] = []
+
+      for call in calls {
+        let result = await Steps.measure(call.name) { await tools.run(call) }
+        run.input += [.call(call), .output(id: call.id, text: result.output)]
+        run.actions += [result.action].compactMap(\.self)
+
+        // The model sees what was done and what was not, and goes on from there.
+        guard let confirmation = result.confirmation else {
+          run.role = .expert
+
+          return false
+        }
+
+        if !confirmations.contains(confirmation) { confirmations.append(confirmation) }
+      }
+
+      onText(confirmations.joined(separator: " "))
+
+      return true
+    }
+  }
+
   /// Asks at once for what a request lacks. After a question of Mia the words may be the answer to it.
   private func missing(in history: [ChatTurn]) -> String? {
     guard let text = history.last?.content, let kind = OpenRequest.kind(of: text),
@@ -257,8 +314,7 @@ final class Conversation {
 
   /// One answer of a model and the tools it asks for. Returns `true` when nothing is left to do.
   private func round(
-    _ run: inout Run, models: [Model], onText: (String) -> Void, onSecret: (String) -> Void,
-    onExpert: () -> Void
+    _ run: inout Run, models: [Model], onText: (String) -> Void, onSecret: (String) -> Void
   ) async throws -> Bool {
     let frame = try run.frame ?? frame(for: run.role, models)
     run.frame = frame
@@ -274,7 +330,6 @@ final class Conversation {
       run.role = .expert
       run.frame = nil
       run.input.removeAll(where: \.isThought)
-      onExpert()
 
       return false
     }

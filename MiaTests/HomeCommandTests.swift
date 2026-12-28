@@ -50,6 +50,20 @@ struct HomeCommandTests {
   ])
   func leavesTheRestToTheModel(text: String) { #expect(HomeCommand(text, devices: Self.devices) == nil) }
 
+  /// The only thing that opens and closes is not always what was meant.
+  @Test func aGarageIsNoBlinds() {
+    let garage = "Garage Opener, гараж. | cover"
+    #expect(HomeCommand("Закрой шторы", devices: garage) == nil)
+    #expect(HomeCommand("Close the blinds", devices: garage + "\nWindow Blinds | cover")?.name == "Window Blinds")
+    #expect(
+      HomeCommand("Open the garage", devices: "Garage Opener | cover\nWindow Blinds | cover")?.name == "Garage Opener")
+  }
+
+  /// One of them is called a light, but all of them are.
+  @Test func oneOfSeveralLightsIsNotGuessed() {
+    #expect(HomeCommand("Выключи свет", devices: "Kitchen Light | light\nStrip | light") == nil)
+  }
+
   // MARK: - The whole way
 
   @Test func aCommandNeedsNoModel() async throws {
@@ -80,7 +94,7 @@ struct HomeCommandTests {
     let app = AppModel(
       store: try MemoryStore(registration: .test()), defaults: emptyDefaults(),
       session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(),
-      container: Database.open(isStored: false))
+      container: Database.open(isStored: false), sorter: StubSorter())
     app.settings.speaksTypedAnswers = false
     await app.home.homeAssistant.connect(address: "ha.local", token: "good")
     app.conversation.send(

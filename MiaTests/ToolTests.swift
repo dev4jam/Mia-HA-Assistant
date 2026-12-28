@@ -393,7 +393,7 @@ struct QuickCommandTests {
     let app = AppModel(
       store: try MemoryStore(registration: .test()), defaults: emptyDefaults(),
       session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(),
-      container: Database.open(isStored: false))
+      container: Database.open(isStored: false), sorter: StubSorter())
     let runner = ToolRunner()
     runner.use { [ToolGroup(name: "home", summary: "", tools: [Lamp()])] }
     let conversation = Conversation(

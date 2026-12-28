@@ -18,12 +18,16 @@ protocol HomeProvider: AnyObject {
   func refresh() async
   /// The call for a command that is clear without a model.
   func command(in text: String, _ language: ConversationLanguage) -> ToolCall?
+  /// The same when the words are already taken apart.
+  func command(_ action: HomeCommand.Action, _ target: [String], _ language: ConversationLanguage) -> ToolCall?
   /// Connects ahead of a request.
   func warm() async
 }
 
 extension HomeProvider {
   func command(in text: String, _ language: ConversationLanguage) -> ToolCall? { nil }
+
+  func command(_ action: HomeCommand.Action, _ target: [String], _ language: ConversationLanguage) -> ToolCall? { nil }
 
   func warm() async {}
 }
@@ -68,6 +72,10 @@ final class HomeService {
   func refresh() async { await current.refresh() }
 
   func command(in text: String, _ language: ConversationLanguage) -> ToolCall? { current.command(in: text, language) }
+
+  func command(_ action: HomeCommand.Action, _ target: [String], _ language: ConversationLanguage) -> ToolCall? {
+    current.command(action, target, language)
+  }
 
   func warm() async { await current.warm() }
 }

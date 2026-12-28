@@ -61,7 +61,15 @@ final class HomeAssistant: HomeProvider {
 
   /// Runs through the same rules as a call of the model. What needs a yes is left to the model.
   func command(in text: String, _ language: ConversationLanguage) -> ToolCall? {
-    guard let command = HomeCommand(text, devices: devices),
+    HomeCommand(text, devices: devices).flatMap { call(for: $0, language) }
+  }
+
+  func command(_ action: HomeCommand.Action, _ target: [String], _ language: ConversationLanguage) -> ToolCall? {
+    HomeCommand(action, target, devices: devices).flatMap { call(for: $0, language) }
+  }
+
+  private func call(for command: HomeCommand, _ language: ConversationLanguage) -> ToolCall? {
+    guard
       let tool = loaded.first(where: { HomeTool.shortName($0.name) == command.action.tool })
     else { return nil }
 

@@ -35,6 +35,7 @@ final class AppModel {
   @ObservationIgnored private let runLog = RunLog()
   @ObservationIgnored private var upkeep: Task<Void, Never>?
   private let tools = ToolRunner()
+  @ObservationIgnored private let local: LocalBrain
   /// OpenAI did not confirm the last sign-out. Shown once on the sign-in screen.
   var isSignOutUnconfirmed = false
 
@@ -47,6 +48,7 @@ final class AppModel {
     models: [Model] = [],
     messages: [ChatMessage] = [],
     container: ModelContainer = Database.open(),
+    sorter: any LocalSorting = AppleSorter(),
     gate: (any PermissionGate)? = nil
   ) {
     permissions = PermissionsModel(gate: gate ?? SystemPermissionGate(defaults: defaults), defaults: defaults)
@@ -80,10 +82,12 @@ final class AppModel {
     let alerts = AlertStore(container, phone: SystemAlerts(notifier))
     self.alerts = alerts
     todos = TodoList(container)
+    let local = LocalBrain(sorter: sorter, home: home, todos: todos, alerts: alerts)
+    self.local = local
     let conversation = Conversation(
       client: brain, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
       alerts: alerts.text, whereabouts: { [weather] in weather.followsLocation ? location.locality?.full : nil },
-      messages: messages)
+      local: local, messages: messages)
     self.conversation = conversation
     let ear = Ear(sound)
     self.ear = ear
@@ -99,10 +103,20 @@ final class AppModel {
       cue: { [speaker, session, home, settings, library] in
         speaker.cue()
         // While the words are still being said.
-        let isClaude = ModelRole.fast.model(chosen: settings.model(for: .fast), in: library.models)?.provider == .claude
-        Task {
-          if let url = URL(string: isClaude ? "https://api.anthropic.com/" : OAuth.resource) { await session.warm(url) }
+        let isClaude = Set(
+          ModelRole.allCases.compactMap { $0.model(chosen: settings.model(for: $0), in: library.models)?.provider }
+            .map { $0 == .claude })
+        Task { await local.prepare() }
+
+        for address in isClaude.isEmpty
+          ? [OAuth.resource]
+          : isClaude.map({
+            $0 ? "https://api.anthropic.com/" : OAuth.resource
+          })
+        {
+          Task { if let url = URL(string: address) { await session.warm(url) } }
         }
+
         Task { await home.warm() }
       }, onQuiet: tools.forget,
       bell: Talk.Bell(
@@ -165,6 +179,7 @@ final class AppModel {
       runLog.start(talk)
       location.refresh()
       Task { await speaker.prepare() }
+      Task { await local.prepare() }
       Task {
         await writer.prepare()
         runLog.note(writer.isReady ? "writer" : "no writer", talk)

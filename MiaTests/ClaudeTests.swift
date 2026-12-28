@@ -228,7 +228,8 @@ struct ClaudeConversationTests {
     store.save(Data("key".utf8), as: "claudeKey")
     let model = AppModel(
       store: store, defaults: emptyDefaults(), session: StubProtocol.session(for: server),
-      persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(), container: Database.open(isStored: false))
+      persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(), container: Database.open(isStored: false),
+      sorter: StubSorter())
     model.settings.speaksTypedAnswers = false
     model.settings.setModel(haiku.slug, for: .fast)
 

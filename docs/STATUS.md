@@ -27,6 +27,10 @@ Last update: 28.12.2026.
 | Requests without the part that matters | "Create a task for today" with a pause was cut off, and the model made up a task. Since 28.12.2026 (`OpenRequest`): Mia waits 2.5 s instead of 1.1 s for the rest, asks for what is missing at once and without a model, refuses made-up texts, says the task that was written down, and changes it when it is corrected. Checked with typed questions on the phone, not yet by voice |
 | Recognition of commands | Apple's recognition on the phone writes «удали все» as «удалили все» (2 of 10 phrases of the app's own voice), and tasks were ticked off instead of deleted. Such starts are put right now (`Misheard`). Tasks are deleted and ticked off several at once or by day, and the answer names them. GigaAM v4 (Russian and English, MIT, 253 MB as int8 ONNX) is in use for everything said after the trigger, see below |
 | Home commands without a model | Since 28.12.2026 "turn the fan off" and the like go straight from the phone to Home Assistant (`HomeCommand`): on, off, open and close, when the words name exactly one device. Everything else goes to the model, and so does what needs a "yes" |
+| Requests sorted on the phone | Since 28.12.2026 Apple's model on the phone reads every request that is not a plain home command (`AppleSorter`), and `LocalRequest` checks it against the words that were said: a word left over, a time with two meanings or a device that is not known, and nothing is done. Home, tasks, timers and simple reminders are done without the network. A lookup goes to the fast model, everything else straight to the expert |
+| While a model thinks | A spoken request that goes to the network is answered at once with one of 20 short phrases per language (`Fillers`), none of the last five again |
+| "Okay", "yes", "well done" | Without a question before they ask for nothing: she says and does nothing and goes on listening (`Goodbye.isReceipt`) |
+| Language | The models are told to think in English and to answer in the language most words of the request are in (`ConversationLanguage.of`) |
 | OpenAI says nothing | On 28.12.2026 a command failed after 25 s: two requests in a row got no answer and no error. Now a second and a third request go out after 4 s each while the earlier ones may still answer, it ends after 16 s, and the connections are opened as soon as the trigger is heard |
 | Words from before the call | On 28.12.2026 a text dictated minutes before was sent as a question: each listening began to read before the old sound was thrown away. Now the sound is forgotten when a listening begins, and a late piece of the old one is refused (`RecentSound.begin`) |
 | "Okay." that nobody said | GigaAM writes "Okay." or "Oh." for plain noise (93 of 168 samples of made-up noise). One word or a murmur counts only when the recognition of the phone heard something as well. A real "okay" after an answer ends the conversation without a word, unless Mia has asked something. `-lab talk -list room` checks both |
@@ -49,7 +53,7 @@ Last update: 28.12.2026.
 - Apple Home: the question of the system, a lamp, a room, a scene, a lock with its "yes", a reading; the answer while another app is open.
 1. English: recognition, "Hey Mia", answers, one-word confirmations.
 2. «Эй, Мия» from across the room (5 m, normal voice), then with the TV on. Count false triggers.
-3. Opening and closing the garage by voice.
+3. Opening and closing the garage by voice. The phrases said while a model thinks, by ear. "Okay" and "well done" after an answer.
 4. Full and Mini by ear. The character of the answers.
 5. Web search, which is off by default.
 6. 24 hours on the charger, then read `Documents/run-log.csv`: time, event, battery, charging, heat, memory, failures, renewals, calls (how often the trigger was heard). A "start" without a "stop" before it means that the app was closed by force or crashed.
@@ -91,6 +95,20 @@ Real calls of the owner from a few metres away (28.12.2026, `-lab wake` records,
 The recognition writes these calls as «Эми», «Эне», «Эй не». Such readings count now at the start of a phrase, and the training has «Эмия» as one word. The stop words in the training made no difference. The readings were chosen from the same recordings, so other rooms may give less. None of 16 other phrases at two levels was taken for a call. The recordings are private and stay on the phone in `Documents/wake`.
 
 Trigger: «Эй, Мия» was often heard as «Эмия», which is accepted now. «И мия» stays a miss on purpose.
+
+### The model of the phone as a sorter, 28.12.2026
+
+136 phrases, two thirds Russian, through the shipped code with nothing carried out (`-lab local`). No wrong command came out. What the phone does not take goes to a model of the network.
+
+| What | Seconds |
+|---|---|
+| Plain home command, by words, no model | 0.00 |
+| Command, task, timer, reminder | 1.4-2.7, two at once up to 3.5 |
+| Question, only its kind | 0.9-1.5 |
+
+By itself the model is not to be trusted: it took "do not switch off the light" for "off", mixed up on and off with two devices, and translated "Friday" into «воскресенье». That is why every word is checked. The first request after a start needs over 4 s, so the model is loaded when the app starts and again when the trigger is heard. Apple does not list Russian as supported.
+
+Fast model against the expert, first words: lookups 4.1-7.0 s against 5.8-12.1 s, general questions 4.2-5.7 s (it hands them over) against 2.5-3.1 s.
 
 ## Facts worth knowing
 

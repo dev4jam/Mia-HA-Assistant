@@ -271,7 +271,7 @@ struct ConversationTests {
     let model = AppModel(
       store: try MemoryStore(registration: .test()), defaults: emptyDefaults(),
       session: StubProtocol.session(for: server), persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(),
-      container: Database.open(isStored: false))
+      container: Database.open(isStored: false), sorter: StubSorter())
     model.settings.speaksTypedAnswers = false
 
     return model
@@ -464,7 +464,8 @@ struct ConversationTests {
     store.save(Data("good".utf8), as: "homeToken")
     let app = AppModel(
       store: store, defaults: defaults, session: StubProtocol.session(for: server),
-      persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(), container: Database.open(isStored: false))
+      persona: Persona(folder: emptyFolder()), voiceFolder: emptyFolder(), container: Database.open(isStored: false),
+      sorter: StubSorter())
     app.settings.speaksTypedAnswers = false
     let start = ContinuousClock.now
     app.conversation.send("a", to: .fast, models: Self.models)
@@ -472,7 +473,8 @@ struct ConversationTests {
 
     #expect(app.conversation.messages.last?.text == "ok")
     #expect(start.duration(to: .now) < .seconds(8))
-    #expect(app.log.entries.first?.steps?.map { $0.prefix { $0 != " " } } == ["home", "token", "connect", "answer"])
+    #expect(
+      app.log.entries.first?.steps?.map { $0.prefix { $0 != " " } } == ["home", "local", "token", "connect", "answer"])
   }
 
   @Test func asksAgainOnANewConnectionWhenTheServerSaysNothing() async throws {

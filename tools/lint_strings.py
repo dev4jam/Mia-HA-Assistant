@@ -17,8 +17,8 @@ DEBUG = {"Mia/App/DialogJournal.swift", "Mia/App/Lab.swift", "Mia/App/Sample.swi
 # Words to recognize in speech or in files, and instructions for the models. They are not shown and not translated.
 VOCABULARY = {
   "Mia/Alerts/AlertTools.swift", "Mia/Home/AppleDevice.swift", "Mia/Home/AppleHome.swift", "Mia/Home/AppleHomeTool.swift",
-  "Mia/Home/HomeAssistant.swift", "Mia/Home/HomeCommand.swift", "Mia/Home/LocalChooser.swift", "Mia/Brain/ClaudeClient.swift", "Mia/Brain/Instructions.swift", "Mia/Brain/Manner.swift", "Mia/Ear/Trigger.swift",
-  "Mia/Ear/TriggerTraining.swift", "Mia/Lists/TodoList.swift", "Mia/Lists/TodoTools.swift", "Mia/Talk/OpenRequest.swift", "Mia/Talk/Said.swift", "Mia/Talk/Talk.swift",
+  "Mia/Home/HomeAssistant.swift", "Mia/Home/HomeCommand.swift", "Mia/Home/LocalChooser.swift", "Mia/Brain/ClaudeClient.swift", "Mia/Brain/Instructions.swift", "Mia/Brain/LocalRequest.swift", "Mia/Brain/LocalSorter.swift", "Mia/Brain/Manner.swift", "Mia/Ear/Trigger.swift",
+  "Mia/Ear/TriggerTraining.swift", "Mia/Lists/TodoList.swift", "Mia/Lists/TodoTools.swift", "Mia/Talk/OpenRequest.swift", "Mia/Talk/Said.swift", "Mia/Talk/SpokenTime.swift", "Mia/Talk/Talk.swift",
   "Mia/Tools/Tool.swift",
 }
 VIEWS = (

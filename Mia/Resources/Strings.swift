@@ -1103,7 +1103,6 @@ nonisolated enum Strings {
 
     var failed: String { text("speech.failed", defaultValue: "I stopped hearing you. Trying again.") }
 
-    /// Said while the expert model is thinking.
     /// For a request without the part that matters.
     func question(_ kind: OpenRequest.Kind) -> String {
       switch kind {
@@ -1113,7 +1112,114 @@ nonisolated enum Strings {
       }
     }
 
-    var filler: String { text("speech.filler", defaultValue: "One second, let me think.") }
+    /// Said while a big model thinks. Some are like an assistant, some are for a smile.
+    var thinkingFillers: [String] {
+      [
+        text("speech.thinking1", defaultValue: "Ooh, my brain is boiling, let me think this over."),
+        text("speech.thinking2", defaultValue: "Let me rummage around a bit, then I will tell you."),
+        text("speech.thinking3", defaultValue: "Let me think."),
+        text("speech.thinking4", defaultValue: "Hang on, it is coming."),
+        text("speech.thinking5", defaultValue: "Wait, the gears are already turning."),
+        text("speech.thinking6", defaultValue: "One second, I am herding my thoughts."),
+        text("speech.thinking7", defaultValue: "One moment, I am asking the smart part of me."),
+        text("speech.thinking8", defaultValue: "Right, let me work this out."),
+        text("speech.thinking9", defaultValue: "Stay right there, I am working on it."),
+        text("speech.thinking10", defaultValue: "Thinking already. Can you hear it creak?"),
+        text("speech.thinking11", defaultValue: "Give me a moment to come up with something clever."),
+        text("speech.thinking12", defaultValue: "Right, switching on both brain cells."),
+      ]
+    }
+
+    /// Said while a model looks something up.
+    var lookupFillers: [String] {
+      [
+        text("speech.lookup1", defaultValue: "Wait, let me check."),
+        text("speech.lookup2", defaultValue: "Let me get this exactly right."),
+        text("speech.lookup3", defaultValue: "Oh, let me look in my notes."),
+        text("speech.lookup4", defaultValue: "One second, looking."),
+        text("speech.lookup5", defaultValue: "I will take a look and tell you."),
+        text("speech.lookup6", defaultValue: "One moment, checking."),
+        text("speech.lookup7", defaultValue: "Let me find out."),
+        text("speech.lookup8", defaultValue: "Running to have a look."),
+      ]
+    }
+
+    // MARK: - Done on the phone
+
+    var tomorrow: String { text("speech.tomorrow", defaultValue: "tomorrow") }
+
+    var taskDone: String { text("speech.taskDone", defaultValue: "Ticked off.") }
+
+    var taskDeleted: String { text("speech.taskDeleted", defaultValue: "Deleted.") }
+
+    var cancelled: String { text("speech.cancelled", defaultValue: "Cancelled.") }
+
+    var noTimers: String { text("speech.noTimers", defaultValue: "No timer is running.") }
+
+    /// `day` goes after «на»: «завтра», «пятницу».
+    func taskAdded(_ day: String?) -> String {
+      guard let day else { return text("speech.taskAdded", defaultValue: "Added.") }
+
+      return text("speech.taskAddedFor", defaultValue: "Added for \(day).")
+    }
+
+    func taskMoved(_ day: String?) -> String {
+      guard let day else { return text("speech.taskMoved", defaultValue: "Moved.") }
+
+      return text("speech.taskMovedTo", defaultValue: "Moved to \(day).")
+    }
+
+    func timerSet(_ length: String) -> String {
+      text("speech.timerSet", defaultValue: "The timer is set for \(length).")
+    }
+
+    func reminderSet(_ time: String) -> String {
+      text("speech.reminderSet", defaultValue: "I will remind you \(time).")
+    }
+
+    /// «В девять часов», "at three PM".
+    func atHour(_ hour: Int) -> String {
+      let time =
+        language == .russian
+        ? spelled(.seconds(hour * 3_600), [.hours])
+        : SpokenWords.spelled((hour + 11) % 12 + 1, isRussian: false, isFeminine: false) + (hour < 12 ? " AM" : " PM")
+
+      return text("speech.atTime", defaultValue: "at \(time)")
+    }
+
+    func timeLeft(_ seconds: Double) -> String {
+      let minutes = (seconds / 60).rounded()
+      let time =
+        minutes < 1 ? spelled(.seconds(seconds), [.seconds]) : spelled(.seconds(minutes * 60), [.hours, .minutes])
+
+      return text("speech.timeLeft", defaultValue: "\(time) left.")
+    }
+
+    /// Tasks by day, as sentences.
+    func tasks(_ sections: [(TodoSection, [String])]) -> String {
+      let filled = sections.filter { !$0.1.isEmpty }
+
+      guard !filled.isEmpty else { return text("speech.noTasks", defaultValue: "Nothing is planned.") }
+
+      return filled.map { section, tasks in
+        let list = tasks.formatted(.list(type: .and).locale(language.locale))
+
+        return switch section {
+        case .today: text("speech.tasksToday", defaultValue: "Today: \(list).")
+        case .tomorrow: text("speech.tasksTomorrow", defaultValue: "Tomorrow: \(list).")
+        case .later, .done: text("speech.tasksLater", defaultValue: "Later: \(list).")
+        }
+      }
+      .joined(separator: " ")
+    }
+
+    /// With numbers as words.
+    private func spelled(_ length: Duration, _ units: Set<Duration.UnitsFormatStyle.Unit>) -> String {
+      let text = length.formatted(
+        .units(allowed: units, width: .wide, fractionalPart: .hide).locale(language.locale))
+
+      return SpokenWords.spelled(text.split { !$0.isLetter && !$0.isNumber }.map(String.init)).joined(separator: " ")
+    }
 
     /// Said when there is no answer.
     var failure: String { text("speech.failure", defaultValue: "That did not work. The details are on the screen.") }

@@ -5,7 +5,7 @@
   import UIKit
   import UserNotifications
 
-  /// Measurements on a real phone, started with `-lab voice|ear|weather|home|brain`. Results go to `Documents/lab-*.json`.
+  /// Measurements on a real phone, started with `-lab voice|ear|weather|home|brain|local`. Results go to `Documents/lab-*.json`.
   enum Lab {
     static func runIfAsked(_ model: AppModel) async {
       switch UserDefaults.standard.string(forKey: "lab") {
@@ -31,6 +31,7 @@
       case "abilities": await abilities(model)
       case "commands": await commands(model)
       case "apple": await apple(model)
+      case "local": await local(model)
       case "brain": await brain(model)
       default: return
       }
@@ -1122,14 +1123,69 @@
     }
 
     /// Asks the models real questions from `Documents/questions.txt`, silently.
+    /// The phrases of `Documents/local-cases.txt` through the model of the phone and the checks after it. Nothing is done:
+    /// only what would be done is written down. The lists are made up, the names of the devices are the real ones.
+    private static func local(_ model: AppModel) async {
+      await model.home.refresh()
+      let container = Database.open(isStored: false)
+      let todos = TodoList(container)
+      let alerts = AlertStore(container, phone: NoAlerts())
+      for text in ["Купить молоко", "Полить цветы", "Buy bread"] { todos.add(text, on: .now) }
+      await alerts.addTimer(420, text: "чай")
+      await alerts.addReminder("Позвонить в банк", at: .now.addingTimeInterval(86_400))
+      let brain = LocalBrain(sorter: AppleSorter(), home: model.home, todos: todos, alerts: alerts)
+      let clock = ContinuousClock()
+      let text =
+        (try? String(contentsOf: .documentsDirectory.appending(path: "local-cases.txt"), encoding: .utf8)) ?? ""
+      var rows: [String] = []
+
+      for phrase in text.split(separator: "\n").map(String.init) {
+        // "~90" waits so many seconds, as between two calls at home. Then the trigger and the time it takes to speak.
+        if phrase.hasPrefix("~") {
+          try? await Task.sleep(for: .seconds(Int(phrase.dropFirst()) ?? 0))
+          await brain.prepare()
+          try? await Task.sleep(for: .seconds(2))
+
+          continue
+        }
+
+        await brain.prepare()
+        try? await Task.sleep(for: .milliseconds(300))
+        let start = clock.now
+        let language = ConversationLanguage.of(phrase) ?? .russian
+        let outcome: String
+        if let call = model.home.command(in: phrase, language) {
+          outcome = "words \(call.name) \(call.arguments)"
+        } else {
+          outcome =
+            switch await brain.understand(phrase, language) {
+            case .calls(let calls): "phone " + calls.map { "\($0.name) \($0.arguments)" }.joined(separator: "; ")
+            case .say(let text): "phone says \(text)"
+            case .lookup: "fast"
+            case .hard: "expert"
+            case .unknown: "no model"
+            }
+        }
+
+        rows.append("\(String(format: "%.2f", seconds(start.duration(to: clock.now))))|\(phrase)|\(outcome)")
+
+        if rows.count.isMultiple(of: 10) { write(["rows": rows], to: "local") }
+      }
+
+      write(["rows": rows, "finished": true, "home": "\(model.home.homeAssistant.state)"], to: "local")
+    }
+
     private static func brain(_ model: AppModel) async {
       if model.library.models.isEmpty { await model.library.load() }
 
+      let role: ModelRole = UserDefaults.standard.string(forKey: "role") == "expert" ? .expert : .fast
       let text = (try? String(contentsOf: .documentsDirectory.appending(path: "questions.txt"), encoding: .utf8)) ?? ""
       var rows: [[String: Any]] = []
 
       for question in text.split(separator: "\n").map(String.init) {
-        model.conversation.send(question, to: .fast, models: model.library.models, isSpoken: false)
+        // Every question by itself: the ones before would make the later ones slower.
+        model.conversation.clear()
+        model.conversation.send(question, to: role, models: model.library.models, isSpoken: false)
         await model.conversation.finish()
         let entry = model.log.entries.first
         let answer = model.conversation.messages.last

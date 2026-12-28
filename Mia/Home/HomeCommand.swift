@@ -17,7 +17,16 @@ nonisolated struct HomeCommand: Equatable, Sendable {
 
   /// `devices` is the list for the model: "Names, separated by commas | kind | room".
   init?(_ text: String, devices: String) {
-    guard !text.hasSuffix("?"), let (action, target) = Self.wish(in: text), !target.isEmpty else { return nil }
+    guard !text.hasSuffix("?"), let (action, target) = Self.wish(in: text) else { return nil }
+
+    self.init(action, target, devices: devices)
+  }
+
+  /// `target` is the name of the device, word by word.
+  init?(_ action: Action, _ target: [String], devices: String) {
+    let target = target.filter { !Self.fillers.contains($0) }
+
+    guard !target.isEmpty else { return nil }
 
     let able = devices.split(separator: "\n").compactMap(Device.init).filter { Self.isAble($0, action) }
     let exact = able.filter { $0.names.contains(target) }
@@ -31,7 +40,14 @@ nonisolated struct HomeCommand: Equatable, Sendable {
     domain = device.domain
   }
 
+  /// What a single word of a request asks for.
+  static func action(_ word: String) -> Action? { verbs[word] ?? switches[word] }
+
+  static let commandWords = Set(verbs.keys).union(switches.keys).union(["turn", "switch"])
+
   // MARK: - Private
+
+  private static let switches: [String: Action] = ["on": .on, "off": .off]
 
   private struct Device {
     let name: String
@@ -58,10 +74,10 @@ nonisolated struct HomeCommand: Equatable, Sendable {
     "the", "my", "now", "again", "back",
   ]
   /// What a device is called when there is only one of its kind.
-  private static let kinds = [
-    "fan": ["вентилятор", "fan"], "light": ["свет", "лампа", "light", "lamp"],
-    "humidifier": ["увлажнитель", "humidifier"],
-    "cover": ["шторы", "жалюзи", "blinds", "curtains"],
+  private static let kinds: [(domain: String, words: [String])] = [
+    ("fan", ["вентилятор", "fan"]), ("light", ["свет", "лампа", "light", "lamp"]),
+    ("humidifier", ["увлажнитель", "humidifier"]), ("cover", ["шторы", "жалюзи", "blinds", "curtains"]),
+    ("cover", ["гараж", "garage"]),
   ]
 
   private static func wish(in text: String) -> (Action, [String])? {
@@ -103,9 +119,14 @@ nonisolated struct HomeCommand: Equatable, Sendable {
 
   private static func only(_ target: [String], _ devices: [Device]) -> [Device] {
     guard target.count == 1, let word = target.first,
-      let kind = kinds.first(where: { $0.value.contains { isSame($0, word) } })?.key
+      let kind = kinds.first(where: { $0.words.contains { isSame($0, word) } })
     else { return [] }
 
-    return devices.filter { $0.domain == kind }
+    let found = devices.filter { $0.domain == kind.domain }
+
+    // A garage door opens and closes like blinds, so here the name has to tell.
+    return kind.domain == "cover"
+      ? found.filter { device in device.names.joined().contains { own in kind.words.contains { isSame($0, own) } } }
+      : found
   }
 }

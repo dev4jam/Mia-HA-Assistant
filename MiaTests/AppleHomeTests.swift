@@ -280,7 +280,7 @@ struct HomeServiceTests {
 
   private func service(_ defaults: UserDefaults, _ apple: StubProvider) -> HomeService {
     HomeService(
-      homeAssistant: HomeAssistant(store: MemoryStore(), defaults: defaults, session: .shared), others: [apple],
+      homeAssistant: HomeAssistant(store: MemoryStore(), defaults: defaults, session: WebSession { .shared }), others: [apple],
       defaults: defaults)
   }
 

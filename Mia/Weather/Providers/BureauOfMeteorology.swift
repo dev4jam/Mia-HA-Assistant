@@ -26,7 +26,7 @@ nonisolated struct BureauOfMeteorology: WeatherProvider, WeatherPlaces {
     State(name: "Northern Territory", forecast: "IDD10207", observations: "IDD60920"),
   ]
 
-  let session: URLSession
+  let session: WebSession
   let place: WeatherPlace?
 
   // MARK: - Interface

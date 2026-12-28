@@ -17,7 +17,7 @@ final class ClaudeAccount {
   private static let keyName = "claudeKey"
   private static let modelsName = "claudeModels"
 
-  init(store: SecretStore, defaults: UserDefaults, session: URLSession) {
+  init(store: SecretStore, defaults: UserDefaults, session: WebSession) {
     self.store = store
     self.defaults = defaults
     client = ClaudeClient(session: session) { nil }

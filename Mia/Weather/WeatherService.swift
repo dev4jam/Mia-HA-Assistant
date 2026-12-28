@@ -18,7 +18,7 @@ final class WeatherService {
 
   let sources: [WeatherSource]
   @ObservationIgnored private let defaults: UserDefaults
-  @ObservationIgnored private let session: URLSession
+  @ObservationIgnored private let session: WebSession
   @ObservationIgnored private let home: @MainActor () -> HomeConnection?
   @ObservationIgnored private let location: @MainActor () async -> Coordinate?
   @ObservationIgnored private let locality: @MainActor () -> Locality?
@@ -44,7 +44,7 @@ final class WeatherService {
   // MARK: - Initialization
 
   init(
-    defaults: UserDefaults, session: URLSession, sources: [WeatherSource] = WeatherSource.all,
+    defaults: UserDefaults, session: WebSession, sources: [WeatherSource] = WeatherSource.all,
     now: @escaping () -> Date = { .now }, location: @escaping @MainActor () async -> Coordinate? = { nil },
     locality: @escaping @MainActor () -> Locality? = { nil },
     home: @escaping @MainActor () -> HomeConnection?

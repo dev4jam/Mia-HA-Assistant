@@ -2,7 +2,7 @@ import Foundation
 
 /// What a provider may need to do its work. A provider takes only what it uses.
 nonisolated struct WeatherContext: Sendable {
-  let session: URLSession
+  let session: WebSession
   let place: WeatherPlace?
   /// The connection to Home Assistant, when there is one.
   let home: HomeConnection?

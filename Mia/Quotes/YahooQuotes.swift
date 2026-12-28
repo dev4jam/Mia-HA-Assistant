@@ -3,7 +3,7 @@ import Foundation
 /// Shares, funds, indexes, currencies, raw materials and coins from Yahoo Finance. Needs no key, but it is not an official
 /// interface and may change without notice.
 nonisolated struct YahooQuotes: QuoteSource {
-  let session: URLSession
+  let session: WebSession
   /// Added to every symbol: coins are "ETH-USD" there.
   var suffix = ""
 

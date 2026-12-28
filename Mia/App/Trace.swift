@@ -9,6 +9,24 @@ nonisolated enum Trace {
     #endif
   }
 
+  /// Opens a connection without `URLSession` and notes whether it works.
+  static func tryPlainConnection(_ host: String) {
+    #if DEBUG
+      let start = ContinuousClock.now
+      let connection = NWConnection(host: NWEndpoint.Host(host), port: .https, using: .tls)
+      connection.stateUpdateHandler = { state in
+        note("web", "plain connection to \(host): \(state), \(Int(start.duration(to: .now) / .milliseconds(1))) ms")
+
+        if case .ready = state { connection.cancel() }
+      }
+      connection.start(queue: .global(qos: .utility))
+      Task.detached {
+        try? await Task.sleep(for: .seconds(10))
+        connection.cancel()
+      }
+    #endif
+  }
+
   /// One line of an answer of OpenAI. The words come later in one piece, so only what tells about the request is noted.
   static func event(_ line: String) {
     #if DEBUG

@@ -193,7 +193,7 @@ struct WeatherServiceTests {
     -> WeatherService
   {
     WeatherService(
-      defaults: defaults, session: .shared, sources: sources, now: now, home: { nil })
+      defaults: defaults, session: WebSession { .shared }, sources: sources, now: now, home: { nil })
   }
 
   @Test func asksForAPlaceFirst() async throws {
@@ -288,7 +288,7 @@ struct WeatherLocationTests {
     let bureau = bureau
 
     return WeatherService(
-      defaults: defaults, session: .shared,
+      defaults: defaults, session: WebSession { .shared },
       sources: [
         WeatherSource(id: "a", title: "A", credit: "", makePlaces: { _ in bureau }, makeProvider: { _ in bureau })
       ], location: { location() }, locality: { locality }, home: { nil })

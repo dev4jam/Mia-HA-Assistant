@@ -28,7 +28,7 @@ nonisolated struct QuoteService: Sendable {
   let coins: [any QuoteSource]
   let others: [any QuoteSource]
 
-  init(session: URLSession) {
+  init(session: WebSession) {
     coins = [BinanceQuotes(session: session), YahooQuotes(session: session, suffix: "-USD")]
     others = [YahooQuotes(session: session)]
   }
@@ -55,7 +55,7 @@ nonisolated struct QuoteService: Sendable {
 
 nonisolated enum QuoteRequest {
   /// The answer with its status. Every failure on the way counts as unreachable.
-  static func get(_ base: String, _ query: [String: String], _ session: URLSession) async throws(QuoteError)
+  static func get(_ base: String, _ query: [String: String], _ session: WebSession) async throws(QuoteError)
     -> (JSONValue, Int)
   {
     guard var parts = URLComponents(string: base) else { throw .unknown }

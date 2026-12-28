@@ -119,7 +119,7 @@ nonisolated struct ModelRequest: Encodable, Equatable, Sendable {
 
 /// Talks to `api.openai.com` with the token of the signed-in ChatGPT account.
 struct ResponsesClient: ModelClient {
-  let session: URLSession
+  let session: WebSession
   let account: Account
   /// How long the server may take to begin its answer, for every try.
   var patience: [Duration] = [.seconds(4), .seconds(4), .seconds(8)]

@@ -42,7 +42,7 @@ final class AppModel {
   init(
     store: SecretStore = KeychainStore(service: Bundle.main.bundleIdentifier ?? "Mia"),
     defaults: UserDefaults = .standard,
-    session: URLSession = AppModel.makeSession(),
+    session: WebSession = WebSession(AppModel.makeSession),
     persona: Persona = Persona(),
     voiceFolder: URL = VoiceStore.defaultFolder,
     models: [Model] = [],
@@ -200,6 +200,7 @@ final class AppModel {
     while !Task.isCancelled {
       await account.keepFresh()
       await home.refresh()
+      Trace.note("app", "\(RunLog.openFiles()) files open, \(RunLog.memory()) MB")
       try? await Task.sleep(for: .seconds(600))
     }
   }
@@ -292,7 +293,7 @@ final class AppModel {
   }
 
   /// Nothing about the account or the answers is written to disk by the network layer.
-  static func makeSession() -> URLSession {
+  nonisolated static func makeSession() -> URLSession {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.waitsForConnectivity = false
 

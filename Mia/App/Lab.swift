@@ -48,7 +48,7 @@
     private static func weather(_ model: AppModel) async {
       let wanted = UserDefaults.standard.string(forKey: "place")
       let service = WeatherService(
-        defaults: UserDefaults(suiteName: "lab") ?? .standard, session: AppModel.makeSession()
+        defaults: UserDefaults(suiteName: "lab") ?? .standard, session: WebSession(AppModel.makeSession)
       ) { nil }
 
       do {
@@ -1109,7 +1109,7 @@
     private static func home() async {
       let values = ProcessInfo.processInfo.environment
       let defaults = UserDefaults(suiteName: "lab-home") ?? .standard
-      let home = HomeAssistant(store: MemoryStore(), defaults: defaults, session: AppModel.makeSession())
+      let home = HomeAssistant(store: MemoryStore(), defaults: defaults, session: WebSession(AppModel.makeSession))
       await home.connect(address: values["LAB_HOME"] ?? "", token: values["LAB_TOKEN"] ?? "")
       let provider = home.connection.map(HomeAssistantWeather.init)
       let report = try? await provider?.report()

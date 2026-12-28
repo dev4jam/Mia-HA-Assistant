@@ -25,7 +25,7 @@ final class HomeAssistant: HomeProvider {
 
   @ObservationIgnored private let store: SecretStore
   @ObservationIgnored private let defaults: UserDefaults
-  @ObservationIgnored private let session: URLSession
+  @ObservationIgnored private let session: WebSession
   @ObservationIgnored private var lastLoad = Date.distantPast
 
   private static let tokenName = "homeToken"
@@ -34,7 +34,7 @@ final class HomeAssistant: HomeProvider {
 
   // MARK: - Initialization
 
-  init(store: SecretStore, defaults: UserDefaults, session: URLSession) {
+  init(store: SecretStore, defaults: UserDefaults, session: WebSession) {
     self.store = store
     self.defaults = defaults
     self.session = session

@@ -13,7 +13,7 @@ nonisolated enum VoiceError: Error, Equatable {
 
 /// Downloads a voice in pieces. Finished pieces stay on disk, so a break or a restart costs one piece at most.
 nonisolated struct VoiceDownloader: Sendable {
-  let session: URLSession
+  let session: WebSession
   var pieceSize = 16 * 1_024 * 1_024
 
   /// Fills `folder` with checked files. `onBytes` gets the total number of bytes that are on disk.

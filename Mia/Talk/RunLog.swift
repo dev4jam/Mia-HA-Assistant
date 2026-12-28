@@ -73,4 +73,7 @@ final class RunLog {
 
     return result == KERN_SUCCESS ? Int(info.phys_footprint) / 1_048_576 : -1
   }
+
+  /// Files and connections. The system allows an app only so many.
+  nonisolated static func openFiles() -> Int { (0..<min(getdtablesize(), 10_000)).count { fcntl($0, F_GETFD) != -1 } }
 }

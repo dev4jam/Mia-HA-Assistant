@@ -7,7 +7,7 @@ struct ClaudeClient: ModelClient {
   /// Longer waits are not worth it in a conversation.
   private static let longestWait = 5.0
 
-  let session: URLSession
+  let session: WebSession
   let key: () -> String?
   /// How long the server may take to begin its answer, for every try.
   var patience: [Duration] = [.seconds(4), .seconds(4), .seconds(8)]

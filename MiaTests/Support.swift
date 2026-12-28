@@ -47,7 +47,9 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
   private static let lock = NSLock()
   nonisolated(unsafe) private static var servers: [String: Server] = [:]
 
-  static func session(for server: Server) -> URLSession {
+  static func session(for server: Server) -> WebSession { WebSession { urlSession(for: server) } }
+
+  static func urlSession(for server: Server) -> URLSession {
     let id = UUID().uuidString
     lock.withLock { servers[id] = server }
     let configuration = URLSessionConfiguration.ephemeral

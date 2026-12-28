@@ -3,7 +3,7 @@ import Foundation
 /// Coins against the dollar from the public market data of Binance. Needs no key.
 /// Source: developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints
 nonisolated struct BinanceQuotes: QuoteSource {
-  let session: URLSession
+  let session: WebSession
 
   func quote(_ symbol: String) async throws(QuoteError) -> Quote {
     let coin = symbol.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }

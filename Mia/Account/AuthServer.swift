@@ -2,7 +2,7 @@ import Foundation
 
 /// Calls to OpenAI's sign-in server.
 nonisolated struct AuthServer: Sendable {
-  let session: URLSession
+  let session: WebSession
 
   func exchange(_ grant: AuthorizationGrant, attempt: AuthorizationAttempt) async throws(SignInError) -> TokenResponse {
     try await token([
@@ -55,10 +55,7 @@ nonisolated struct AuthServer: Sendable {
     let response: URLResponse
 
     do {
-      guard let answer = try await Deadline.run(Self.patience, { [session] in try await session.data(for: request) })
-      else {
-        await session.startAfresh()
-
+      guard let answer = try await session.data(for: request, within: Self.patience) else {
         throw SignInError.network
       }
 

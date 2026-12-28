@@ -23,7 +23,7 @@ nonisolated struct MCPClient: Sendable {
 
   let endpoint: URL
   let token: String
-  let session: URLSession
+  let session: WebSession
 
   func tools() async throws(HomeError) -> [Tool] {
     let start: JSONValue = [
@@ -99,7 +99,7 @@ nonisolated struct HomeConnection: Sendable {
 
 /// Sends a request with the token and turns failures into `HomeError`.
 nonisolated struct HomeRequest: Sendable {
-  let session: URLSession
+  let session: WebSession
   let token: String
 
   private static let patience = Duration.seconds(12)
@@ -111,12 +111,7 @@ nonisolated struct HomeRequest: Sendable {
     let response: URLResponse
 
     do {
-      let ready = request
-
-      guard let answer = try await Deadline.run(Self.patience, { [session] in try await session.data(for: ready) })
-      else {
-        await session.startAfresh()
-
+      guard let answer = try await session.data(for: request, within: Self.patience) else {
         throw HomeError.unreachable
       }
 

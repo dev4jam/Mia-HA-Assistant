@@ -1,6 +1,18 @@
 # Mia
 
-A personal voice assistant for iPhone: it listens for a phrase, answers aloud in Russian or English and controls the home through Home Assistant or Apple Home. It uses the models of your own ChatGPT plan, and Claude if you add an API key.
+![Mia answers in Russian and in English, and her words appear on the screen as she says them](docs/images/mia.gif)
+
+Mia is a personal voice assistant for iPhone. Give a spare phone a place on a shelf or a charger, say "Hey Mia" or «Эй, Мия», and talk to it in Russian or English. She answers aloud, and the words appear on the screen as they are said.
+
+She can:
+
+- control the home through Home Assistant or Apple Home
+- run several timers, remind you once or again and again, and keep a to-do list
+- tell the weather and the prices of coins, shares and currencies
+- answer other questions with the models of your own ChatGPT plan, or with Claude if you add an API key
+- go on listening in the background and with the screen locked
+
+The voice and the recognition of speech run on the phone, and with Apple Intelligence so do simple requests about the home, tasks and timers. How she behaves is written in three text files that you can change.
 
 Work in progress: everything is built, but long and noisy real use is not tested yet. See `docs/PLAN.md` and `docs/STATUS.md`.
 

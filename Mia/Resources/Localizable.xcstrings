@@ -3435,6 +3435,23 @@
         }
       }
     },
+    "speech.deleteAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks on the list: %@. Delete them all?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задач в списке: %@. Удалить все?"
+          }
+        }
+      }
+    },
     "speech.failed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3482,6 +3499,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скажи «Эй, Мия»"
+          }
+        }
+      }
+    },
+    "speech.leftAlone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All right, I will leave it."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хорошо, не трогаю."
           }
         }
       }

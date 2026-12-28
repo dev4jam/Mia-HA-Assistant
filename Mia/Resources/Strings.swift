@@ -1152,6 +1152,16 @@ nonisolated enum Strings {
 
     var taskDeleted: String { text("speech.taskDeleted", defaultValue: "Deleted.") }
 
+    /// Asked before the whole list goes.
+    func deleteAll(_ count: Int) -> String {
+      let number = SpokenWords.spelled(count, isRussian: language == .russian, isFeminine: true, isSubject: true)
+
+      return text("speech.deleteAll", defaultValue: "Tasks on the list: \(number). Delete them all?")
+    }
+
+    /// After a no.
+    var leftAlone: String { text("speech.leftAlone", defaultValue: "All right, I will leave it.") }
+
     var cancelled: String { text("speech.cancelled", defaultValue: "Cancelled.") }
 
     var noTimers: String { text("speech.noTimers", defaultValue: "No timer is running.") }
@@ -1195,11 +1205,13 @@ nonisolated enum Strings {
       return text("speech.timeLeft", defaultValue: "\(time) left.")
     }
 
+    var noTasks: String { text("speech.noTasks", defaultValue: "Nothing is planned.") }
+
     /// Tasks by day, as sentences.
     func tasks(_ sections: [(TodoSection, [String])]) -> String {
       let filled = sections.filter { !$0.1.isEmpty }
 
-      guard !filled.isEmpty else { return text("speech.noTasks", defaultValue: "Nothing is planned.") }
+      guard !filled.isEmpty else { return noTasks }
 
       return filled.map { section, tasks in
         let list = tasks.formatted(.list(type: .and).locale(language.locale))

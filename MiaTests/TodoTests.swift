@@ -226,6 +226,25 @@ struct TodoTests {
     #expect(try await DeleteTodoTool(list: list).run(["all_of": "done"]).hasPrefix("Error") && list.todos.count == 1)
   }
 
+  @Test func onlyTheWholeListNeedsAYes() {
+    let tool = DeleteTodoTool(list: TodoList(container))
+    #expect(tool.risk(of: ["all_of": "everything"]) == .confirm)
+    #expect(tool.risk(of: ["all_of": "today"]) == .act && tool.risk(of: ["tasks": ["молоко"]]) == .act)
+  }
+
+  @Test(arguments: [
+    ("да", true), ("Да, удаляй", true), ("Удали их все, пожалуйста", true), ("Yes, delete them all", true),
+    ("давай", true), ("нет", false), ("да нет", false), ("открой шторы", false), ("давай откроем шторы", false),
+    ("удали задачу купить молоко", false), ("все", false), ("", false), ("не удаляй", false),
+  ])
+  func aYesToDeletingIsNothingElse(text: String, isYes: Bool) { #expect(Consent.isGivenToDelete(in: text) == isYes) }
+
+  @Test(arguments: [
+    ("нет", true), ("Не надо", true), ("Нет, не удаляй", true), ("No, don't", true), ("нет, удали молоко", false),
+    ("да", false), ("", false), ("не выключай свет", false),
+  ])
+  func aNo(text: String, isNo: Bool) { #expect(Consent.isRefused(in: text) == isNo) }
+
   @Test func doesNothingWhenOneOfSeveralIsNotClear() async throws {
     let list = TodoList(container)
     for text in ["Купить молоко", "Позвонить"] { list.add(text, on: .now) }

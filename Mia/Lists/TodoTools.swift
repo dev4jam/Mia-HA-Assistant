@@ -266,7 +266,17 @@ nonisolated struct DeleteTodoTool: MiaTool {
     "required": ["tasks", "all_of", "confirmation"], "additionalProperties": false,
   ]
 
-  func risk(of input: JSONValue) -> ToolRisk { .act }
+  /// The whole list at once cannot be brought back, and one misheard word would be enough.
+  func risk(of input: JSONValue) -> ToolRisk { Self.isEverything(input) ? .confirm : .act }
+
+  func question(of input: JSONValue) -> String? {
+    let speech = Strings.Speech(ConversationLanguage.current ?? .of(input["confirmation"]?.string ?? "") ?? .english)
+    let count = list.todos.count { $0.done == nil }
+
+    return count == 0 ? speech.noTasks : speech.deleteAll(count)
+  }
+
+  func isYes(_ text: String) -> Bool { Consent.isGivenToDelete(in: text) }
 
   func run(_ input: JSONValue) async throws -> String { await delete(input) }
 
@@ -282,5 +292,10 @@ nonisolated struct DeleteTodoTool: MiaTool {
     return "Deleted: " + texts.joined(separator: ", ")
   }
 
-  func confirmation(of input: JSONValue, result: String) -> String? { TodoChoice.said(input, result) }
+  /// Nobody wants to hear the whole list again.
+  func confirmation(of input: JSONValue, result: String) -> String? {
+    Self.isEverything(input) ? AlertTools.text(input, result) : TodoChoice.said(input, result)
+  }
+
+  private static func isEverything(_ input: JSONValue) -> Bool { input["all_of"]?.string == "everything" }
 }

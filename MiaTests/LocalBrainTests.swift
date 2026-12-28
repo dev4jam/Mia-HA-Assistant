@@ -122,6 +122,28 @@ struct LocalBrainTests {
     #expect(app.todos.todos(in: .today).count == 1 && client.questions.map(\.model.slug) == ["gpt-6.3-astra"])
   }
 
+  @Test(arguments: [
+    ("Да, удаляй", "Удалила.", 0), ("Нет", "Хорошо, не трогаю.", 2), ("Открой шторы", "Ответ.", 2),
+  ])
+  func asksBeforeTheWholeListGoes(answer: String, said: String, left: Int) async {
+    for text in ["Полить цветы", "Купить молоко"] { app.todos.add(text, on: .now) }
+    let talk = conversation([.init(kind: .deleteTask, what: "все задачи")])
+
+    #expect(await ask("Удали все задачи", talk) == "Задач в списке: две. Удалить все?")
+    #expect(app.todos.todos.count == 2 && client.questions.isEmpty)
+    #expect(await ask(answer, talk) == said)
+    #expect(app.todos.todos.count == left)
+
+    // The question is asked once, a later yes means nothing.
+    _ = await ask("Да", talk)
+    #expect(app.todos.todos.count == left)
+  }
+
+  @Test func anEmptyListNeedsNoQuestion() async {
+    let talk = conversation([.init(kind: .deleteTask, what: "все задачи")])
+    #expect(await ask("Удали все задачи", talk) == "Ничего не запланировано.")
+  }
+
   @Test func whatHasNotWorkedIsExplained() async {
     let talk = conversation([.init(kind: .addTask, what: "без названия")])
 

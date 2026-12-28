@@ -20,12 +20,20 @@ nonisolated protocol MiaTool: Sendable {
   func run(_ input: JSONValue) async throws -> String
   /// What to say at once when `result` is a success. With `nil` the model reads the result and answers itself.
   func confirmation(of input: JSONValue, result: String) -> String?
+  /// What the app itself asks before a call that needs a yes. With `nil` the model asks.
+  @MainActor func question(of input: JSONValue) -> String?
+  /// Whether the answer to the question is a yes.
+  func isYes(_ text: String) -> Bool
   /// The result is for the ears of the user only. No model gets it, now or later.
   var staysOnDevice: Bool { get }
 }
 
 nonisolated extension MiaTool {
   func confirmation(of input: JSONValue, result: String) -> String? { nil }
+
+  @MainActor func question(of input: JSONValue) -> String? { nil }
+
+  func isYes(_ text: String) -> Bool { Consent.isGiven(in: text) }
 
   var staysOnDevice: Bool { false }
 }
@@ -82,6 +90,28 @@ nonisolated enum Consent {
 
     return !words.isEmpty && words.allSatisfy(yes.contains)
   }
+
+  /// A yes to deleting. Every word has to belong to it: «давай откроем шторы» is another request.
+  static func isGivenToDelete(in text: String) -> Bool {
+    let words = text.lowercased().replacing("ё", with: "е").split { !$0.isLetter }.map(String.init)
+    let agreed = yes.subtracting(["открывай", "открой", "open"]).union(["удаляй", "удали", "delete"])
+
+    return words.contains(where: agreed.contains) && words.allSatisfy { agreed.contains($0) || beside.contains($0) }
+  }
+
+  /// A no and nothing else.
+  static func isRefused(in text: String) -> Bool {
+    let words = text.lowercased().split { !$0.isLetter }.map(String.init)
+
+    return words.contains(where: no.contains)
+      && words.allSatisfy {
+        no.contains($0) || ["надо", "нужно", "удаляй", "t", "do", "it", "thanks", "спасибо"].contains($0)
+      }
+  }
+
+  private static let beside: Set = [
+    "все", "их", "задачи", "пожалуйста", "мия", "all", "them", "of", "it", "tasks", "please", "mia",
+  ]
 }
 
 /// Runs the calls of the model and holds back the risky ones until the user says yes.
@@ -136,7 +166,8 @@ final class ToolRunner {
       pending = Pending(call: call, date: now())
 
       return ToolResult(
-        output: "NOT DONE. This needs a spoken yes. Ask user one short question and wait for the answer.")
+        output: "NOT DONE. This needs a spoken yes. Ask user one short question and wait for the answer.",
+        confirmation: tool.question(of: input))
     case .act:
       return await result(of: tool, input, action: Self.describe(call, input))
     case .read:
@@ -150,10 +181,22 @@ final class ToolRunner {
 
     self.pending = nil
 
-    guard now().timeIntervalSince(pending.date) <= Self.patience, Consent.isGiven(in: text),
-      let tool = tool(for: pending.call),
+    guard now().timeIntervalSince(pending.date) <= Self.patience, let tool = tool(for: pending.call),
       let input = JSONValue(json: pending.call.arguments.isEmpty ? "{}" : pending.call.arguments)
     else { return nil }
+
+    // The app has asked, so it also hears the answer to the end.
+    let isOwnQuestion = tool.question(of: input) != nil
+
+    if isOwnQuestion, Consent.isRefused(in: text) {
+      let language = ConversationLanguage.current ?? .of(text) ?? .english
+
+      return ToolResult(
+        output: "[Note from the app, not from user: user said no, nothing was done.]",
+        confirmation: Strings.Speech(language).leftAlone)
+    }
+
+    guard tool.isYes(text) else { return nil }
 
     let result = await result(of: tool, input, action: Self.describe(pending.call, input))
     let note = """
@@ -162,7 +205,8 @@ final class ToolRunner {
       """
 
     return ToolResult(
-      output: note, action: result.action, confirmation: Consent.isAll(of: text) ? result.confirmation : nil,
+      output: note, action: result.action,
+      confirmation: isOwnQuestion || Consent.isAll(of: text) ? result.confirmation : nil,
       secret: result.secret)
   }
 

@@ -122,7 +122,7 @@ struct ResponsesClient: ModelClient {
   let session: URLSession
   let account: Account
   /// How long the server may take to begin its answer, for every try.
-  var patience: [Duration] = [.seconds(10), .seconds(15)]
+  var patience: [Duration] = [.seconds(4), .seconds(4), .seconds(8)]
 
   func models() async throws -> [Model] {
     let (bytes, _) = try await send { URLRequest(url: $0.appending(path: "models")) }
@@ -147,6 +147,7 @@ struct ResponsesClient: ModelClient {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
     let payload = try encoder.encode(body)
+    Trace.note("openai", "asking \(body.model), \(body.input.count) items, \(payload.count) bytes")
     var calls: [ToolCall] = []
     let (bytes, _) = try await send { base in
       var request = URLRequest(url: base.appending(path: "responses"), timeoutInterval: silence)
@@ -160,6 +161,8 @@ struct ResponsesClient: ModelClient {
 
     do {
       for try await line in bytes.lines {
+        Trace.event(line)
+
         switch try ResponseStream.event(from: line) {
         case .text(let text): onText(text)
         case .call(let call): calls.append(call)
@@ -168,6 +171,8 @@ struct ResponsesClient: ModelClient {
         }
       }
     } catch let error as URLError where error.code != .cancelled {
+      Trace.note("openai", "answer broke off: \(error)")
+
       throw BrainError.interrupted
     }
 
@@ -209,6 +214,8 @@ struct ResponsesClient: ModelClient {
       var body = Data()
 
       for try await byte in bytes.prefix(16_384) { body.append(byte) }
+
+      Trace.note("openai", "status \(http.statusCode): \(String(decoding: body.prefix(1_000), as: UTF8.self))")
 
       throw BrainError(status: http.statusCode, body: body)
     }

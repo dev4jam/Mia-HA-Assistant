@@ -23,6 +23,10 @@ struct MiaApp: App {
   private var root: some View { RootView().modifier(DaylightTheme()).environment(model) }
 
   private static func makeModel() -> AppModel {
+    #if DEBUG
+      if UserDefaults.standard.string(forKey: "sample") == nil { TraceFile.begin() }
+    #endif
+
     let model = chooseModel()
     model.launch()
 

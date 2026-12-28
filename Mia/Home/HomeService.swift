@@ -16,6 +16,16 @@ protocol HomeProvider: AnyObject {
   func stop()
   /// Looks for new devices when that is due.
   func refresh() async
+  /// The call for a command that is clear without a model.
+  func command(in text: String, _ language: ConversationLanguage) -> ToolCall?
+  /// Connects ahead of a request.
+  func warm() async
+}
+
+extension HomeProvider {
+  func command(in text: String, _ language: ConversationLanguage) -> ToolCall? { nil }
+
+  func warm() async {}
 }
 
 /// Knows which system runs the home. Exactly one is in use, so nobody has to ask which of two a lamp belongs to.
@@ -56,4 +66,8 @@ final class HomeService {
   }
 
   func refresh() async { await current.refresh() }
+
+  func command(in text: String, _ language: ConversationLanguage) -> ToolCall? { current.command(in: text, language) }
+
+  func warm() async { await current.warm() }
 }

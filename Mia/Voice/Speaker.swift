@@ -128,6 +128,7 @@ final class Speaker: Speaking {
       guard !signal.isOn else { return }
 
       isSpeaking = true
+      Trace.note("says", sentence)
 
       if let voice = await voice(), !signal.isOn, await say(sentence, language, with: voice, signal) { continue }
 
@@ -189,7 +190,11 @@ final class Speaker: Speaking {
     loaded = nil
     let voice = PokkaVoice()
 
-    do { try await voice.open(directory) } catch { return nil }
+    do { try await voice.open(directory) } catch {
+      Trace.note("voice", "not loaded: \(error)")
+
+      return nil
+    }
 
     loaded = (id, voice)
 

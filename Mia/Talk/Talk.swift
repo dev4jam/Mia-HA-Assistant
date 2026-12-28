@@ -57,9 +57,13 @@ final class Talk {
 
   // MARK: - Properties
 
-  private(set) var phase = Phase.off
+  private(set) var phase = Phase.off {
+    didSet { if phase != oldValue { Trace.note("talk", "\(phase)") } }
+  }
   /// What the user is saying or has just said.
-  private(set) var words = ""
+  private(set) var words = "" {
+    didSet { if words != oldValue, !words.isEmpty { Trace.note("hears", words) } }
+  }
   /// Why Mia does not hear, until she hears again.
   private(set) var problem: EarError?
   private(set) var failures = 0
@@ -297,6 +301,8 @@ final class Talk {
 
         continuation.yield(.failed(.failed))
       } catch {
+        if !(error is CancellationError) { Trace.note("ear", "error: \(error)") }
+
         continuation.yield(.failed(error as? EarError ?? .failed))
       }
     }
@@ -342,6 +348,7 @@ final class Talk {
         for event in tracker.hear(piece, now: now()) {
           if event == .called {
             calls += 1
+            Trace.note("called", piece.text)
             phase = .listening
             write(tracker.start)
             onCalled()
@@ -362,7 +369,10 @@ final class Talk {
         if case .partial(let text) = event { words = text }
       case .tick:
         switch tracker.tick(now: now()) {
-        case .phrase(let text): return .phrase(text, isCalled: tracker.isCalled)
+        case .phrase(let text):
+          Trace.note("phrase", text)
+
+          return .phrase(text, isCalled: tracker.isCalled)
         case .silence: return .silence
         default: break
         }

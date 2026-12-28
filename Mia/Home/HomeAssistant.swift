@@ -59,6 +59,30 @@ final class HomeAssistant: HomeProvider {
 
   func refresh() async { await refresh(force: false) }
 
+  /// Runs through the same rules as a call of the model. What needs a yes is left to the model.
+  func command(in text: String, _ language: ConversationLanguage) -> ToolCall? {
+    guard let command = HomeCommand(text, devices: devices),
+      let tool = loaded.first(where: { HomeTool.shortName($0.name) == command.action.tool })
+    else { return nil }
+
+    let input: JSONValue = [
+      "name": .string(command.name), "domain": [.string(command.domain)],
+      SpokenConfirmation.key: .string(Strings.Speech(language).homeCommand(command.action)),
+    ]
+
+    guard tool.risk(of: input) == .act, let arguments = try? JSONEncoder().encode(input) else { return nil }
+
+    return ToolCall(
+      id: "call_\(UUID().uuidString)", group: "home", name: tool.name,
+      arguments: String(decoding: arguments, as: UTF8.self))
+  }
+
+  func warm() async {
+    guard let base = connection?.base else { return }
+
+    await session.warm(base.appending(path: "manifest.json"))
+  }
+
   // MARK: - Interface
 
   /// Tries the address and the token, and keeps them only when they work.

@@ -46,6 +46,15 @@ struct DeadlineTests {
     #expect(result.output.hasPrefix("Error: no answer in time"))
   }
 
+  @Test(arguments: [(false, 1), (true, 2)])
+  func warmsAConnectionAndReplacesADeadOne(isDead: Bool, requests: Int) async throws {
+    let server = StubProtocol.Server { _, count in .init(status: 421, hangs: isDead && count == 1) }
+    let url = try #require(URL(string: "https://example.com/"))
+    await StubProtocol.session(for: server).warm(url)
+
+    #expect(server.requests.count == requests)
+  }
+
   private nonisolated static func deaf() async -> String {
     await withCheckedContinuation { continuation in
       DispatchQueue.global().asyncAfter(deadline: .now() + 2) { continuation.resume(returning: "late") }

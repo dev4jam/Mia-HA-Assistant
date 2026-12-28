@@ -22,6 +22,8 @@ final class Steps {
     }
   }
 
+  static func mark(_ text: String) { current?.list.append(text) }
+
   private func note(_ name: String, _ start: ContinuousClock.Instant) {
     let seconds = start.duration(to: .now) / .seconds(1)
     list.append(name + " " + seconds.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en"))))

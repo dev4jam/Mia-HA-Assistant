@@ -482,18 +482,34 @@ struct ConversationTests {
     var text = ""
     _ = try await client(server).answer(Self.request) { text += $0 }
 
-    #expect(text == "ok" && server.requests.count == 2)
+    #expect(text == "ok" && Self.questions(server) == 2)
   }
 
   @Test func givesUpWhenTheServerNeverAnswers() async throws {
     let server = StubProtocol.Server { _, _ in .init(hangs: true) }
 
     await #expect(throws: BrainError.network) { _ = try await client(server).answer(Self.request) { _ in } }
-    #expect(server.requests.count == 2)
+    #expect(Self.questions(server) == 2)
+    // Whether the server could be reached at all is looked up on the side.
+    #expect(server.requests.contains { $0.url == "https://api.openai.com/" })
+  }
+
+  @Test func aLateAnswerStillCountsWhileTheSecondRequestIsSilent() async throws {
+    let server = StubProtocol.Server { _, count in
+      count == 1 ? .init(body: Self.stream(["late"]), delay: 0.45) : .init(hangs: true)
+    }
+    var text = ""
+    _ = try await client(server).answer(Self.request) { text += $0 }
+
+    #expect(text == "late")
   }
 
   private static let request = ModelRequest(
     model: "m", instructions: "", input: [.message(ChatTurn(role: .user, content: "a"))], effort: .low)
+
+  private static func questions(_ server: StubProtocol.Server) -> Int {
+    server.requests.count { $0.url.hasSuffix("/responses") }
+  }
 
   private func client(_ server: StubProtocol.Server) throws -> ResponsesClient {
     let session = StubProtocol.session(for: server)

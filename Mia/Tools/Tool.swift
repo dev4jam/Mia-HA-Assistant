@@ -117,6 +117,14 @@ final class ToolRunner {
   func forget() { pending = nil }
 
   func run(_ call: ToolCall) async -> ToolResult {
+    Trace.note("tool", "\(call.name) \(call.arguments)")
+    let result = await perform(call)
+    Trace.note("tool", "\(call.name) = \(result.output.prefix(1_000))")
+
+    return result
+  }
+
+  private func perform(_ call: ToolCall) async -> ToolResult {
     guard let tool = tool(for: call) else { return ToolResult(output: "Error: there is no such tool.") }
 
     guard let input = JSONValue(json: call.arguments.isEmpty ? "{}" : call.arguments) else {

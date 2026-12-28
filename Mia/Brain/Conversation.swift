@@ -166,6 +166,8 @@ final class Conversation {
     var firstText: Duration?
     var outcome: ChatMessage.Status = .done
 
+    Trace.note("asked", "\(isSpoken ? "aloud" : "typed"), \(role): \(history.last?.content ?? "")")
+
     if isSpoken { speaker.begin(language) }
 
     do {
@@ -206,6 +208,18 @@ final class Conversation {
 
       if !isComplete { await waitForHome() }
 
+      if !isComplete, let text = history.last?.content, let call = home.command(in: text, language) {
+        let result = await Steps.measure(call.name) { await tools.run(call) }
+        run.input += [.call(call), .output(id: call.id, text: result.output)]
+        run.actions += [result.action].compactMap(\.self)
+
+        // When it has not worked, the model sees what was tried and explains it.
+        if let confirmation = result.confirmation {
+          say(confirmation)
+          isComplete = true
+        }
+      }
+
       for _ in 0..<Self.maxRounds where !isComplete {
         isComplete = try await round(&run, models: models, onText: say, onSecret: whisper) {
           if isSpoken { speaker.add(Strings.Speech(language).filler + " ") }
@@ -219,6 +233,8 @@ final class Conversation {
 
     if isSpoken { speaker.end() }
 
+    Trace.note("answer", "\(outcome): \(messages.last { $0.id == answerID }?.text ?? "")")
+    Trace.note("answer", "steps: \(Steps.current?.list.joined(separator: ", ") ?? "")")
     update(answerID) { $0.status = outcome }
     #if DEBUG
       journal?.add(asked: history.last?.content ?? "", answer: messages.last { $0.id == answerID }, input: run.input)
@@ -320,6 +336,8 @@ final class Conversation {
   }
 
   private static func status(for error: Error) -> ChatMessage.Status {
+    Trace.note("answer", "error: \(error)")
+
     if error is CancellationError || (error as? URLError)?.code == .cancelled { return .stopped }
 
     return .failed(error as? BrainError ?? .network)

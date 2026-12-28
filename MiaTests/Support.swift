@@ -12,6 +12,8 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
     var error: URLError?
     /// Neither an answer nor an error, like a connection that has gone dead.
     var hangs = false
+    /// Seconds before the answer.
+    var delay = 0.0
   }
 
   struct Request: Sendable {
@@ -81,6 +83,8 @@ nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
 
     guard let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: nil, headerFields: nil)
     else { return }
+
+    if reply.delay > 0 { Thread.sleep(forTimeInterval: reply.delay) }
 
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     client?.urlProtocol(self, didLoad: reply.data ?? Data(reply.body.utf8))

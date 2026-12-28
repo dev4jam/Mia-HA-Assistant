@@ -94,7 +94,16 @@ final class AppModel {
       ear: ear, writer: writer, language: { [settings] in settings.language },
       hints: { [settings, todos] in Hints.all(settings.language, home: home.hints, tasks: todos.hints) },
       answer: answerer.answer,
-      interrupt: conversation.stop, cue: speaker.cue, onQuiet: tools.forget,
+      interrupt: conversation.stop,
+      cue: { [speaker, session, home, settings, library] in
+        speaker.cue()
+        // While the words are still being said.
+        let isClaude = ModelRole.fast.model(chosen: settings.model(for: .fast), in: library.models)?.provider == .claude
+        Task {
+          if let url = URL(string: isClaude ? "https://api.anthropic.com/" : OAuth.resource) { await session.warm(url) }
+        }
+        Task { await home.warm() }
+      }, onQuiet: tools.forget,
       bell: Talk.Bell(
         text: { [settings] in alerts.due.isEmpty ? nil : Strings.Speech(settings.language).due(alerts.due) },
         time: { alerts.due.map(\.ringingTime).max() ?? 0 },
@@ -271,6 +280,10 @@ final class AppModel {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.waitsForConnectivity = false
 
-    return URLSession(configuration: configuration)
+    #if DEBUG
+      return URLSession(configuration: configuration, delegate: RequestTrace(), delegateQueue: nil)
+    #else
+      return URLSession(configuration: configuration)
+    #endif
   }
 }

@@ -10,7 +10,7 @@ struct ClaudeClient: ModelClient {
   let session: URLSession
   let key: () -> String?
   /// How long the server may take to begin its answer, for every try.
-  var patience: [Duration] = [.seconds(10), .seconds(15)]
+  var patience: [Duration] = [.seconds(4), .seconds(4), .seconds(8)]
 
   /// The answer to a list of all models, which also shows whether a key works. It costs nothing.
   func models(_ key: String) async throws -> Data {

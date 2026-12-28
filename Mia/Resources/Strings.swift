@@ -1145,6 +1145,16 @@ nonisolated enum Strings {
       }
     }
 
+    /// Said after a command that needed no model.
+    func homeCommand(_ action: HomeCommand.Action) -> String {
+      switch action {
+      case .on: appleOn
+      case .off: appleOff
+      case .open: appleOpening
+      case .close: appleClosing
+      }
+    }
+
     var appleOn: String {
       text("speech.appleOn", defaultValue: "Switched on.")
     }

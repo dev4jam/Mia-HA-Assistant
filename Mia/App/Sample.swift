@@ -17,6 +17,32 @@
     }
   }
 
+  /// The picture of the app icon, 1024 pixels wide on a phone with three pixels to the point. `./icon.sh` takes it.
+  struct IconSample: View {
+    private static let side = 1024.0 / 3
+
+    var body: some View {
+      Dial(mode: .sound(isLive: true), level: 0.85) { size in
+        VStack(spacing: size * 0.015) {
+          Text(verbatim: "Mia")
+            .font(Typography.clock(size * 0.2))
+            .foregroundStyle(Color.textPrimary)
+
+          Pill("Ready", isStrong: true)
+            .environment(\.sizeFactor, size / 235)
+        }
+        .fixedSize()
+      }
+      .padding(Self.side * 0.055)
+      .frame(width: Self.side, height: Self.side)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Color.surface)
+      .ignoresSafeArea()
+      .statusBarHidden()
+      .persistentSystemOverlays(.hidden)
+    }
+  }
+
   /// An app state without network or Keychain, for previews and simulator screenshots.
   nonisolated final class MemoryStore: SecretStore, @unchecked Sendable {
     private let lock = NSLock()

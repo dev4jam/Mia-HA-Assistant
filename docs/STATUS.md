@@ -145,7 +145,7 @@ Fast model against the expert, first words: lookups 4.1-7.0 s against 5.8-12.1 s
 - The model writes the words to say together with the call, and sometimes they name another day than the call does. `AlertTools.text` then drops them, and the model answers from the result.
 - iPhone Duo: the outer screen has 84 points of safe area on one side only, with the camera in its corner. On its side the inner screen names the edge for upright bars in `toolbarVerticalEdge` but keeps no room there for good, so the plan takes 104 points and the buttons stand there in full size. The fold is a `.division` region that is active only while the phone is half open.
 - `preferredColorScheme` cannot go back to the theme of the phone in an open sheet, so the theme is set on the window.
-- The app icon is empty. The sign-in button is text only, no official logo file was found.
+- The app icon is a first try from 31.12.2026: the dial while it listens, with "Mia" and "Ready" in the middle, light and dark. `./icon.sh` draws it again with the dial of the app. The sign-in button is text only, no official logo file was found.
 - Copies of OpenAI's sign-in docs are in `build/openai-docs`. `build` is ignored by git and must never go into the app.
 
 ## Phone

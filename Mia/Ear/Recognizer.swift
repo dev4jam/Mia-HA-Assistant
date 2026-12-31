@@ -23,7 +23,7 @@ nonisolated struct Heard: Equatable, Sendable {
 }
 
 /// Speech to text on the phone. One object is one continuous session.
-nonisolated final class Recognizer: Sendable {
+nonisolated final class Recognizer: Recognizing {
   let format: AVAudioFormat
   private let transcriber: DictationTranscriber
   private let analyzer: SpeechAnalyzer
@@ -70,7 +70,7 @@ nonisolated final class Recognizer: Sendable {
     try await analyzer.start(inputSequence: stream)
   }
 
-  var results: some AsyncSequence<Heard, any Error> {
+  var results: any AsyncSequence<Heard, any Error> {
     transcriber.results.map { result in
       Heard(
         text: String(result.text.characters), isFinal: result.isFinal,

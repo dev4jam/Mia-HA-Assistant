@@ -1,6 +1,14 @@
 import AVFoundation
 import Synchronization
 
+/// Where a player gets its node from: the engine of the app, or one without a loudspeaker in the tests.
+protocol SoundOutput: AnyObject {
+  func player() throws -> (node: AVAudioPlayerNode, mixer: AVAudioMixerNode)
+  func endPlaying()
+}
+
+extension SoundEngine: SoundOutput {}
+
 /// Plays samples as they are generated and knows how loud they are right now.
 @Observable
 final class AudioPlayer {
@@ -9,7 +17,7 @@ final class AudioPlayer {
   /// Loudness from 0 to 1, for the animation.
   private(set) var level: Float = 0
 
-  @ObservationIgnored private let sound: SoundEngine
+  @ObservationIgnored private let sound: any SoundOutput
   @ObservationIgnored private var output: (node: AVAudioPlayerNode, mixer: AVAudioMixerNode)?
   @ObservationIgnored private var levels: Task<Void, Never>?
   @ObservationIgnored private var pending = 0
@@ -23,7 +31,7 @@ final class AudioPlayer {
 
   // MARK: - Initialization
 
-  init(_ sound: SoundEngine) { self.sound = sound }
+  init(_ sound: any SoundOutput) { self.sound = sound }
 
   // MARK: - Interface
 
@@ -45,7 +53,9 @@ final class AudioPlayer {
   }
 
   func play(_ samples: [Float]) {
-    guard sound.isRunning, let output, let buffer = SoundConverter.buffer(samples, rate: PokkaVoice.sampleRate)
+    // The node may be left from an engine that is gone, while a new one runs already.
+    guard let output, output.node.engine?.isRunning == true,
+      let buffer = SoundConverter.buffer(samples, rate: PokkaVoice.sampleRate)
     else { return }
 
     pending += 1
@@ -73,7 +83,12 @@ final class AudioPlayer {
   private func forget() {
     generation += 1
     pending = 0
-    output?.mixer.removeTap(onBus: 0)
+
+    // Without its engine, which may be closed at any time, the mixer has no tap left, and asking it crashes the app.
+    if let mixer = output?.mixer, let engine = mixer.engine {
+      withExtendedLifetime(engine) { mixer.removeTap(onBus: 0) }
+    }
+
     output = nil
     levels?.cancel()
     levels = nil

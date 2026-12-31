@@ -22,6 +22,14 @@ protocol SoundSource: AnyObject {
 
 extension SoundEngine: SoundSource {}
 
+/// One session of speech to text: the recognition of the phone, or a made-up one in the tests.
+nonisolated protocol Recognizing: Sendable {
+  var format: AVAudioFormat { get }
+  var results: any AsyncSequence<Heard, any Error> { get }
+  func add(_ buffer: sending AVAudioPCMBuffer)
+  func cancel() async
+}
+
 /// The microphone and the recognition together.
 @Observable
 final class Ear: Listening {
@@ -30,6 +38,8 @@ final class Ear: Listening {
   private(set) var level: Float = 0
 
   @ObservationIgnored private let sound: SoundSource
+  @ObservationIgnored private let isAllowed: () async -> Bool
+  @ObservationIgnored private let recognizer: (ConversationLanguage, [String]) async throws -> any Recognizing
   @ObservationIgnored private var recent = RecentSound()
   @ObservationIgnored private var lastSound = ContinuousClock.now
   @ObservationIgnored private var running: Task<Void, Never>?
@@ -39,7 +49,17 @@ final class Ear: Listening {
 
   // MARK: - Initialization
 
-  init(_ sound: SoundSource) { self.sound = sound }
+  init(
+    _ sound: SoundSource,
+    isAllowed: @escaping () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
+    recognizer: @escaping (ConversationLanguage, [String]) async throws -> any Recognizing = {
+      try await Recognizer(language: $0, hints: $1)
+    }
+  ) {
+    self.sound = sound
+    self.isAllowed = isAllowed
+    self.recognizer = recognizer
+  }
 
   // MARK: - Interface
 
@@ -78,7 +98,7 @@ final class Ear: Listening {
   )
     async throws
   {
-    guard await AVAudioApplication.requestRecordPermission() else { throw EarError.noMicrophone }
+    guard await isAllowed() else { throw EarError.noMicrophone }
 
     // Mia may have been switched off while the phone was asking.
     try Task.checkCancellation()
@@ -87,7 +107,7 @@ final class Ear: Listening {
       sound.endListening()
       level = 0
     }
-    let recognizer = try await Recognizer(language: language, hints: hints)
+    let recognizer = try await recognizer(language, hints)
     lastSound = .now
 
     do {
@@ -108,19 +128,20 @@ final class Ear: Listening {
     } catch {
       await recognizer.cancel()
 
-      if error as? EarError == .noSound { sound.close() }
+      // At the end of a listening the sound ends as well. It is not lost, and Mia may already speak through it.
+      if error as? EarError == .noSound, !Task.isCancelled { sound.close() }
 
       throw error
     }
   }
 
-  private func read(_ recognizer: Recognizer, _ onHeard: @MainActor (Heard) -> Void) async throws {
+  private func read(_ recognizer: any Recognizing, _ onHeard: @MainActor (Heard) -> Void) async throws {
     for try await heard in recognizer.results { onHeard(heard) }
 
     throw EarError.failed
   }
 
-  private func feed(_ sounds: AsyncStream<Sound>, to recognizer: Recognizer, _ session: Int) async throws {
+  private func feed(_ sounds: AsyncStream<Sound>, to recognizer: any Recognizing, _ session: Int) async throws {
     var converter: SoundConverter?
     var plain: SoundConverter?
     let format = AVAudioFormat(standardFormatWithSampleRate: LogMel.rate, channels: 1)

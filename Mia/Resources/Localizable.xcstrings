@@ -6042,7 +6042,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“On the device” works without a model in the cloud. If I do not understand a phrase in full, it goes to the cloud too. Tasks, timers and reminders stay on the device only with Apple Intelligence."
+            "value" : "“On device” works without a model in the cloud. If I do not understand a phrase in full, it goes to the cloud too. Tasks, timers and reminders stay on the device only with Apple Intelligence."
           }
         },
         "ru" : {
@@ -6059,7 +6059,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On the device"
+            "value" : "On device"
           }
         },
         "ru" : {
@@ -6433,13 +6433,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Web search, if it is on in Settings"
+            "value" : "Web search (should be on in Settings)"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поиск в интернете, если включён в настройках"
+            "value" : "Поиск в интернете (нужно включить в настройках)"
           }
         }
       }

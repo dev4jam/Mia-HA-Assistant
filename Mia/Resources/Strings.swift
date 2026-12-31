@@ -149,10 +149,10 @@ nonisolated enum Strings {
       String(
         localized: "abilities.footer",
         defaultValue:
-          "“On the device” works without a model in the cloud. If I do not understand a phrase in full, it goes to the cloud too. Tasks, timers and reminders stay on the device only with Apple Intelligence.")
+          "“On device” works without a model in the cloud. If I do not understand a phrase in full, it goes to the cloud too. Tasks, timers and reminders stay on the device only with Apple Intelligence.")
     }
 
-    static var onDevice: String { String(localized: "abilities.onDevice", defaultValue: "On the device") }
+    static var onDevice: String { String(localized: "abilities.onDevice", defaultValue: "On device") }
 
     static var inCloud: String { String(localized: "abilities.inCloud", defaultValue: "Cloud") }
 
@@ -168,7 +168,7 @@ nonisolated enum Strings {
       case .prices: String(localized: "abilities.prices", defaultValue: "Prices and rates")
       case .memory: String(localized: "abilities.memory", defaultValue: "Memory")
       case .advice: String(localized: "abilities.advice", defaultValue: "Any question")
-      case .web: String(localized: "abilities.web", defaultValue: "Web search, if it is on in Settings")
+      case .web: String(localized: "abilities.web", defaultValue: "Web search (should be on in Settings)")
       }
     }
   }

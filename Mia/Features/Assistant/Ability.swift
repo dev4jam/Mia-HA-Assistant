@@ -63,11 +63,8 @@ struct AbilityRow: View {
         Text(example)
           .foregroundStyle(Color.textSecondary)
 
-        Pill(
-          ability.staysOnDevice ? Strings.Abilities.onDevice : Strings.Abilities.inCloud,
-          isStrong: ability.staysOnDevice
-        )
-        .padding(.top, Spacing.xs)
+        Pill(ability.staysOnDevice ? Strings.Abilities.onDevice : Strings.Abilities.inCloud)
+          .padding(.top, Spacing.xs)
       }
     }
     .accessibilityElement(children: .combine)

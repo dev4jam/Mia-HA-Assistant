@@ -59,7 +59,7 @@ Both are changeable in Settings. The list comes from `GET /v1/models` for the si
    4. Weather: source and place. Then straight to the voice screen, there is no separate sound check.
 2. **Voice**: date, one line of weather and a round dial with the time. The dial shows four states: a dot goes round (waiting), blue marks follow the voice (listening), a blue line runs (thinking), dark marks follow the answer (speaking). Small live captions, can be hidden; the words of the user come out of a mist one by one, and so do Mia's, each as she says it. Tap to interrupt. Below: typed chat, to-do list, microphone, reminders, settings. The two lists can be read and changed by hand. She does not listen while the chat, a list or the settings are open on the screen. The screen goes dark after 90 s of waiting.
 
-   The look is soft light and shadow on one grey surface, light from sunrise to sunset and dark at night, or as the phone is set when that is switched off. The place of the weather is kept free, so nothing moves when the report fades in. Running timers are shown under the words, above the buttons; that place is always kept free too, so the dial never moves. All timers end on a whole second and change together with the dot. While a bell rings, the same place says how to stop it.
+   The look is soft light and shadow on one grey surface, light from sunrise to sunset and dark at night, or as the phone is set when that is switched off. The place of the weather is kept free, so nothing moves when the report fades in. Running timers are shown under the words, above the buttons; that place is always kept free too, so the dial never moves. All timers end on a whole second and change together with the dot. While a bell rings, the same place says how to stop it. A pomodoro stands there first, and its eight parts are drawn on the raised edge of the dial: dark for what is done, blue for the running one.
 
    One layout serves every screen: iPhone, both screens of an iPhone Duo, also half folded, and iPad in any window, upright or on its side. `TalkPlan` decides by the room alone: one column; the dial beside the words; or, when it is low, with the buttons standing at the side. On the outer screen of a Duo the buttons use the strip beside the camera, and nothing lies on the fold. Colours, fonts and components are two local packages: `Packages/README.md`.
    **In the background** she goes on listening, with other apps open or the screen locked, until she is muted or the app is closed. A Live Activity shows the state and the next timer; answers and lasting problems also come as notifications. A phone call takes the microphone, afterwards she starts again.
@@ -132,7 +132,7 @@ The rest of the contract has defaults: what the app says itself after a success,
 |---|---|---|
 | MCP servers | Home Assistant now, any other later | A second server needs a small change, only Home Assistant has a page |
 | Home | Home Assistant or Apple Home, one at a time | A type that fits `HomeProvider` and one line in `AppModel` |
-| Built-in tools | Weather, memory, the expert, prices, timers, reminders, tasks | One Swift file plus a test |
+| Built-in tools | Weather, memory, the expert, prices, timers, pomodoro, reminders, tasks | One Swift file plus a test |
 | Weather sources | Bureau of Meteorology (default), Home Assistant | One Swift file and one line in the list: `weather-providers.md` |
 | Web search of the model's maker | News, general facts | Switch in Settings, if the plan allows it |
 

@@ -142,6 +142,37 @@ nonisolated enum Strings {
     static var failed: String { String(localized: "persona.failed", defaultValue: "The file could not be saved") }
   }
 
+  enum Abilities {
+    static var title: String { String(localized: "abilities.title", defaultValue: "What you can say") }
+
+    static var footer: String {
+      String(
+        localized: "abilities.footer",
+        defaultValue:
+          "“On the device” works without a model in the cloud. If I do not understand a phrase in full, it goes to the cloud too. Tasks, timers and reminders stay on the device only with Apple Intelligence.")
+    }
+
+    static var onDevice: String { String(localized: "abilities.onDevice", defaultValue: "On the device") }
+
+    static var inCloud: String { String(localized: "abilities.inCloud", defaultValue: "Cloud") }
+
+    static func title(_ ability: Ability) -> String {
+      switch ability {
+      case .pomodoro: String(localized: "abilities.pomodoro", defaultValue: "Pomodoro")
+      case .timer: String(localized: "abilities.timer", defaultValue: "Timer")
+      case .reminder: String(localized: "abilities.reminder", defaultValue: "Reminder")
+      case .tasks: String(localized: "abilities.tasks", defaultValue: "To-do list")
+      case .home: String(localized: "abilities.home", defaultValue: "Smart home")
+      case .homeQuestion: String(localized: "abilities.homeQuestion", defaultValue: "Questions about the home")
+      case .weather: String(localized: "abilities.weather", defaultValue: "Weather")
+      case .prices: String(localized: "abilities.prices", defaultValue: "Prices and rates")
+      case .memory: String(localized: "abilities.memory", defaultValue: "Memory")
+      case .advice: String(localized: "abilities.advice", defaultValue: "Any question")
+      case .web: String(localized: "abilities.web", defaultValue: "Web search, if it is on in Settings")
+      }
+    }
+  }
+
   enum Manner {
     static var title: String { String(localized: "manner.title", defaultValue: "Manner") }
 
@@ -338,6 +369,20 @@ nonisolated enum Strings {
     static var chat: String { String(localized: "talk.chat", defaultValue: "Type instead") }
 
     static var captions: String { String(localized: "talk.captions", defaultValue: "Show captions") }
+
+    static var pomodoro: String { String(localized: "talk.pomodoro", defaultValue: "Pomodoro") }
+
+    static var pomodoroPause: String { String(localized: "talk.pomodoroPause", defaultValue: "Pause") }
+
+    static var pomodoroResume: String { String(localized: "talk.pomodoroResume", defaultValue: "Continue") }
+
+    static var pomodoroSkip: String { String(localized: "talk.pomodoroSkip", defaultValue: "Next part") }
+
+    static var pomodoroStop: String { String(localized: "talk.pomodoroStop", defaultValue: "Stop the pomodoro") }
+
+    static var pomodoroHint: String {
+      String(localized: "talk.pomodoroHint", defaultValue: "Opens pause, next part and stop")
+    }
 
     static var cancelTimer: String { String(localized: "talk.cancelTimer", defaultValue: "Cancel this timer") }
 
@@ -1391,6 +1436,94 @@ nonisolated enum Strings {
 
     func stateBattery(_ number: String) -> String {
       text("speech.stateBattery", defaultValue: "battery \(number)")
+    }
+
+    // MARK: - Pomodoro
+
+    var pomodoroStarted: String { text("speech.pomodoroStarted", defaultValue: "Pomodoro is on. Twenty-five minutes of work.") }
+
+    var pomodoroAlready: String { text("speech.pomodoroAlready", defaultValue: "Pomodoro is already on.") }
+
+    var pomodoroNone: String { text("speech.pomodoroNone", defaultValue: "No pomodoro is on.") }
+
+    var pomodoroHeld: String { text("speech.pomodoroHeld", defaultValue: "Paused.") }
+
+    var pomodoroGoesOn: String { text("speech.pomodoroGoesOn", defaultValue: "Going on.") }
+
+    /// Beside the part, on the screen.
+    var pomodoroPause: String { text("speech.pomodoroPause", defaultValue: "Paused") }
+
+    var pomodoroBreak: String { text("speech.pomodoroBreak", defaultValue: "Break") }
+
+    var pomodoroLongBreak: String { text("speech.pomodoroLongBreak", defaultValue: "Long break") }
+
+    /// Short, for the screen.
+    func pomodoroRound(_ round: Int) -> String {
+      let round = "\(round)"
+
+      return text("speech.pomodoroRound", defaultValue: "Work \(round) of 4")
+    }
+
+    func pomodoroWork(_ round: Int) -> String {
+      let number = spelledRound(round)
+
+      return text("speech.pomodoroWork", defaultValue: "Work, round \(number) of four.")
+    }
+
+    /// Said when a break is over.
+    func pomodoroToWork(_ round: Int) -> String {
+      let number = spelledRound(round)
+
+      return text("speech.pomodoroToWork", defaultValue: "Back to work, round \(number) of four.")
+    }
+
+    func pomodoroRest(_ length: TimeInterval) -> String {
+      let time = spelled(.seconds(length), [.minutes])
+
+      return text("speech.pomodoroRest", defaultValue: "Break, \(time).")
+    }
+
+    func pomodoroLongRest(_ length: TimeInterval) -> String {
+      let time = spelled(.seconds(length), [.minutes])
+
+      return text("speech.pomodoroLongRest", defaultValue: "Long break, \(time).")
+    }
+
+    func pomodoroStopped(_ rounds: Int) -> String {
+      text("speech.pomodoroStopped", defaultValue: "Pomodoro is off.") + pomodoroDone(rounds)
+    }
+
+    func pomodoroOver(_ rounds: Int) -> String {
+      text("speech.pomodoroOver", defaultValue: "The pomodoro is over.") + pomodoroDone(rounds)
+    }
+
+    private func pomodoroDone(_ rounds: Int) -> String {
+      guard rounds > 0 else { return "" }
+
+      let number = spelledRound(rounds)
+
+      return " " + text("speech.pomodoroDone", defaultValue: "Rounds done: \(number).")
+    }
+
+    private func spelledRound(_ round: Int) -> String {
+      SpokenWords.spelled(round, isRussian: language == .russian, isFeminine: false)
+    }
+
+    /// What to say to try an ability, for Settings.
+    func example(_ ability: Ability) -> String {
+      switch ability {
+      case .pomodoro: text("speech.example.pomodoro", defaultValue: "Start a pomodoro")
+      case .timer: text("speech.example.timer", defaultValue: "Set a timer for ten minutes")
+      case .reminder: text("speech.example.reminder", defaultValue: "Remind me tomorrow at nine AM to call the bank")
+      case .tasks: text("speech.example.tasks", defaultValue: "Add a task for tomorrow: buy milk")
+      case .home: text("speech.example.home", defaultValue: "Turn off the fan")
+      case .homeQuestion: text("speech.example.homeQuestion", defaultValue: "What is the temperature in the bedroom?")
+      case .weather: text("speech.example.weather", defaultValue: "Will it rain tomorrow?")
+      case .prices: text("speech.example.prices", defaultValue: "What is the euro worth today?")
+      case .memory: text("speech.example.memory", defaultValue: "Remember that my cat is called Tom")
+      case .advice: text("speech.example.advice", defaultValue: "How do I get coffee out of a shirt?")
+      case .web: text("speech.example.web", defaultValue: "Find out what is on at the cinema tonight")
+      }
     }
 
     /// To try a voice.

@@ -27,8 +27,16 @@ nonisolated enum Chime {
   }
 
   /// Before Mia says that a time is over: three soft bells going up.
-  static func samples(rate: Double = PokkaVoice.sampleRate) -> [Float] {
-    let notes = [659.25, 783.99, 987.77]
+  static func samples(rate: Double = PokkaVoice.sampleRate) -> [Float] { bells([659.25, 783.99, 987.77], rate) }
+
+  /// Two bells going down for a break, two going up for work, so it is clear without the words. All three at the end.
+  static func signal(_ event: Pomodoro.Event, rate: Double = PokkaVoice.sampleRate) -> [Float] {
+    guard case .part(let index) = event else { return samples(rate: rate) }
+
+    return bells(Pomodoro.parts[index].kind == .work ? [587.33, 880] : [880, 587.33], rate)
+  }
+
+  private static func bells(_ notes: [Double], _ rate: Double) -> [Float] {
     let step = 0.18
     let count = Int((step * Double(notes.count - 1) + 0.9) * rate)
 

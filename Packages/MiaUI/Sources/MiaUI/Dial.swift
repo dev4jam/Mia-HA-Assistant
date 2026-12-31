@@ -143,6 +143,75 @@ struct DialMarks: View {
   }
 }
 
+/// Parts of a longer time on the raised edge of the dial. Lay it over a `Dial` of the same size.
+public struct DialRim: View {
+  public struct Part: Equatable, Sendable {
+    let length: Double
+    /// How much of it is over, from 0 to 1.
+    let share: Double
+
+    public init(length: Double, share: Double) {
+      self.length = length
+      self.share = share
+    }
+  }
+
+  private let parts: [Part]
+  private let isStill: Bool
+
+  /// `isStill`: the time stands still, so nothing is shown as going on.
+  public init(parts: [Part], isStill: Bool = false) {
+    self.parts = parts
+    self.isStill = isStill
+  }
+
+  public var body: some View {
+    Canvas { context, size in
+      let side = min(size.width, size.height)
+      let center = CGPoint(x: size.width / 2, y: size.height / 2)
+      // The edge is 3.5 % of the dial wide.
+      let line = side * 0.017
+      let radius = side / 2 - side * 0.0175
+
+      for (part, arc) in zip(parts, Self.arcs(parts.map(\.length), gap: (line + side * 0.012) / radius)) {
+        func draw(to end: Double, _ color: Color) {
+          var path = Path()
+          path.addArc(
+            center: center, radius: radius, startAngle: .radians(arc.lowerBound - .pi / 2),
+            endAngle: .radians(end - .pi / 2), clockwise: false)
+          context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: line, lineCap: .round))
+        }
+        draw(to: arc.upperBound, .textDisabled.opacity(0.5))
+
+        if part.share >= 1 {
+          draw(to: arc.upperBound, .strong)
+        } else if part.share > 0 {
+          draw(
+            to: arc.lowerBound + (arc.upperBound - arc.lowerBound) * part.share, isStill ? .textSecondary : .live)
+        }
+      }
+    }
+    .allowsHitTesting(false)
+  }
+
+  /// The parts once around, in radians from the top, with a gap between them.
+  nonisolated static func arcs(_ lengths: [Double], gap: Double) -> [ClosedRange<Double>] {
+    let total = lengths.reduce(0, +)
+
+    guard total > 0 else { return [] }
+
+    var start = 0.0
+
+    return lengths.map { length in
+      let end = start + length / total * 2 * .pi
+      defer { start = end }
+      let space = min(gap, end - start) / 2
+
+      return (start + space)...(end - space)
+    }
+  }
+}
+
 #Preview {
   VStack(spacing: 30) {
     Dial(mode: .seconds) { _ in Text(verbatim: "10:10").font(Typography.clock) }

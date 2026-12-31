@@ -17,10 +17,16 @@ final class Walk: XCTestCase {
 
       for sample in env["SAMPLES"]!.split(separator: ",").map(String.init) {
         app.terminate()
-        app.launchArguments = ["-sample", sample] + (env["ARGS"] ?? "").split(separator: " ").map(String.init)
+        // "assistant+4" is a long page after four swipes.
+        let name = sample.split(separator: "+").map(String.init)
+        app.launchArguments = ["-sample", name[0]] + (env["ARGS"] ?? "").split(separator: " ").map(String.init)
         app.launch()
         XCUIDevice.shared.orientation = parts[1] == "landscape" ? .landscapeLeft : .portrait
         usleep(2_200_000)
+        if name.count == 2 {
+          for _ in 0..<(Int(name[1]) ?? 0) { app.swipeUp() }
+          sleep(1)
+        }
         try? XCUIScreen.main.screenshot().pngRepresentation.write(
           to: out.appendingPathComponent("\(env["TAG"]!)-\(pose)-\(sample).png"))
         let window = app.windows.firstMatch.frame
@@ -55,7 +61,8 @@ final class Walk: XCTestCase {
     let env = ProcessInfo.processInfo.environment
     let app = XCUIApplication(bundleIdentifier: env["BUNDLE"]!)
     XCUIDevice.shared.orientation = .portrait
-    app.launchArguments = ["-sample", "timers"] + (env["ARGS"] ?? "").split(separator: " ").map(String.init)
+    let sample = env["SAMPLES"]?.contains("pomodoro") == true ? "pomodoro" : "timers"
+    app.launchArguments = ["-sample", sample] + (env["ARGS"] ?? "").split(separator: " ").map(String.init)
     app.launch()
     sleep(4)
     XCUIDevice.shared.press(.home)

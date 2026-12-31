@@ -7,7 +7,7 @@ Mia is a personal voice assistant for iPhone. Give a spare phone a place on a sh
 She can:
 
 - control the home through Home Assistant or Apple Home
-- run several timers, remind you once or again and again, and keep a to-do list
+- run several timers and a pomodoro, remind you once or again and again, and keep a to-do list
 - tell the weather and the prices of coins, shares and currencies
 - answer other questions with the models of your own ChatGPT plan, or with Claude if you add an API key
 - go on listening in the background and with the screen locked
@@ -82,6 +82,8 @@ Mia answers to «Эй, Мия» and "Hey Mia". There is no setting for it: the w
 
 Reminders have a day and a time and come as a notification, a tap on it opens Mia. The bell button shows them all; there you can add, change and delete them by hand. They can repeat: "remind me on the 13th of every month", "on the last day of every month", "every second Wednesday", on weekdays. Prices of coins, shares and currencies need no key.
 
+"Start a pomodoro", or "start a pomodoro for the report": 25 minutes of work and 5 of rest, four times, the last break is 15 minutes. It goes from part to part by itself, with one sound for work and another for a break. The edge of the dial shows where you are. "Pause the pomodoro", "skip the break", "how much time is left?", "stop the pomodoro" work without a model of the network, and so does a tap on the time.
+
 ## To-do list
 
 "Write down for tomorrow: buy bread", "what do I have today?", "the bread is bought", "move it to Friday". The list button shows the same tasks, to change by hand: for the future, tomorrow, today, and everything that is done, the latest first. Before she deletes the whole list Mia asks. Everything stays on this device: no account and no copy elsewhere, so deleting the app deletes the list.
@@ -93,7 +95,7 @@ Choose one system in Settings, Home:
 - **Home Assistant** needs the Model Context Protocol Server integration and an access token. The names of your devices are sent to the model with every request.
 - **Apple Home** needs only your permission. Names, rooms and states stay on the device: the model learns what you said, Mia finds the lamp and answers by herself. It works while Mia is open on the screen. Doors and locks ask for a "yes" first.
 
-Simple requests about the home, tasks, timers and reminders are understood on the phone when it has Apple Intelligence, without a model of the network.
+Simple requests about the home, tasks, timers and reminders are understood on the phone when it has Apple Intelligence, without a model of the network. Settings, Assistant shows an example for everything Mia can do, and whether it stays on the device.
 
 ## Claude
 

@@ -79,6 +79,10 @@
 
       if UserDefaults.standard.string(forKey: "sample") == "apple" { defaults.set("apple", forKey: "homeProvider") }
 
+      if UserDefaults.standard.string(forKey: "sample") == "pomodoro" {
+        PomodoroStore.save(Pomodoro(text: "Сценарий", start: .now.addingTimeInterval(-2_364)), in: defaults)
+      }
+
       let persona = Persona(folder: .temporaryDirectory.appending(path: "SampleAgent"))
       try? persona.save("- The cat is called Tom.", as: .memory)
 

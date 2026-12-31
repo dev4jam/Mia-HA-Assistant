@@ -131,14 +131,30 @@ extension AppModel {
       picture.answer = .init(id: answer.id, question: question.text, text: answer.text)
     }
 
-    let timer = alerts.alerts.first(where: \.isTimer)
+    let timer = countdown(texts)
     picture.content = .init(
       state: problem == nil ? mood.text(texts) : texts.off, symbol: problem == nil ? mood.symbol : "mic.slash",
       isLive: mood == .listening,
       text: mood == .ringing ? texts.due(alerts.due) : picture.problem ?? picture.answer?.text ?? texts.hint,
-      timer: timer.map { .init(text: $0.text, start: $0.start, end: $0.date) })
+      timer: timer)
 
     return picture
+  }
+
+  /// What ends next: a timer or the running part of a pomodoro.
+  private func countdown(_ texts: Strings.Speech) -> TalkActivity.Countdown? {
+    let timer = alerts.alerts.first(where: \.isTimer).map {
+      TalkActivity.Countdown(text: $0.text, start: $0.start, end: $0.date)
+    }
+
+    guard let current = pomodoro.current, current.pause == nil else { return timer }
+
+    let end = current.end(of: pomodoro.index)
+    let part = TalkActivity.Countdown(
+      text: texts.pomodoroLabel(current, pomodoro.index),
+      start: end.addingTimeInterval(-Pomodoro.parts[pomodoro.index].length), end: end)
+
+    return timer.map { $0.end <= end ? $0 : part } ?? part
   }
 }
 

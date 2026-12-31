@@ -26,6 +26,7 @@ struct TalkView: View {
   private var darkness: Double { colorScheme == .light ? 0.45 : 0.8 }
 
   private var timers: [Alert] { model.alerts.alerts.filter(\.isTimer) }
+  private var isCounting: Bool { !timers.isEmpty || model.pomodoro.current != nil }
 
   /// Goes on behind another app and with a locked screen. It has to start while the app still can be seen.
   private var isOn: Bool { !isMuted && (page?.isQuiet != true || scenePhase != .active) }
@@ -84,7 +85,7 @@ struct TalkView: View {
       case .settings: SettingsView()
       }
     }
-    .task(id: "\(model.talk.phase) \(isOn) \(timers.isEmpty)") { await dimLater() }
+    .task(id: "\(model.talk.phase) \(isOn) \(isCounting)") { await dimLater() }
     .onChange(of: isOn, initial: true) { model.setTalking(isOn) }
     .onChange(of: scenePhase) {
       if scenePhase == .active { model.appear() }
@@ -106,8 +107,8 @@ struct TalkView: View {
   private func dimLater() async {
     isDimmed = false
 
-    // A running timer is worth seeing from across the kitchen.
-    guard model.talk.phase == .waiting, timers.isEmpty, (try? await Task.sleep(for: Self.timeToDim)) != nil
+    // What is counting is worth seeing from across the kitchen.
+    guard model.talk.phase == .waiting, !isCounting, (try? await Task.sleep(for: Self.timeToDim)) != nil
     else { return }
 
     isDimmed = true
@@ -275,6 +276,31 @@ struct TalkDial: View {
     }
     .animation(.easeOut(duration: 0.12), value: level)
     .animation(.smooth, value: model.mood)
+    .overlay {
+      if let pomodoro = model.pomodoro.current {
+        PomodoroRim(pomodoro: pomodoro, index: model.pomodoro.index)
+          .transition(.opacity)
+      }
+    }
+    .animation(.smooth(duration: 0.5), value: model.pomodoro.current == nil)
+  }
+}
+
+/// The parts of a pomodoro on the edge of the dial.
+struct PomodoroRim: View {
+  let pomodoro: Pomodoro
+  let index: Int
+
+  var body: some View {
+    TimelineView(.periodic(from: .wholeSecond, by: 1)) { context in
+      DialRim(
+        parts: Pomodoro.parts.indices.map {
+          // The store knows first that a part is over.
+          .init(
+            length: Pomodoro.parts[$0].length, share: $0 < index ? 1 : pomodoro.share(of: $0, at: context.date))
+        }, isStill: pomodoro.pause != nil)
+    }
+    .accessibilityHidden(true)
   }
 }
 
@@ -378,16 +404,18 @@ struct TalkExtras: View {
   }
 }
 
-/// The running timers with the time left. A tap cancels one.
+/// The running pomodoro and the timers with the time left. A tap on one offers to end it.
 struct TimerRow: View {
   @Environment(AppModel.self) private var model
 
   private var timers: [Alert] { model.alerts.alerts.filter(\.isTimer) }
 
   var body: some View {
-    if !timers.isEmpty {
+    if !timers.isEmpty || model.pomodoro.current != nil {
       ScrollView(.horizontal) {
         HStack(spacing: Spacing.md) {
+          if let pomodoro = model.pomodoro.current { PomodoroPill(pomodoro: pomodoro) }
+
           ForEach(timers) { TimerPill(timer: $0) }
         }
         .padding(.vertical, Spacing.xs)
@@ -410,26 +438,69 @@ struct TimerPill: View {
     Button {
       isAsking = true
     } label: {
-      VStack(alignment: .leading, spacing: 2) {
-        TimelineView(.periodic(from: .wholeSecond, by: 1)) { context in
-          Text(Alert.clock(timer.date.timeIntervalSince(context.date)))
-            .titleStyle()
-            .monospacedDigit()
-        }
-
-        Text(timer.text)
-          .captionStyle()
-          .lineLimit(1)
-      }
-      .padding(.horizontal, Spacing.lg)
-      .padding(.vertical, Spacing.sm)
-      .raised(in: .capsule)
+      CountPill(text: timer.text) { timer.date.timeIntervalSince($0) }
     }
     .buttonStyle(.plain)
     .accessibilityHint(Strings.Talk.cancelTimer)
     .confirmationDialog(timer.text, isPresented: $isAsking, titleVisibility: .visible) {
       Button(Strings.Talk.cancelTimer, role: .destructive) { _ = model.alerts.cancel([timer.number]) }
     }
+  }
+}
+
+struct PomodoroPill: View {
+  @Environment(AppModel.self) private var model
+  @State private var isAsking = false
+  let pomodoro: Pomodoro
+
+  private var label: String {
+    Strings.Speech(model.settings.language).pomodoroLabel(pomodoro, model.pomodoro.index)
+  }
+
+  var body: some View {
+    Button {
+      isAsking = true
+    } label: {
+      CountPill(text: label) { pomodoro.left(at: $0) }
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint(Strings.Talk.pomodoroHint)
+    .confirmationDialog(
+      pomodoro.text.isEmpty ? Strings.Talk.pomodoro : pomodoro.text, isPresented: $isAsking, titleVisibility: .visible
+    ) {
+      if pomodoro.pause == nil {
+        Button(Strings.Talk.pomodoroPause) { model.pomodoro.hold() }
+      } else {
+        Button(Strings.Talk.pomodoroResume) { model.pomodoro.goOn() }
+      }
+
+      Button(Strings.Talk.pomodoroSkip) { model.pomodoro.skip() }
+
+      Button(Strings.Talk.pomodoroStop, role: .destructive) { model.pomodoro.stop() }
+    }
+  }
+}
+
+/// The time left and what it is for.
+struct CountPill: View {
+  let text: String
+  let left: (Date) -> TimeInterval
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      TimelineView(.periodic(from: .wholeSecond, by: 1)) { context in
+        Text(Alert.clock(left(context.date)))
+          .titleStyle()
+          .monospacedDigit()
+      }
+
+      Text(text)
+        .captionStyle()
+        .lineLimit(1)
+    }
+    .padding(.horizontal, Spacing.lg)
+    .padding(.vertical, Spacing.sm)
+    .raised(in: .capsule)
   }
 }
 
@@ -483,7 +554,8 @@ nonisolated enum TalkMood: Equatable {
     self =
       switch phase {
       case .off: .off
-      case .waiting: .waiting
+      // A signal of the pomodoro comes without a question.
+      case .waiting: isSpeaking ? .speaking : .waiting
       case .listening: .listening
       case .answering: isSpeaking ? .speaking : .thinking
       case .ringing: .ringing

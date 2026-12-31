@@ -205,6 +205,12 @@ final class Conversation {
         isComplete = answer.confirmation != nil || (answer.secret != nil && Consent.isAll(of: text))
       }
 
+      if !isComplete, let text = history.last?.content, let said = local?.runPomodoro(text, language) {
+        run.actions.append("pomodoro")
+        say(said)
+        isComplete = true
+      }
+
       if !isComplete, let question = missing(in: history) {
         say(question)
         isComplete = true

@@ -23,6 +23,7 @@ final class AppModel {
   let location: LocationStore
   let quotes: QuoteService
   let alerts: AlertStore
+  let pomodoro: PomodoroStore
   let todos: TodoList
   let ear: Ear
   @ObservationIgnored let writer: Writer
@@ -80,14 +81,19 @@ final class AppModel {
       defaults: defaults, session: session, location: location.current, locality: { location.locality }
     ) { home.connection }
     quotes = QuoteService(session: session)
-    let alerts = AlertStore(container, phone: SystemAlerts(notifier))
+    let phone = SystemAlerts(notifier)
+    let alerts = AlertStore(container, phone: phone)
     self.alerts = alerts
+    let pomodoro = PomodoroStore(
+      defaults: defaults, phone: phone, words: { [settings] in Strings.Speech(settings.language).pomodoro($0) })
+    self.pomodoro = pomodoro
     todos = TodoList(container)
-    let local = LocalBrain(sorter: sorter, home: home, todos: todos, alerts: alerts)
+    let local = LocalBrain(sorter: sorter, home: home, todos: todos, alerts: alerts, pomodoro: pomodoro)
     self.local = local
     let conversation = Conversation(
       client: brain, settings: settings, log: log, persona: persona, speaker: speaker, tools: tools, home: home,
-      alerts: alerts.text, whereabouts: { [weather] in weather.followsLocation ? location.locality?.full : nil },
+      alerts: { [alerts.text(), pomodoro.text()].filter { !$0.isEmpty }.joined(separator: "\n") },
+      whereabouts: { [weather] in weather.followsLocation ? location.locality?.full : nil },
       local: local, messages: messages)
     self.conversation = conversation
     let ear = Ear(sound)
@@ -135,6 +141,14 @@ final class AppModel {
         await speaker.ring(Strings.Speech(settings.language).due(alerts.due), language: settings.language)
         alerts.silence()
       }
+    }
+    pomodoro.start(
+      // In front of the user the app gives the signal also while the microphone is off.
+      isAudible: { talk.phase != .off || UIApplication.shared.applicationState == .active },
+      isFree: { [speaker] in [.waiting, .off].contains(talk.phase) && !speaker.isSpeaking }
+    ) { [settings, speaker] event in
+      let language = settings.language
+      Task { await speaker.signal(event, language: language) }
     }
     tools.use { [weak self] in self?.toolGroups ?? [] }
     sound.onReturn = talk.retry
@@ -234,7 +248,7 @@ final class AppModel {
   // MARK: - Tools
 
   static let assistantSummary = """
-    Your own abilities: weather, prices, timers, reminders, the to-do list of user, memory and a stronger model.
+    Your own abilities: weather, prices, timers, reminders, pomodoro, the to-do list of user, memory and a stronger model.
     """
 
   /// Everything the models can do. A new ability is one more line here.
@@ -247,6 +261,7 @@ final class AppModel {
           ExpertTool(), WeatherTool(service: weather), QuoteTool(service: quotes), ReadAlertsTool(store: alerts),
           SetTimerTool(store: alerts),
           ChangeTimerTool(store: alerts), SetReminderTool(store: alerts), CancelAlertTool(store: alerts),
+          PomodoroTool(store: pomodoro),
           ReadTodosTool(list: todos), AddTodoTool(list: todos), ChangeTodoTool(list: todos),
           CompleteTodoTool(list: todos), DeleteTodoTool(list: todos), RememberTool(persona: persona),
           ForgetTool(persona: persona),

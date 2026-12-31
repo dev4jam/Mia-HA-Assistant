@@ -93,11 +93,20 @@ final class Speaker: Speaking {
 
   /// A bell and the text after it, if there is one. Returns when both are over.
   func ring(_ text: String?, language: ConversationLanguage) async {
+    await ring(Chime.samples(), text, language)
+  }
+
+  /// A pomodoro goes from work to a break or back.
+  func signal(_ event: Pomodoro.Event, language: ConversationLanguage) async {
+    await ring(Chime.signal(event), Strings.Speech(language).pomodoro(event), language)
+  }
+
+  private func ring(_ sound: [Float], _ text: String?, _ language: ConversationLanguage) async {
     begin(language)
 
     if (try? player.start()) != nil {
       isSpeaking = true
-      player.play(Chime.samples())
+      player.play(sound)
     }
 
     if let text { add(text) }

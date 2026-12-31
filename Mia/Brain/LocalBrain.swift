@@ -20,6 +20,7 @@ final class LocalBrain {
   private let home: HomeService
   private let todos: TodoList
   private let alerts: AlertStore
+  private let pomodoro: PomodoroStore?
   private let now: () -> Date
 
   /// Nobody wants to hear more at once.
@@ -29,16 +30,29 @@ final class LocalBrain {
 
   init(
     sorter: any LocalSorting, home: HomeService, todos: TodoList, alerts: AlertStore,
-    now: @escaping () -> Date = { .now }
+    pomodoro: PomodoroStore? = nil, now: @escaping () -> Date = { .now }
   ) {
     self.sorter = sorter
     self.home = home
     self.todos = todos
     self.alerts = alerts
+    self.pomodoro = pomodoro
     self.now = now
   }
 
   func prepare() async { await sorter.prepare() }
+
+  /// Commands of the pomodoro need no model at all. Returns what to say.
+  func runPomodoro(_ text: String, _ language: ConversationLanguage) -> String? {
+    guard let pomodoro,
+      let command = PomodoroCommand(
+        text, isRunning: pomodoro.current != nil, hasTimers: alerts.alerts.contains(where: \.isTimer))
+    else { return nil }
+
+    Trace.note("local", "pomodoro: \(command)")
+
+    return pomodoro.perform(command, language)
+  }
 
   func understand(_ text: String, _ language: ConversationLanguage) async -> Outcome {
     let isQuestion = !LocalRequest.mayBeDone(text)

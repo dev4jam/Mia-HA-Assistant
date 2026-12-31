@@ -54,7 +54,8 @@ struct LocalBrainTests {
     return Conversation(
       client: client ?? self.client, settings: app.settings, log: app.log, persona: app.persona, speaker: speaker,
       tools: runner, home: app.home,
-      local: LocalBrain(sorter: StubSorter(steps), home: app.home, todos: app.todos, alerts: app.alerts),
+      local: LocalBrain(
+        sorter: StubSorter(steps), home: app.home, todos: app.todos, alerts: app.alerts, pomodoro: app.pomodoro),
       messages: messages)
   }
 
@@ -78,6 +79,18 @@ struct LocalBrainTests {
     #expect(app.todos.todos(in: .today).map(\.text) == ["Купить молоко"])
     #expect(client.questions.isEmpty && fillers.isDisjoint(with: speaker.log))
     #expect(app.log.entries.first?.actions == ["task"] && app.log.entries.first?.model == "-")
+  }
+
+  /// Even without a model on the phone, and also when it was typed.
+  @Test(arguments: [true, false])
+  func runsAPomodoroWithoutAnyModel(isSpoken: Bool) async {
+    let talk = conversation(nil)
+
+    #expect(await ask("Начни помодоро", talk, isSpoken: isSpoken)?.hasPrefix("Запустила помодоро.") == true)
+    #expect(app.pomodoro.current != nil && client.questions.isEmpty)
+    #expect(await ask("Закончи помодоро", talk, isSpoken: isSpoken) == "Остановила помодоро.")
+    #expect(app.pomodoro.current == nil && client.questions.isEmpty)
+    #expect(app.log.entries.first?.actions == ["pomodoro"])
   }
 
   @Test func readsTheListOnThePhone() async {

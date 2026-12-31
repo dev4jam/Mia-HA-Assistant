@@ -35,6 +35,8 @@ struct AssistantView: View {
 
         SoftSlider(Strings.Manner.length, step: $settings.manner.length, steps: lengths)
       }
+
+      AbilitySection()
     }
   }
 }

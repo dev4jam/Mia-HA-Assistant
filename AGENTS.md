@@ -42,6 +42,7 @@ Update them together with the code they describe.
 | Folder | Role |
 |---|---|
 | `Mia/Alerts` | Timers and reminders: store, tools, alarms and notifications of the phone, the bell |
+| `Mia/Pomodoro` | The pomodoro: plan of the parts, store, commands understood by their words, what Mia says, tool |
 | `Mia/Quotes` | Prices of coins, shares and currencies |
 | `Mia/Lists` | The database, the to-do list and its tools, the stored timers and reminders |
 | `Mia/Sound` | The sound engine and the player |
@@ -91,4 +92,4 @@ Never put names, e-mail addresses, device ids, home addresses, Home Assistant en
 - `./test.sh` runs every test on the simulator. Every bug gets a failing test first.
 - `cargo test --release --lib` in `Voice` tests the voice library (Rust is in `~/.cargo/bin`, set `CARGO_TARGET_DIR=../build/voice`).
 - `Voice/build.sh` rebuilds the voice library, `./device.sh` puts the app on the phone.
-- Debug builds take `-sample permissions|refused|signin|setup|talk|hearing|dials|chat|settings|assistant|soul|voices|home|apple|weather|claude|tasks|reminders|timers` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.
+- Debug builds take `-sample permissions|refused|signin|setup|talk|hearing|dials|chat|settings|assistant|soul|voices|home|apple|weather|claude|tasks|reminders|timers|pomodoro` for screenshots without an account, and `-lab ...` for measurements on the phone, see `docs/STATUS.md`.

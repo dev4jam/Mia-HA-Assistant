@@ -153,7 +153,10 @@ final class Talk {
   func tap() {
     switch phase {
     case .off: start()
-    case .waiting: run(.listening)
+    case .waiting:
+      // The signal of a pomodoro may be speaking.
+      interrupt()
+      run(.listening)
     case .listening:
       onQuiet()
       run(.waiting)

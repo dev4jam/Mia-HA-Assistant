@@ -2,7 +2,7 @@
 
 Read this first when you continue the work. Update it at the end of every session. The specification is `PLAN.md`.
 
-Last update: 29.12.2026.
+Last update: 31.12.2026.
 
 ## Where we are
 
@@ -16,6 +16,8 @@ Last update: 29.12.2026.
 | 6. Weather, memory, character | Built. Weather, remembering and forgetting were checked on the phone. The weather comes from the nearest place of the source and is shown under the name of the real suburb, checked on the phone |
 | Permissions screen | Built. The local network check was measured on the phone, the refusal only by tests |
 | Prices, timers, reminders, to-do list | Built. Tasks and reminders are local (SwiftData) since the evening of 27.12.2026; the list on GitHub and Apple's Reminders are gone. Typed questions on the phone chose the right tools. Not checked: the bell aloud, the alarm of the phone, a tap on a reminder on the phone. A swipe to the left on a task shows two actions at the right edge (iOS 27): done or back to today, and delete without a question. What is opened again always goes to today. |
+| Pomodoro | Built on 31.12.2026 (`Mia/Pomodoro`): 25 and 5 minutes four times, the last break is 15. It goes on by itself, two bells going up mean work, two going down a break, then a short phrase. The edge of the dial shows the parts, the pill below the time left; a tap offers pause, next part and stop. The commands are found by their words (`PomodoroCommand`), without any model; other phrases go to a model with the tool `pomodoro`. The recognition was tried on the Mac with made-up speech: it writes «помодора», «помадора», "poma doro", all are accepted. Screens looked at on the simulator. Not checked on the phone: the voice, the bells by ear, the alarm of the phone at a change while Mia does not listen. Other lengths and statistics are not built |
+| Examples in Settings | Built on 31.12.2026: Settings, Assistant, at the bottom. One phrase per ability, marked "On the device" or "Cloud". `AbilityTests` checks every mark with the code that does the work, so change both together |
 | Repeated reminders | Built on the evening of 27.12.2026. Typed questions on the phone set the 13th, the last day of the month, every second Wednesday and weekdays right |
 | Claude | Built, never run with a real key: tested with a made-up server, and the answer to a wrong key was seen. The owner makes the key |
 | Apple Home | Built, never run with real accessories. The way from the question to the device was tried on the phone with a made-up home (`-lab apple`). The owner has to choose it and allow the access |
@@ -64,6 +66,7 @@ Last update: 29.12.2026.
 4. Full and Mini by ear. The character of the answers.
 5. Web search, which is off by default.
 6. 24 hours on the charger, then read `Documents/run-log.csv`: time, event, battery, charging, heat, memory, failures, renewals, calls (how often the trigger was heard). A "start" without a "stop" before it means that the app was closed by force or crashed.
+7. Pomodoro by voice: start, pause, skip, stop; the bells at a change while she listens, with her muted and with the phone locked.
 
 ## Measured on the phone (iPhone 16 Pro Max)
 

@@ -64,6 +64,6 @@ nonisolated enum Hints {
 
   /// The trigger, the open tasks and the names of the devices at home.
   static func all(_ language: ConversationLanguage, home: [String], tasks: [String] = []) -> [String] {
-    Trigger.hints(for: language) + TriggerTraining.stops(language) + (tasks + home).prefix(limit)
+    Trigger.hints(for: language) + TriggerTraining.stops(language) + PomodoroCommand.hints + (tasks + home).prefix(limit)
   }
 }
